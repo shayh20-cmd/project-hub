@@ -199,6 +199,8 @@ img { max-width: 100%; display: block; }
 .empty-state p { font-size: 13px; line-height: 1.5; }
 .home-new-btn-wrap { padding: 4px 18px 10px; }
 .home-sort-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 0 18px 10px; }
+.home-backup-row { display: flex; gap: 7px; flex-wrap: wrap; padding: 0 18px 10px; }
+.home-backup-row .chip:disabled { opacity: .45; cursor: default; }
 .home-sort-label { font-size: 12.5px; color: var(--text-3); }
 
 /* ───────────────────────── Form fields ───────────────────────── */
@@ -604,23 +606,73 @@ const IconExcel = (p) => (
 const STORAGE_KEY = 'sitenote_reports_v1';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
-function loadReports() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const reports = raw ? JSON.parse(raw) : [];
-    return reports.map((r) => ({
-      ...r,
-      floorsAboveGround: r.floorsAboveGround || 0,
-      floorsBelowGround: r.floorsBelowGround || 0,
-      tasks: (r.tasks || []).map((t) => (t.floors ? t : { ...t, floors: t.floor ? [t.floor] : [] })),
-    }));
-  }
-  catch (e) { console.error('load failed', e); return []; }
+/* Storage: IndexedDB (room for many photos). The old localStorage copy is read once,
+   moved over and left untouched. loadReports/loadTemplates read what initStorage loaded. */
+const DB_NAME = 'sitenote';
+const DB_STORE = 'kv';
+const stored = { reports: [], templates: [] };
+let dbHandle = null; // stays null only where the browser has no IndexedDB
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
 }
-function persistReports(reports) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(reports)); return true; }
+function dbGet(key) {
+  return new Promise((resolve, reject) => {
+    const req = dbHandle.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbPut(key, value) {
+  return new Promise((resolve, reject) => {
+    const tx = dbHandle.transaction(DB_STORE, 'readwrite');
+    tx.objectStore(DB_STORE).put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onabort = tx.onerror = () => reject(tx.error);
+  });
+}
+function readLegacy(key) {
+  const raw = localStorage.getItem(key);
+  return raw ? JSON.parse(raw) : [];
+}
+async function initStorage() {
+  const keys = { reports: STORAGE_KEY, templates: 'sitenote_templates_v1' };
+  if (window.indexedDB) dbHandle = await openDb();
+  for (const name of Object.keys(keys)) {
+    let value = dbHandle ? await dbGet(name) : undefined;
+    if (value === undefined) {
+      value = readLegacy(keys[name]);
+      if (dbHandle) await dbPut(name, value);
+    }
+    stored[name] = value;
+  }
+  // ask Android not to evict the data when the phone runs low on space
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+async function persist(name, legacyKey, value) {
+  try {
+    if (dbHandle) await dbPut(name, value);
+    else localStorage.setItem(legacyKey, JSON.stringify(value));
+    stored[name] = value;
+    return true;
+  }
   catch (e) { console.error('save failed', e); return false; }
 }
+function normalizeReports(reports) {
+  return reports.map((r) => ({
+    ...r,
+    floorsAboveGround: r.floorsAboveGround || 0,
+    floorsBelowGround: r.floorsBelowGround || 0,
+    tasks: (r.tasks || []).map((t) => (t.floors ? t : { ...t, floors: t.floor ? [t.floor] : [] })),
+  }));
+}
+function loadReports() { return normalizeReports(stored.reports); }
+function persistReports(reports) { return persist('reports', STORAGE_KEY, reports); }
 function todayISO() { return new Date().toISOString().slice(0, 10); }
 function formatDateHe(iso) {
   if (!iso) return '';
@@ -876,14 +928,8 @@ function StatusBadge({ status, className, style }) {
 }
 
 const TEMPLATES_KEY = 'sitenote_templates_v1';
-function loadTemplates() {
-  try { const raw = localStorage.getItem(TEMPLATES_KEY); return raw ? JSON.parse(raw) : []; }
-  catch (e) { return []; }
-}
-function persistTemplates(templates) {
-  try { localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates)); return true; }
-  catch (e) { return false; }
-}
+function loadTemplates() { return stored.templates; }
+function persistTemplates(templates) { return persist('templates', TEMPLATES_KEY, templates); }
 function newReport() {
   return {
     id: uid(), siteName: '', inspector: '', date: todayISO(),
@@ -1837,8 +1883,9 @@ function ReportMetaEditor({ report, existingSiteNames, onCancel, onSave }) {
 }
 
 /* ============================== Home Screen ============================== */
-function HomeScreen({ reports, onOpen, onCreate, onDelete, onFollowUp, cloud }) {
+function HomeScreen({ reports, onOpen, onCreate, onDelete, onFollowUp, onBackup, onRestore, cloud }) {
   const [sortBy, setSortBy] = useState('date');
+  const restoreInputRef = useRef(null);
   const sorted = useMemo(() => {
     const list = reports.slice();
     if (sortBy === 'name') {
@@ -1866,6 +1913,12 @@ function HomeScreen({ reports, onOpen, onCreate, onDelete, onFollowUp, cloud }) 
         </div>
         <div className="home-new-btn-wrap">
           <button className="btn btn-primary btn-block" onClick={onCreate}><IconPlus />דוח סיור חדש</button>
+        </div>
+        <div className="home-backup-row">
+          <button type="button" className="chip" onClick={onBackup} disabled={reports.length === 0}>גיבוי לקובץ</button>
+          <button type="button" className="chip" onClick={() => restoreInputRef.current.click()}>שחזור מקובץ</button>
+          <input ref={restoreInputRef} type="file" accept=".json,application/json" hidden
+            onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) onRestore(f); }} />
         </div>
         {reports.length > 0 && (
           <div className="home-sort-row">
@@ -2767,7 +2820,7 @@ function ReportWorkspace({ report, updateReport, existingSiteNames, onBack, save
 
 /* ============================== App Root ============================== */
 function App() {
-  const { confirm } = useDialog();
+  const { confirm, notify } = useDialog();
   const [reports, setReports] = useState(() => loadReports());
   const [openReportId, setOpenReportId] = useState(null);
   const [justCreatedId, setJustCreatedId] = useState(null);
@@ -2779,10 +2832,42 @@ function App() {
     setSaveState('saving');
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      setSaveState(persistReports(reports) ? 'saved' : 'error');
+      persistReports(reports).then((ok) => setSaveState(ok ? 'saved' : 'error'));
     }, 350);
     return () => clearTimeout(saveTimer.current);
   }, [reports]);
+
+  // Android can kill a backgrounded app before the delayed save runs
+  useEffect(() => {
+    const flush = () => { if (document.visibilityState === 'hidden') persistReports(reports); };
+    document.addEventListener('visibilitychange', flush);
+    return () => document.removeEventListener('visibilitychange', flush);
+  }, [reports]);
+
+  function backupToFile() {
+    const data = { app: 'sitenote', exportedAt: Date.now(), reports, templates: loadTemplates() };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sitenote-backup-' + todayISO() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  async function restoreFromFile(file) {
+    let data = null;
+    try { data = JSON.parse(await file.text()); } catch (e) { console.error(e); }
+    const valid = data && data.app === 'sitenote' && Array.isArray(data.reports) && data.reports.every((r) => r && r.id);
+    if (!valid) { await notify('הקובץ אינו גיבוי של SiteNote'); return; }
+    const incoming = normalizeReports(data.reports);
+    setReports((prev) => mergeReports(prev, { reports: incoming }));
+    const known = loadTemplates();
+    const extra = (Array.isArray(data.templates) ? data.templates : []).filter((t) => t && t.text && !known.some((k) => k.text === t.text));
+    if (extra.length) await persistTemplates(known.concat(extra));
+    await notify('השחזור הושלם. דוחות בקובץ: ' + incoming.length);
+  }
 
   function createReport() {
     const r = newReport();
@@ -2844,12 +2929,28 @@ function App() {
       onCreate={createReport}
       onDelete={deleteReport}
       onFollowUp={createFollowUpReport}
+      onBackup={backupToFile}
+      onRestore={restoreFromFile}
       cloud={cloud}
     />
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<DialogProvider><App /></DialogProvider>);
+const root = ReactDOM.createRoot(document.getElementById('root'));
+initStorage().then(
+  () => root.render(<DialogProvider><App /></DialogProvider>),
+  (e) => {
+    // never start empty on a read failure: the next save would overwrite the reports
+    console.error('load failed', e);
+    root.render(
+      <div className="empty-state">
+        <h3>לא ניתן לקרוא את הדוחות השמורים</h3>
+        <p>הנתונים לא נמחקו. סגרו את האפליקציה ופתחו שוב.</p>
+        <button type="button" className="btn btn-primary" onClick={() => location.reload()}>נסו שוב</button>
+      </div>
+    );
+  }
+);
 </script>
 <script>
 if ('serviceWorker' in navigator) {
