@@ -12,19 +12,19 @@
   "lang": "he",
   "icons": [
     {
-      "src": "https://shayh20-cmd.github.io/Database/icon-192.png",
+      "src": "https://shayh20-cmd.github.io/project-hub/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://shayh20-cmd.github.io/Database/icon-512.png",
+      "src": "https://shayh20-cmd.github.io/project-hub/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://shayh20-cmd.github.io/Database/icon-512-maskable.png",
+      "src": "https://shayh20-cmd.github.io/project-hub/icon-512-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

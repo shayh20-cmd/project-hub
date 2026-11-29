@@ -1,6 +1,6 @@
 // Service worker for Site Note — lets the app keep working offline on a phone
 // once it has been opened successfully at least once.
-const CACHE_NAME = 'sitenote-cache-v2';
+const CACHE_NAME = 'sitenote-cache-v3';
 const CDN_URLS = [
   'https://unpkg.com/react@18/umd/react.production.min.js',
   'https://unpkg.com/react-dom@18/umd/react-dom.production.min.js',
