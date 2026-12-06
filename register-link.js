@@ -535,6 +535,9 @@
      refused, not-found, unreachable (spec §6). get reads; send writes, with POST, PATCH, PUT or DELETE. */
   function createRegisterClient(config, createSupabase, fetchImpl) {
     const doFetch = fetchImpl || ((url, init) => root.fetch(url, init));
+    // In the cloud the hub's own Microsoft sign-in (App Service authentication) holds a token for
+    // the register's API: KKarcDB accepts Entra tokens only since 2026-11-30.
+    if (config.auth === 'easyauth') return requests(easyAuth(doFetch), String(config.api).replace(/\/+$/, ''), doFetch);
     // The address as the page opened, read before supabase-js runs: on a successful return it
     // removes ?code= itself, which would hide that this load is a return at all.
     const openedAt = typeof location === 'undefined' ? null : location.href;
@@ -561,6 +564,59 @@
       return accessToken(await sb.auth.getSession());
     }
 
+    async function signIn() {
+      try { sessionStorage.setItem(RETURN_KEY, location.search); } catch (e) { /* storage blocked */ }
+      const r = await sb.auth.signInWithOAuth({
+        provider: 'azure',
+        options: { scopes: 'openid profile email', redirectTo: location.origin + location.pathname },
+      });
+      return r && r.error ? r.error.message : null;
+    }
+
+    return requests({
+      ready,
+      token,
+      refresh: async () => accessToken(await sb.auth.refreshSession()),
+      signIn,
+      signOut: () => sb.auth.signOut(),
+      // supabase-js must not be called from inside its own callback; listeners run a tick later.
+      onChange: listener => { sb.auth.onAuthStateChange(() => { setTimeout(listener, 0); }); },
+    }, api, doFetch);
+  }
+
+  /* App Service authentication: /.auth/me holds the access token its sign-in asked for (the
+     register's scope is in its login parameters), /.auth/refresh renews it, and signing in again
+     is a page load through /.auth/login/aad. */
+  function easyAuth(doFetch) {
+    const read = async () => {
+      try {
+        const r = await doFetch('/.auth/me', { credentials: 'same-origin' });
+        const me = r.ok ? await r.json() : null;
+        return (me && me[0] && me[0].access_token) || null;
+      } catch (e) {
+        return null;
+      }
+    };
+    return {
+      ready: Promise.resolve(),
+      token: read,
+      refresh: async () => {
+        try { await doFetch('/.auth/refresh', { credentials: 'same-origin' }); } catch (e) { /* read what is there */ }
+        return read();
+      },
+      signIn: async () => {
+        location.assign('/.auth/login/aad?post_login_redirect_uri=' + encodeURIComponent(location.pathname + location.search));
+        return null;
+      },
+      signOut: async () => {},
+      onChange: () => {},
+    };
+  }
+
+  /* The API calls, whichever sign-in holds the token. */
+  function requests(auth, api, doFetch) {
+    const token = () => auth.token();
+
     // One request with the token, refreshed and retried once on 401. Gives the response, or the
     // answer that ends it: signed-out, refused, not-found or unreachable.
     async function call(path, init) {
@@ -575,10 +631,12 @@
           return { answer: { state: 'unreachable' } };
         }
         if (res.status === 401 && attempt === 0) {
-          t = accessToken(await sb.auth.refreshSession());
+          t = await auth.refresh();
           if (!t) return { answer: { state: 'signed-out' } };
           continue;
         }
+        // A token the API cannot verify (wrong audience, say) is a sign-in to redo, not a refusal.
+        if (res.status === 401 && await reasonOf(res) === 'invalid_token') return { answer: { state: 'signed-out' } };
         if (res.status === 401 || res.status === 403) return { answer: { state: 'refused', subject: subjectOf(t) } };
         if (res.status === 404) return { answer: { state: 'not-found' } };
         return { res };
@@ -621,25 +679,11 @@
       return { state: 'unreachable' };
     }
 
-    async function signIn() {
-      try { sessionStorage.setItem(RETURN_KEY, location.search); } catch (e) { /* storage blocked */ }
-      const r = await sb.auth.signInWithOAuth({
-        provider: 'azure',
-        options: { scopes: 'openid profile email', redirectTo: location.origin + location.pathname },
-      });
-      return r && r.error ? r.error.message : null;
-    }
+    return { ready: auth.ready, token, get, send, signIn: auth.signIn, signOut: auth.signOut, onChange: auth.onChange };
+  }
 
-    return {
-      ready,
-      token,
-      get,
-      send,
-      signIn,
-      signOut: () => sb.auth.signOut(),
-      // supabase-js must not be called from inside its own callback; listeners run a tick later.
-      onChange: listener => { sb.auth.onAuthStateChange(() => { setTimeout(listener, 0); }); },
-    };
+  async function reasonOf(res) {
+    try { const b = await res.json(); return (b && b.reason) || null; } catch (e) { return null; }
   }
 
   const api = {

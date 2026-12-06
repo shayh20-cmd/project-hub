@@ -130,9 +130,10 @@
       .catch(() => null)
       .then(cfg => {
         // A missing supabase-js or register-link.js turns the register off rather than leaving it loading.
-        if (!cfg || !cfg.supabaseUrl || !cfg.supabaseAnonKey || !cfg.api || !window.supabase || !RL) { set({ config: 'off' }); return; }
+        const supabaseReady = cfg && cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase;
+        if (!cfg || !cfg.api || !RL || (cfg.auth !== 'easyauth' && !supabaseReady)) { set({ config: 'off' }); return; }
         hubUrl = cfg.hubUrl ? String(cfg.hubUrl).replace(/\/+$/, '') : null;
-        client = RL.createRegisterClient(cfg, window.supabase.createClient);
+        client = RL.createRegisterClient(cfg, window.supabase && window.supabase.createClient);
         recheck = () => client.token().then(t => set(t
           ? { config: 'on', signedIn: true, me: snap.signedIn ? snap.me : null }
           : { config: 'on', signedIn: false, directory: null, projects: {}, me: null }));

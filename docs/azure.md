@@ -125,6 +125,20 @@ and 2, and run the server on port 3000.
 A person must be enrolled in the register to read it; anyone else sees "not registered" and
 the id to give an administrator.
 
+**Since 2026-11-30 KKarcDB.Api accepts Entra tokens only** (audience: the KKarcDB app
+registration, `3f33f12a-…`). On the site the page no longer signs in to Supabase:
+`/api/register-config` says `auth: "easyauth"` and `register-link.js` sends the access token
+App Service authentication holds (`/.auth/me`, renewed through `/.auth/refresh`). For that
+token to be KKarcDB's, two things outside the page:
+
+1. The sign-in asks for the register's scope: `loginParameters` = `scope=openid profile email
+   offline_access api://3f33f12a-fa77-4dc8-a54b-b6936dacc18a/access_as_user` (`Deploy-Azure.ps1`
+   sets it on a full run). Someone signed in before it was set gets "not connected" and signs in again.
+2. The kkarc-hub app registration may call KKarcDB: listed under KKarcDB → Expose an API →
+   Authorized client applications, or given the permission with consent.
+
+Locally the Supabase sign-in above still applies.
+
 ## Mail suggestions
 
 The server asks Claude for task suggestions from the mail that `tools/mail-scan` sends
