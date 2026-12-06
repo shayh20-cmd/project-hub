@@ -27,7 +27,7 @@ try{var h=document.documentElement;if(localStorage.getItem('appLang')==='en'){h.
 <script src="/calc-rules.js"></script>
 <script src="/calc-export.js"></script>
 <script src="/calculators-ui.js"></script>
-<script>window.RegisterDirectoryUI=window.RegisterDirectoryUI||(function(){var off=function(){return React.createElement('div',{className:'st-section'},React.createElement('div',{className:'rl-line'},'המאגר לא זמין באתר הזה'));};return{ConsultantsSettings:off,FirmsSettings:off};})();/* The register views are optional: if register-link-ui.js is missing or fails, the hub runs without them. */window.RegisterLinkUI=window.RegisterLinkUI||{useConsultantRows:function(){return[];},FactsCard:function(){return null;},ConsultantsNotice:function(){return null;},EditInHub:function(){return null;},AddContact:function(){return null;},AddContactRow:function(){return null;},AddExternalRow:function(){return null;},useDirectoryContact:function(){return function(){return null;};},useRemoveConsultant:function(){return null;},AutoLink:function(){return null;},DisciplineMatch:function(){return null;}};</script>
+<script>window.RegisterDirectoryUI=window.RegisterDirectoryUI||(function(){var off=function(){return React.createElement('div',{className:'st-section'},React.createElement('div',{className:'rl-line'},'המאגר לא זמין באתר הזה'));};return{ConsultantsSettings:off,FirmsSettings:off};})();/* The register views are optional: if register-link-ui.js is missing or fails, the hub runs without them. */window.RegisterLinkUI=window.RegisterLinkUI||{useConsultantRows:function(){return[];},FactsCard:function(){return null;},ConsultantsNotice:function(){return null;},EditInHub:function(){return null;},AddContact:function(){return null;},AddContactRow:function(){return null;},AddExternalRow:function(){return null;},useDirectoryContact:function(){return function(){return null;};},useRemoveConsultant:function(){return null;},AutoLink:function(){return null;},DisciplineMatch:function(){return null;},ProjectPicker:function(){return null;}};</script>
 <style>
 :root{
   --bg:#F5F6F8;--surface:#fff;--surface-2:#FAFBFC;--border:#E8EAED;--border-strong:#D0D2D6;
@@ -12841,7 +12841,11 @@ async function createProject(meta) {
     ...meta,
     id
   };
-  await postJson(`/api/hub-project/${id}`, meta.kind === 'admin' ? (meta.startDate ? withStartDate(buildAdminProject(src, full, parseCategories(meta.categories)), meta.startDate) : buildAdminProject(src, full, parseCategories(meta.categories))) : buildProjectFromTemplate(src, full));
+  const doc = meta.kind === 'admin' ? (meta.startDate ? withStartDate(buildAdminProject(src, full, parseCategories(meta.categories)), meta.startDate) : buildAdminProject(src, full, parseCategories(meta.categories))) : buildProjectFromTemplate(src, full);
+  await postJson(`/api/hub-project/${id}`, meta.registerProjectId ? {
+    ...doc,
+    registerProjectId: meta.registerProjectId
+  } : doc);
   const regRes = await fetch(PROJECTS_ENDPOINT);
   const reg = regRes.ok ? await regRes.json() : {};
   const entry = {
@@ -16332,6 +16336,18 @@ function NewProjectModal({
   const [startDate, setStartDate] = useState('');
   const [kind, setKind] = useState('arch');
   const [categories, setCategories] = useState('');
+  const [reg, setReg] = useState(null);
+  const pickReg = p => {
+    setReg(p);
+    if (!p) return;
+    setName(p.nameHe || p.name || '');
+    setClient(p.clientName || '');
+    setLoc(p.address || '');
+    const ini = String(p.initials || '').trim().toUpperCase();
+    const fits = !!ini && ini.length <= 6 && !/\s/.test(ini);
+    setCode(fits ? ini : '');
+    setCodeTouched(fits);
+  };
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -16366,7 +16382,8 @@ function NewProjectModal({
         location: loc.trim(),
         startDate,
         kind,
-        categories
+        categories,
+        registerProjectId: reg ? reg.id : undefined
       });
       switchProject(id, 'overview');
     } catch {
@@ -16398,7 +16415,10 @@ function NewProjectModal({
     "aria-label": "סגור"
   }, "×")), /*#__PURE__*/React.createElement("div", {
     className: "af-body np-body"
-  }, React.createElement("div", null, React.createElement("div", {
+  }, React.createElement(RegisterLinkUI.ProjectPicker, {
+    picked: reg,
+    onPick: pickReg
+  }), React.createElement("div", null, React.createElement("div", {
     className: "af-label"
   }, "סוג פרויקט"), React.createElement("div", {
     className: "np-kind",
@@ -16430,7 +16450,7 @@ function NewProjectModal({
     onChange: e => setCategories(e.target.value)
   }), React.createElement("div", {
     className: "np-hint"
-  }, "מופרדות בפסיקים. כל קטגוריה היא מסלול, ובתוכה מוסיפים פרויקטים קטנים."))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+  }, "מופרדות בפסיקים. כל קטגוריה היא מסלול, ובתוכה מוסיפים פרויקטים קטנים."))), reg && !errs.name ? null : /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
     className: "af-label",
     htmlFor: "np-name"
   }, "שם הפרויקט *"), /*#__PURE__*/React.createElement("input", {
@@ -16465,7 +16485,7 @@ function NewProjectModal({
     className: "np-vis-desc"
   }, o.desc))))), fieldErr('visibility')), /*#__PURE__*/React.createElement("div", {
     className: "np-row"
-  }, /*#__PURE__*/React.createElement("div", {
+  }, reg && !errs.code ? null : /*#__PURE__*/React.createElement("div", {
     style: {
       flex: '0 0 120px'
     }
@@ -16512,7 +16532,7 @@ function NewProjectModal({
     }
   }, effCode || '—'), /*#__PURE__*/React.createElement("span", null, name.trim() || 'שם הפרויקט')), /*#__PURE__*/React.createElement("div", {
     className: "np-sep"
-  }, "פרטים נוספים (לא חובה)"), /*#__PURE__*/React.createElement("div", {
+  }, "פרטים נוספים (לא חובה)"), reg ? null : /*#__PURE__*/React.createElement("div", {
     className: "np-row"
   }, /*#__PURE__*/React.createElement("div", {
     style: {
