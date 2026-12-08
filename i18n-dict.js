@@ -4122,6 +4122,8 @@ Object.assign(HE_EN, {
 "שם דומה כבר נמצא במאגר": "A similar name is already in the register",
 "כבר בפרויקט": "Already on the project",
 "בחירה ברשומה": "Use this one",
+"משימה אישית חדשה — Enter לשמירה": "New personal task — Enter to save",
+"משימה אישית חדשה": "New personal task",
 });
 
 window.I18N_HE_EN = HE_EN;
