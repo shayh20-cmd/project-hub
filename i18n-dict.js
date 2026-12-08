@@ -4124,6 +4124,8 @@ Object.assign(HE_EN, {
 "בחירה ברשומה": "Use this one",
 "משימה אישית חדשה — Enter לשמירה": "New personal task — Enter to save",
 "משימה אישית חדשה": "New personal task",
+"פרויקט מהמאגר": "Project from KKarcDB",
+"החלפה": "Change",
 });
 
 window.I18N_HE_EN = HE_EN;

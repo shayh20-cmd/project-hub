@@ -784,3 +784,42 @@ test('paletteFor: each register tag colour borrows the hub discipline of that hu
   assert.strictEqual(RL.paletteFor(null), 'LIFT');
   assert.strictEqual(RL.paletteFor('chartreuse'), 'LIFT');
 });
+
+// ── App Service sign-in (cloud): the token comes from /.auth/me ──
+function easyFetch(apiAnswers, seen, tokens = ['first', 'second']) {
+  return async (url, init) => {
+    seen.push(url);
+    if (url === '/.auth/me') return { ok: true, status: 200, json: async () => [{ access_token: tokens[0] }] };
+    if (url === '/.auth/refresh') { tokens.shift(); return { ok: true, status: 200, json: async () => ({}) }; }
+    const a = apiAnswers.shift();
+    seen.push(init.headers.Authorization);
+    return { status: a.status, ok: a.status < 300, json: async () => a.body || {} };
+  };
+}
+const easy = { api: 'https://api.example', auth: 'easyauth' };
+
+test('easyauth: the API gets the token /.auth/me holds, and supabase-js is not needed', async () => {
+  const seen = [];
+  const c = RL.createRegisterClient(easy, undefined, easyFetch([{ status: 200, body: [1] }], seen));
+  assert.deepStrictEqual(await c.get('/api/projects?q=x'), { state: 'ok', data: [1] });
+  assert.deepStrictEqual(seen, ['/.auth/me', 'https://api.example/api/projects?q=x', 'Bearer first']);
+});
+
+test('easyauth: a 401 refreshes through /.auth/refresh and retries with the new token', async () => {
+  const seen = [];
+  const c = RL.createRegisterClient(easy, undefined, easyFetch([{ status: 401 }, { status: 200, body: {} }], seen));
+  assert.strictEqual((await c.get('/api/firms')).state, 'ok');
+  assert.deepStrictEqual(seen.filter(x => String(x).startsWith('Bearer')), ['Bearer first', 'Bearer second']);
+});
+
+test('easyauth: a token the API cannot verify is signed-out; an unlisted person is refused', async () => {
+  const bad = RL.createRegisterClient(easy, undefined, easyFetch([{ status: 401 }, { status: 401, body: { reason: 'invalid_token' } }], []));
+  assert.deepStrictEqual(await bad.get('/api/firms'), { state: 'signed-out' });
+  const stranger = RL.createRegisterClient(easy, undefined, easyFetch([{ status: 401 }, { status: 401, body: { reason: 'not_registered' } }], []));
+  assert.strictEqual((await stranger.get('/api/firms')).state, 'refused');
+});
+
+test('easyauth: no token at /.auth/me is signed-out', async () => {
+  const c = RL.createRegisterClient(easy, undefined, async () => ({ ok: true, status: 200, json: async () => [] }));
+  assert.deepStrictEqual(await c.get('/api/firms'), { state: 'signed-out' });
+});

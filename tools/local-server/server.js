@@ -375,7 +375,8 @@ const OUTLOOK_FILE = /^\/outlook\/[A-Za-z0-9_-]+(\.(html|xml|png))?$/;
    only — the anon key is meant for browsers. Null when unset; the page then shows no register. */
 function registerConfig() {
   const v = name => (process.env[name] || '').trim() || null;
-  return { supabaseUrl: v('KK_SUPABASE_URL'), supabaseAnonKey: v('KK_SUPABASE_ANON_KEY'), api: v('KKARCDB_API'), hubUrl: v('KK_HUB_URL') };
+  // In the cloud the register token comes from App Service authentication (register-link.js).
+  return { supabaseUrl: v('KK_SUPABASE_URL'), supabaseAnonKey: v('KK_SUPABASE_ANON_KEY'), api: v('KKARCDB_API'), hubUrl: v('KK_HUB_URL'), auth: SITE_MODE === 'cloud' ? 'easyauth' : 'supabase' };
 }
 
 /* Pages and scripts go out gzipped: Project Hub's page is ~1.3MB as text and ~0.3MB compressed,

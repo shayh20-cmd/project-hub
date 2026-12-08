@@ -260,7 +260,7 @@ test('register config: the four public values, behind the sign-in gate; the scri
   assert.strictEqual(cfg.status, 200);
   assert.deepStrictEqual(cfg.body, {
     supabaseUrl: 'https://abc.supabase.co', supabaseAnonKey: 'anon-key',
-    api: 'https://kkarcdb.azurewebsites.net', hubUrl: null,
+    api: 'https://kkarcdb.azurewebsites.net', hubUrl: null, auth: 'easyauth',
   });
 
   for (const f of scripts) {
@@ -278,5 +278,5 @@ test('register config: all null when the settings are unset', async (t) => {
   await wait(700);
   const cfg = await req('GET', '/api/register-config', { port });
   assert.strictEqual(cfg.status, 200);
-  assert.deepStrictEqual(cfg.body, { supabaseUrl: null, supabaseAnonKey: null, api: null, hubUrl: null });
+  assert.deepStrictEqual(cfg.body, { supabaseUrl: null, supabaseAnonKey: null, api: null, hubUrl: null, auth: 'supabase' });
 });

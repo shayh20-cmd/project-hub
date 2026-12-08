@@ -130,9 +130,10 @@
       .catch(() => null)
       .then(cfg => {
         // A missing supabase-js or register-link.js turns the register off rather than leaving it loading.
-        if (!cfg || !cfg.supabaseUrl || !cfg.supabaseAnonKey || !cfg.api || !window.supabase || !RL) { set({ config: 'off' }); return; }
+        const supabaseReady = cfg && cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase;
+        if (!cfg || !cfg.api || !RL || (cfg.auth !== 'easyauth' && !supabaseReady)) { set({ config: 'off' }); return; }
         hubUrl = cfg.hubUrl ? String(cfg.hubUrl).replace(/\/+$/, '') : null;
-        client = RL.createRegisterClient(cfg, window.supabase.createClient);
+        client = RL.createRegisterClient(cfg, window.supabase && window.supabase.createClient);
         recheck = () => client.token().then(t => set(t
           ? { config: 'on', signedIn: true, me: snap.signedIn ? snap.me : null }
           : { config: 'on', signedIn: false, directory: null, projects: {}, me: null }));
@@ -232,7 +233,7 @@
   const line = (...children) => h('div', { className: 'rl-line' }, ...children);
   const button = (label, onClick) => h('button', { type: 'button', className: 'rl-btn', onClick }, label);
 
-  function LinkPicker({ hubCode, onPick, onCancel }) {
+  function LinkPicker({ hubCode, onPick, onCancel, autoFocus = true }) {
     const [q, setQ] = useState(hubCode || '');
     const [res, setRes] = useState({ state: 'idle', list: [] });
     useEffect(() => {
@@ -249,8 +250,9 @@
     }, [q]);
     return h('div', { className: 'rl-picker' },
       h('input', {
-        className: 'ov-edit-input', autoFocus: true, value: q,
+        className: 'ov-edit-input', autoFocus, value: q,
         placeholder: 'חיפוש לפי שם, קוד או ראשי תיבות', onChange: e => setQ(e.target.value),
+        onKeyDown: e => { if (e.key === 'Enter') e.preventDefault(); },
       }),
       h('div', { className: 'rl-picker-list' },
         res.state === 'loading' && !res.list.length ? h('div', { className: 'rl-muted' }, 'מחפש…') : null,
@@ -260,7 +262,21 @@
           h('b', { 'data-i18n-skip': '' }, [p.code, p.initials].filter(Boolean).join(' · ')),
           h('span', { 'data-i18n-skip': '' }, p.nameHe || p.name),
           h('span', { className: 'rl-muted' }, RL.STATUS_HE[p.status] || p.status)))),
-      h('div', null, button('ביטול', onCancel)));
+      onCancel ? h('div', null, button('ביטול', onCancel)) : null);
+  }
+
+  /* New project: pick the register project it is. Nothing when the register is off, so the
+     page's form is the whole dialog then. `picked` is the chosen list row; onPick(null) clears it. */
+  function ProjectPicker({ picked, onPick }) {
+    const s = useStore();
+    if (s.config !== 'on') return null;
+    const body = !s.signedIn ? line('המאגר לא מחובר', button('התחברות למאגר', () => { client.signIn(); }))
+      : picked ? line(
+        h('b', { 'data-i18n-skip': '' }, [picked.code, picked.initials].filter(Boolean).join(' · ')),
+        h('span', { 'data-i18n-skip': '' }, picked.nameHe || picked.name),
+        button('החלפה', () => onPick(null)))
+      : h(LinkPicker, { onPick, autoFocus: false });
+    return h('div', null, h('div', { className: 'af-label' }, 'פרויקט מהמאגר'), body);
   }
 
   function Notice({ data, save, hubCode, status }) {
@@ -872,7 +888,7 @@
   const retryMe = () => { if (snap.me && snap.me.state !== 'ok') set({ me: null }); };
 
   window.RegisterLinkUI = {
-    useConsultantRows, useRemoveConsultant, useDirectoryContact, FactsCard, ConsultantsNotice, EditInHub, AddContact, AddContactRow, AddExternalRow, AutoLink, DisciplineMatch,
+    useConsultantRows, useRemoveConsultant, useDirectoryContact, FactsCard, ProjectPicker, ConsultantsNotice, EditInHub, AddContact, AddContactRow, AddExternalRow, AutoLink, DisciplineMatch,
     useDirectory, directoryStatus, DirectoryNotice, write, hubLink, retryMe,
   };
   boot();

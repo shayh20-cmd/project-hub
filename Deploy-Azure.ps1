@@ -320,6 +320,9 @@ $auth = @{
                     clientSecretSettingName = $secretSetting
                 }
                 validation = @{ allowedAudiences = @("api://$appId") }
+                # The register (KKarcDB) accepts Entra tokens only: the sign-in also asks for its scope,
+                # and the page reads that token from /.auth/me (register-link.js).
+                login = @{ loginParameters = @("scope=openid profile email offline_access api://3f33f12a-fa77-4dc8-a54b-b6936dacc18a/access_as_user") }
             }
         }
         login = @{ tokenStore = @{ enabled = $true } }
