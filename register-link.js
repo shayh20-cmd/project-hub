@@ -444,7 +444,7 @@
   function newContactBody(form) {
     return {
       name: blank(form.name), firmId: form.firmId || null, email: blank(form.email), mobile: blank(form.mobile),
-      tags: { kind: ['consultant'], discipline: (form.disciplines || []).slice() },
+      tags: { kind: [form.kind || 'consultant'], discipline: (form.disciplines || []).slice() },
     };
   }
   function newFirmBody(form) {
@@ -467,7 +467,7 @@
   function newPersonBody(form) {
     return newContactBody({
       name: blank(form.name) || blank(form.nameHe), firmId: form.firmId || null, email: form.email, mobile: form.mobile,
-      disciplines: form.discipline ? [form.discipline] : [],
+      disciplines: form.discipline ? [form.discipline] : [], kind: form.kind,
     });
   }
   /* Register contacts whose name is close to the new one — the same once case, spaces and
