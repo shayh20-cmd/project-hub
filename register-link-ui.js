@@ -386,8 +386,9 @@
      the page — onAdd(person) — rather than written to the register. `open`/`onClose` belong to
      the page, `exclude` is the section's person ids. After a pick the focus goes to the next
      empty field, or to ✓ once there is a name. */
-  function AddExternalRow({ open, onClose, exclude, onAdd, colSpan }) {
+  function AddExternalRow({ open, onClose, exclude, onAdd, colSpan, canEdit, defaultKind }) {
     const s = useDirectory();
+    const [draft, setDraft] = useState(null);
     const [pk, setPk] = useState({});
     const [qs, setQs] = useState({});
     const refs = { person: useRef(null), firm: useRef(null), kind: useRef(null), save: useRef(null) };
@@ -424,7 +425,7 @@
       focusEl(refs.person.current);
     };
     const skip = { 'data-i18n-skip': '' };
-    return h('tr', { className: 'ov-row-editing rl-addrow' },
+    return h(React.Fragment, null, h('tr', { className: 'ov-row-editing rl-addrow' },
       h('td', null, h(Combo, {
         inputRef: refs.person, placeholder: 'שם', label: person ? person.name : '',
         options: opts.people, keyOf: x => x.id, textOf: x => x.name,
@@ -433,6 +434,12 @@
         onPick: x => setPk(v => Object.assign({}, v, { personId: x.id, firmId: x.firmId, kind: v.kind || (x.kinds.length === 1 ? x.kinds[0] : null) })),
         onClear: () => setPk(v => Object.assign({}, v, { personId: null })),
         onQuery: query('person'), onDone: next('person'), onEscape: onClose,
+        extra: canEdit ? typed => ({
+          render: h('span', { className: 'rl-combo-row rl-combo-person' },
+            h('span', { className: 'rl-combo-new' }, '+ ', h('span', null, 'איש קשר חדש במאגר')),
+            h('span', Object.assign({ className: 'rl-add-firm' }, skip), typed)),
+          onPick: t => setDraft(Object.assign(RL.newPersonDraft(t, pk, d.data.firms), { kind: [pk.kind, defaultKind].find(k => k && d.data.tags.some(t => t.typeCode === 'kind' && t.code === k)) || '' })),
+        }) : undefined,
       })),
       h('td', null, h(Combo, {
         inputRef: refs.firm, placeholder: 'ארגון', label: firm ? firm.name : '',
@@ -458,7 +465,13 @@
           title: 'הוספה לפרויקט', 'aria-label': 'הוספה לפרויקט', onClick: add,
           onKeyDown: e => { if (e.key === 'Escape') onClose(); },
         }, '✓'),
-        h('button', { type: 'button', className: 'ov-row-del-btn', title: 'ביטול', 'aria-label': 'ביטול', onClick: onClose }, '×')));
+        h('button', { type: 'button', className: 'ov-row-del-btn', title: 'ביטול', 'aria-label': 'ביטול', onClick: onClose }, '×'))),
+      draft ? h(NewPerson, {
+        draft, directory: d.data, members: [], projectId: null, external: true,
+        onCancel: () => { setDraft(null); go('person')(); },
+        onPick: x => { setDraft(null); setPk(v => Object.assign({}, v, { personId: x.id, firmId: x.firmId })); go('save')(); },
+        onDone: pid => { setDraft(null); setPk(v => Object.assign({}, v, { personId: pid })); go('save')(); },
+      }) : null);
   }
 
   /* A section contact the page keeps with a register person id, read live from the directory:
@@ -588,19 +601,23 @@
      one is added in Settings → Firms first. Add creates the contact in the register, then puts
      them on the project; a close name already in the register is offered first, so a duplicate
      is not made by accident. */
-  function NewPerson({ draft, directory, members, projectId, onCancel, onPick, onDone }) {
+  function NewPerson({ draft, directory, members, projectId, external, onCancel, onPick, onDone }) {
     const [f, setF] = useState(draft);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
     const put = k => e => setF(o => Object.assign({}, o, { [k]: e.target.value }));
     const lang = window.I18N && window.I18N.get ? window.I18N.get() : 'he';
-    const firms = RL.firmChoices(directory.firms, f.firmId, lang);
+    // an external section (municipality, contractor…): any organization, optional, and the kind is chosen
+    const firms = external
+      ? directory.firms.map(x => ({ id: x.id, label: RL.nameIn(x, lang) })).sort((a, b) => a.label.localeCompare(b.label, lang === 'en' ? 'en' : 'he'))
+      : RL.firmChoices(directory.firms, f.firmId, lang);
+    const kinds = external ? directory.tags.filter(t => t.typeCode === 'kind' && !['internal', 'ex_internal'].includes(t.code)) : [];
     const firm = f.firmId ? directory.firms.find(x => x.id === f.firmId) : null;
     const discs = RL.disciplineChoices(directory.tags, firm, lang);
     const similar = useMemo(() => RL.similarPeople(directory.persons, directory.firms, members, [f.nameHe, f.name]),
       [directory, members, f.nameHe, f.name]);
     const named = !!(RL.blank(f.nameHe) || RL.blank(f.name));
-    const ready = named && !!f.firmId && !busy;
+    const ready = named && (external ? !!f.kind : !!f.firmId) && !busy;
     const who = RL.blank(f.nameHe) || RL.blank(f.name);
     const create = () => {
       if (!ready) return;
@@ -612,9 +629,10 @@
         const he = RL.blank(f.nameHe);
         // POST /api/contacts takes no Hebrew name: it follows as an edit of the new contact.
         return (pid && he ? write('PATCH', '/api/contacts/' + pid, { field: 'nameHe', value: he, was: null }) : Promise.resolve(null))
-          .then(() => (pid ? client.send('PUT', '/api/projects/' + encodeURIComponent(projectId) + '/members/' + encodeURIComponent(pid), null) : { state: 'unreachable' }))
+          .then(() => (!projectId ? { state: 'ok' } : pid ? client.send('PUT', '/api/projects/' + encodeURIComponent(projectId) + '/members/' + encodeURIComponent(pid), null) : { state: 'unreachable' }))
           .then(m => {
             if (m.state !== 'ok') { fail(m); return; }
+            if (!projectId) { set({ directory: null }); loadDirectory().then(() => onDone(pid)); return; }
             reloadProject(projectId); onDone();
           });
       }, () => fail({ state: 'unreachable' }));
@@ -638,19 +656,26 @@
     h('div', { className: 'rl-dlg-grid' },
       field('nameHe', 'שם בעברית', { autoFocus: !f.nameHe }),
       field('name', 'שם באנגלית', { autoFocus: !!f.nameHe && !f.name }),
-      h('label', { htmlFor: 'rl-np-firm', className: 'rl-dlg-req' }, 'משרד'),
+      h('label', { htmlFor: 'rl-np-firm', className: external ? null : 'rl-dlg-req' }, external ? 'ארגון' : 'משרד'),
       h('select', { id: 'rl-np-firm', className: 'rl-dm-sel', value: f.firmId, onChange: e => setF(o => {
         const next = directory.firms.find(x => x.id === e.target.value);
         const own = next && next.tags && next.tags.discipline || [];
         return Object.assign({}, o, { firmId: e.target.value, discipline: o.discipline || (own.length === 1 ? own[0] : '') });
       }) },
-      h('option', { value: '' }, 'בחירת משרד…'),
+      h('option', { value: '' }, external ? '—' : 'בחירת משרד…'),
       firms.map(x => h('option', Object.assign({ key: x.id, value: x.id }, skip), x.label))),
-      h('div', { className: 'rl-dlg-note' }, 'משרד שלא ברשימה מוסיפים קודם בהגדרות ← משרדי יועצים'),
-      h('label', { htmlFor: 'rl-np-disc' }, 'תחום'),
-      h('select', { id: 'rl-np-disc', className: 'rl-dm-sel', value: f.discipline, onChange: put('discipline') },
-        h('option', { value: '' }, '—'),
-        discs.map(x => h('option', Object.assign({ key: x.code, value: x.code }, skip), x.label))),
+      external ? null : h('div', { className: 'rl-dlg-note' }, 'משרד שלא ברשימה מוסיפים קודם בהגדרות ← משרדי יועצים'),
+      external ? [
+        h('label', { key: 'kl', htmlFor: 'rl-np-kind', className: 'rl-dlg-req' }, 'תפקיד'),
+        h('select', { key: 'k', id: 'rl-np-kind', className: 'rl-dm-sel', value: f.kind || '', onChange: put('kind') },
+          h('option', { value: '' }, 'בחירת תפקיד…'),
+          kinds.map(x => h('option', Object.assign({ key: x.code, value: x.code }, skip), RL.tagLabel(x, lang)))),
+      ] : [
+        h('label', { key: 'dl', htmlFor: 'rl-np-disc' }, 'תחום'),
+        h('select', { key: 'd', id: 'rl-np-disc', className: 'rl-dm-sel', value: f.discipline, onChange: put('discipline') },
+          h('option', { value: '' }, '—'),
+          discs.map(x => h('option', Object.assign({ key: x.code, value: x.code }, skip), x.label))),
+      ],
       field('mobile', 'נייד', { dir: 'ltr', inputMode: 'tel' }),
       field('email', 'מייל', { dir: 'ltr', type: 'email' })),
     similar.length ? h('div', { className: 'rl-dlg-similar', role: 'status' },
@@ -665,7 +690,7 @@
     h('div', { className: 'rl-dlg-foot' },
       h('button', { type: 'button', className: 'rl-btn', onClick: onCancel, disabled: busy }, 'ביטול'),
       h('button', { type: 'button', className: 'rl-btn rl-btn-primary', onClick: create, disabled: !ready },
-        busy ? 'מוסיף…' : 'הוספה לפרויקט')))), document.body);
+        busy ? 'מוסיף…' : external ? 'הוספה למאגר' : 'הוספה לפרויקט')))), document.body);
   }
 
   /* The add row: a discipline, an office and a name, each list narrowed by the other two picks
