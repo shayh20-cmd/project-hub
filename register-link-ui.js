@@ -386,7 +386,7 @@
      the page — onAdd(person) — rather than written to the register. `open`/`onClose` belong to
      the page, `exclude` is the section's person ids. After a pick the focus goes to the next
      empty field, or to ✓ once there is a name. */
-  function AddExternalRow({ open, onClose, exclude, onAdd, colSpan, canEdit }) {
+  function AddExternalRow({ open, onClose, exclude, onAdd, colSpan, canEdit, defaultKind }) {
     const s = useDirectory();
     const [draft, setDraft] = useState(null);
     const [pk, setPk] = useState({});
@@ -438,7 +438,7 @@
           render: h('span', { className: 'rl-combo-row rl-combo-person' },
             h('span', { className: 'rl-combo-new' }, '+ ', h('span', null, 'איש קשר חדש במאגר')),
             h('span', Object.assign({ className: 'rl-add-firm' }, skip), typed)),
-          onPick: t => setDraft(Object.assign(RL.newPersonDraft(t, pk, d.data.firms), { kind: pk.kind || '' })),
+          onPick: t => setDraft(Object.assign(RL.newPersonDraft(t, pk, d.data.firms), { kind: pk.kind || defaultKind || '' })),
         }) : undefined,
       })),
       h('td', null, h(Combo, {
