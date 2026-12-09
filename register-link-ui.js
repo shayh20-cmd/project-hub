@@ -438,7 +438,7 @@
           render: h('span', { className: 'rl-combo-row rl-combo-person' },
             h('span', { className: 'rl-combo-new' }, '+ ', h('span', null, 'איש קשר חדש במאגר')),
             h('span', Object.assign({ className: 'rl-add-firm' }, skip), typed)),
-          onPick: t => setDraft(Object.assign(RL.newPersonDraft(t, pk, d.data.firms), { kind: pk.kind || defaultKind || '' })),
+          onPick: t => setDraft(Object.assign(RL.newPersonDraft(t, pk, d.data.firms), { kind: [pk.kind, defaultKind].find(k => k && d.data.tags.some(t => t.typeCode === 'kind' && t.code === k)) || '' })),
         }) : undefined,
       })),
       h('td', null, h(Combo, {
