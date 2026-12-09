@@ -4126,6 +4126,8 @@ Object.assign(HE_EN, {
 "משימה אישית חדשה": "New personal task",
 "פרויקט מהמאגר": "Project from KKarcDB",
 "החלפה": "Change",
+"הפוך למשימה, לאבן דרך או לעקרון תכנון": "Turn into a task, a milestone or a design principle",
+"אין בפרויקט רשימת משימות": "This project has no task list",
 });
 
 window.I18N_HE_EN = HE_EN;

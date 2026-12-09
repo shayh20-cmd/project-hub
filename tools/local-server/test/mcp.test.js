@@ -149,7 +149,7 @@ test('connector: a meeting is recorded and its items become tasks, updates, subt
   r = await dana('create_meeting', {
     project: 'LDPB', title: 'ישיבת תיאום יועצים', date: '2026-10-01', track: 'רישוי', participants: ['יואב', 'מהנדס העיר (עירייה)'],
     items: [
-      { topic: 'להעביר תוכנית לוחות ליועץ', for: 'ELEC', action: 'task', due_date: '2026-10-20' },
+      { topic: 'להעביר תוכנית לוחות ליועץ', for: 'ELEC', action: 'task', due_date: '2026-10-20', task_due_date: '2027-10-25' },
       { topic: 'היועץ קיבל את ההערות', action: 'update', task: 't1', update_status: 'comments', for: 'ELEC' },
       { topic: 'לבדוק עומסים', action: 'subtask', task: 'תיאום חשמל' },
       { topic: 'חזיתות בחיפוי אבן בלבד', for: 'ARCH', action: 'principle' },
@@ -157,7 +157,7 @@ test('connector: a meeting is recorded and its items become tasks, updates, subt
     ]
   });
   assert.ifError(r.error);
-  assert.deepStrictEqual(r.out.items.map(i => [i.number, i.action]), [['1', 'task'], ['2', 'update'], ['3', 'subtask'], ['4', 'principle'], ['5', 'none']]);
+  assert.deepStrictEqual(r.out.items.map(i => [i.number, i.action]), [['1.1', 'task'], ['1.2', 'update'], ['1.3', 'subtask'], ['1.4', 'principle'], ['1.5', 'none']]);
   let d = doc();
   const m = d.meetings[0];
   assert.strictEqual(m.trackId, 'licensing');
@@ -165,7 +165,9 @@ test('connector: a meeting is recorded and its items become tasks, updates, subt
   assert.deepStrictEqual(m.items.map(i => i.itemType), ['task', 'update', 'subtask', 'principle', null]);
   assert.strictEqual(m.items[4].assignee, 'לידיעה');
   const made = d.sheets[0].tasks.find(x => x.title === 'להעביר תוכנית לוחות ליועץ');
-  assert.deepStrictEqual([made.sourceMeetingId, made.sourceMeetingItemId, made.discipline, made.dueDate], [m.id, m.items[0].id, 'ELEC', '2026-10-20']);
+  assert.deepStrictEqual([made.sourceMeetingId, made.sourceMeetingItemId, made.discipline, made.dueDate], [m.id, m.items[0].id, 'ELEC', '2027-10-25']);
+  // the minutes row keeps the minutes' own date, not the task's
+  assert.strictEqual(m.items[0].dueDate, '2026-10-20');
   const t1 = d.sheets[0].tasks.find(x => x.id === 't1');
   assert.deepStrictEqual([t1.events[0].status, t1.events[0].date, t1.events[0].sourceMeetingId, t1.subtasks[0].title], ['comments', '2026-10-01', m.id, 'לבדוק עומסים']);
   assert.ok(t1.activityLog.some(e => /מישיבה/.test(e.text)));
@@ -176,15 +178,35 @@ test('connector: a meeting is recorded and its items become tasks, updates, subt
   assert.match(r.error, /already exists/);
   r = await dana('add_meeting_items', { project: 'LDPB', meeting: 'תיאום יועצים', items: [{ topic: 'הגשה לוועדה', action: 'milestone', due_date: '2026-12-01' }] });
   assert.ifError(r.error);
-  assert.strictEqual(r.out.items[0].number, '6');
-  assert.strictEqual(doc().licensingMilestones[0].date, '2026-12-01');
+  assert.strictEqual(r.out.items[0].number, '1.6');
+  const ms = doc().licensingMilestones[0];
+  assert.deepStrictEqual([ms.date, ms.sourceMeetingId], ['2026-12-01', m.id]);
+
+  // headings and sub-items keep the document's numbering
+  r = await dana('create_meeting', { project: 'LDPB', title: 'סיכום מ-PDF', date: '2026-10-25', items: [
+    { number: '1', topic: 'כללי' }, { number: '1.1', topic: 'הועברו תכניות', for: 'ARCH', due_date: '2026-11-15' }, { number: '1.1.1', topic: 'נספח אשפה' },
+    { number: '2', topic: 'חשמל' }, { topic: 'פניות לבזק — מיידי', for: 'ELEC' }] });
+  assert.ifError(r.error);
+  assert.deepStrictEqual(r.out.items.map(i => i.number), ['1', '1.1', '1.1.1', '2', '2.1']);
 
   r = await dana('get_meeting', { project: 'LDPB', meeting: '2026-10-01' });
   assert.strictEqual(r.out.items[0].task, 'להעביר תוכנית לוחות ליועץ');
   assert.match(r.out.items[0].link, /task=/);
   assert.strictEqual(r.out.items[1].became, 'עדכון');
   r = await dana('list_meetings', { project: 'LDPB' });
-  assert.deepStrictEqual([r.out.count, r.out.meetings[0].items, r.out.meetings[0].acted_on], [1, 6, 5]);
+  const yo = r.out.meetings.find(x => x.title === 'ישיבת תיאום יועצים');
+  assert.deepStrictEqual([r.out.count, yo.items, yo.acted_on], [2, 6, 5]);
+  // the brief: the latest meeting by default, with its headings, and where each item's task stands
+  r = await dana('meeting_brief', { project: 'LDPB' });
+  assert.ifError(r.error);
+  assert.strictEqual(r.out.last_meeting.title, 'סיכום מ-PDF');
+  assert.deepStrictEqual(r.out.last_meeting.items.slice(0, 2).map(i => [i.number, i.heading || i.topic]), [['1', 'כללי'], ['1.1', 'הועברו תכניות']]);
+  r = await dana('meeting_brief', { project: 'LDPB', meeting: '2026-10-01' });
+  const first = r.out.last_meeting.items[0];
+  assert.deepStrictEqual([first.number, first.task.title, first.task_done], ['1.1', 'להעביר תוכנית לוחות ליועץ', false]);
+  assert.ok(r.out.changed_tasks.some(x => x.title === 'להעביר תוכנית לוחות ליועץ' && x.activity.some(a => /מישיבה/.test(a))));
+  assert.strictEqual(r.out.milestones_due[0].title, 'הגשה לוועדה');
+  assert.ok(r.out.milestones_due[0].days_late > 0);
   r = await dana('get_task', { project: 'LDPB', task: 'לוחות ליועץ' });
   assert.strictEqual(r.out.from_meeting, '2026-10-01 ישיבת תיאום יועצים');
 });

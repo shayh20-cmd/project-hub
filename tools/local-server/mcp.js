@@ -159,7 +159,7 @@ module.exports = function createMcp(ctx) {
         if (s && !out.some(o => o.id === s.id)) out.push({ id: s.id, name: s.name, track: t.label, groups: (s.groups || []).map(g => g.name) });
       }
     }
-    for (const s of sheets) if (s.type === 'list' && !out.some(o => o.id === s.id)) out.push({ id: s.id, name: s.name, track: s.track == null ? 'מסלול תכנון' : String(s.track), groups: (s.groups || []).map(g => g.name) });
+    for (const s of sheets) if (s.type === 'list' && !out.some(o => o.id === s.id)) out.push({ id: s.id, name: s.name, track: s.track == null ? ((doc.tracks || []).find(t => t.id === 'ongoing') || {}).label || 'ניהול תכנון' : String(s.track), groups: (s.groups || []).map(g => g.name) });
     return out.map(o => ({ ...o, default: !!home && o.id === home.id }));
   }
   function findStage(doc, ref) {
@@ -513,33 +513,79 @@ module.exports = function createMcp(ctx) {
     if (!tr) throw new ToolError(`No track "${ref}". Tracks: ` + (doc.tracks || []).map(t => t.label).join(', '));
     return tr.id;
   }
-  const topNumber = items => items.reduce((mx, it) => Math.max(mx, /^\d+$/.test(it.number || '') ? +it.number : 0), 0);
+  /* Numbers drive how the page lays the minutes out: "2" is a heading (נושא), "2.1" an item under it,
+     "2.1.1" a sub-item. An item sent without a number joins the last heading as its next item, so a
+     plain list never turns every line into a heading of its own. */
+  function numberer(meeting) {
+    const segs = s => /^\d+(\.\d+)*$/.test(String(s || '')) ? String(s).split('.').map(Number) : null;
+    let top = 0;
+    const sub = {};
+    const note = s => { const g = segs(s); if (!g) return; top = Math.max(top, g[0]); if (g.length > 1) sub[g[0]] = Math.max(sub[g[0]] || 0, g[1]); };
+    (meeting.items || []).forEach(it => note(it.number));
+    // rows laid out in the page carry a section rather than a number
+    const secs = meeting.sections || [];
+    if (secs.length >= top && secs.length) {
+      top = secs.length;
+      const last = secs[secs.length - 1];
+      sub[top] = Math.max(sub[top] || 0, (meeting.items || []).filter(it => it.sectionId === last.id && !it.parentId).length);
+    }
+    return { note, next: () => { const t = top || 1; sub[t] = (sub[t] || 0) + 1; return t + '.' + sub[t]; } };
+  }
+  /* A meeting's rows as the page numbers them. Rows laid out in the page carry a section (the
+     heading) and a parent rather than a number (the page's meetingRows); rows written here carry a
+     number, where a bare "2" with nothing else on it is a heading. */
+  function meetingLayout(m) {
+    const items = m.items || [];
+    const out = [];
+    (m.sections || []).forEach((sec, si) => {
+      const n = String(si + 1);
+      out.push({ number: n, heading: sec.title || '' });
+      items.filter(it => it.sectionId === sec.id && !it.parentId).forEach((it, ii) => {
+        const num = n + '.' + (ii + 1);
+        out.push({ number: num, item: it });
+        items.filter(x => x.parentId === it.id).forEach((x, k) => out.push({ number: num + '.' + (k + 1), item: x }));
+      });
+    });
+    items.filter(it => !it.sectionId).forEach(it => {
+      const bareHeading = /^\d+$/.test(it.number || '') && !it.assignee && !it.dueDate && !it.startDate && !it.itemType && !it.linkedRecordId;
+      out.push(bareHeading ? { number: it.number, heading: it.topic || '' } : { number: it.number, item: it });
+    });
+    return out;
+  }
+  // the task a minutes row made or points at (a task made in the page may only point back at the row)
+  const mtgTaskId = (it, all) => it.createdTaskId || it.linkedTaskId || ((all.find(x => x.t.sourceMeetingItemId === it.id) || {}).t || {}).id || null;
+  const forLabel = (discs, it) => it.assignee === 'לידיעה' ? 'לידיעה'
+    : [((discs.find(d => d.id === it.assignee) || {}).label || it.assignee || ''), it.person || ''].filter(Boolean).join(' – ') || undefined;
   /* Writes a meeting's items into the meeting and carries out what each one asks for.
      Runs inside writeProject: any bad item throws before anything is written. */
   function applyItems(doc, meeting, items, c, base, proj) {
     const discs = projList(doc, 'disciplines', c.reg);
     const out = [];
     const tasksToAdd = [];
-    let next = topNumber(meeting.items || []);
+    const num = numberer(meeting);
     for (const x of items) {
       const topic = String(x.topic || '').trim();
       if (!topic) throw new ToolError('Every meeting item needs a topic');
       checkDates(x.start_date, x.due_date);
+      checkDates(x.task_due_date);
       const action = x.action || 'none';
+      const number = x.number ? String(x.number) : num.next();
+      num.note(number);
       if (!(action in ITEM_ACTIONS)) throw new ToolError(`Unknown action "${action}". Actions: ` + Object.keys(ITEM_ACTIONS).join(', '));
       const forInfo = x.for && /^לידיעה$/.test(norm(x.for));
       const disc = x.for && !forInfo ? pickOption(discs, x.for, 'discipline') : null;
       const item = {
-        id: uid(), number: x.number ? String(x.number) : String(++next), topic,
+        id: uid(), number, topic,
         assignee: forInfo ? 'לידיעה' : disc, startDate: x.start_date || '', dueDate: x.due_date || '',
         itemType: null, createdTaskTrackId: null
       };
       const links = { sourceMeetingId: meeting.id, sourceMeetingItemId: item.id };
       const res = { number: item.number, topic, action };
       if (action === 'task') {
-        const plan = buildTask(doc, { title: x.title || topic, stage: x.stage, discipline: disc || undefined, priority: x.priority, start_date: x.start_date, due_date: x.due_date, assignees: x.assignees, note: x.note }, c, links);
+        // the task gets its own dates; the minutes row keeps what the minutes say
+        const plan = buildTask(doc, { title: x.title || topic, stage: x.stage, discipline: disc || undefined, priority: x.priority, start_date: x.start_date, due_date: x.task_due_date || x.due_date, assignees: x.assignees, note: x.note }, c, links);
         tasksToAdd.push(plan);
-        Object.assign(item, { itemType: 'task', createdTaskTrackId: plan.sheetId, createdTaskId: plan.task.id, startDate: plan.task.startDate, dueDate: plan.task.dueDate });
+        Object.assign(item, { itemType: 'task', createdTaskTrackId: plan.sheetId, createdTaskId: plan.task.id });
         Object.assign(res, { task: plan.task.title, stage: plan.path, due: plan.task.dueDate, link: linkOf(base, proj.id, plan.sheetId, plan.task.id) });
       } else if (action === 'update' || action === 'subtask') {
         if (!x.task) throw new ToolError(`Item "${topic}": an ${action} needs the existing task (id or title)`);
@@ -563,7 +609,7 @@ module.exports = function createMcp(ctx) {
         doc.standalonePrinciples = [...(doc.standalonePrinciples || []), rec];
         Object.assign(item, { itemType: 'principle', linkedRecordId: rec.id, linkedRecordKind: 'principle' });
       } else if (action === 'milestone') {
-        const rec = { id: uid(), title: x.title || topic, date: x.due_date || '', startDate: todayISO(), status: 'not_started', done: false, stageId: null };
+        const rec = { id: uid(), title: x.title || topic, date: x.task_due_date || x.due_date || '', startDate: todayISO(), status: 'not_started', done: false, stageId: null, ...links };
         doc.licensingMilestones = [...(doc.licensingMilestones || []), rec];
         Object.assign(item, { itemType: 'milestone', linkedRecordId: rec.id, linkedRecordKind: 'milestone' });
       }
@@ -576,16 +622,17 @@ module.exports = function createMcp(ctx) {
   const ITEM_SCHEMA = {
     type: 'object',
     properties: {
-      topic: { type: 'string', description: 'The item as written in the minutes' },
-      number: { type: 'string', description: 'Item number ("3", "3.1"); omit to number automatically' },
-      for: { type: 'string', description: 'Discipline that handles it, or "לידיעה" (for information)' },
+      topic: { type: 'string', description: 'The item word for word as written in the minutes; for a heading, the heading. A due that is not a date (מיידי, ל.ר) stays in the text, e.g. "… — מיידי"' },
+      number: { type: 'string', description: '"3" is a heading (נושא), "3.1" an item under heading 3, "3.1.1" a sub-item of 3.1. Keep the document\'s structure; omit to add the item under the last heading' },
+      for: { type: 'string', description: 'The project discipline closest to who handles it in the minutes (a name maps through the participant\'s role or profession), or "לידיעה" (for information); omit when nothing fits' },
       start_date: { type: 'string', description: 'YYYY-MM-DD' },
-      due_date: { type: 'string', description: 'YYYY-MM-DD' },
+      due_date: { type: 'string', description: 'YYYY-MM-DD, the date written in the minutes; omit when the minutes give none or not a date' },
+      task_due_date: { type: 'string', description: 'For task / milestone: YYYY-MM-DD the user gave for it, when it differs from the minutes\' date. The minutes row keeps due_date' },
       action: { type: 'string', enum: Object.keys(ITEM_ACTIONS), description: 'What the item becomes: none (minutes only), task (new task), update (update on an existing task), subtask (subtask of an existing task), link (point the item at an existing task without changing it), principle (planning principle), milestone' },
       title: { type: 'string', description: 'Task / subtask / milestone title when it should differ from the topic' },
       task: { type: 'string', description: 'For update / subtask / link: the existing task (id or unique part of its title)' },
       update_status: { type: 'string', description: 'For update: missing | progress | sent | comments | update | approved' },
-      stage: { type: 'string', description: 'For task: "track › stage"; omit for the default stage' },
+      stage: { type: 'string', description: 'For task: "track › stage" only when the user names one; omit for the default (ניהול תכנון › משימות שוטפות)' },
       priority: { type: 'string', description: 'For task' },
       assignees: { type: 'array', items: { type: 'string' }, description: 'For task: team member names' },
       note: { type: 'string', description: 'For task: row comment' }
@@ -939,9 +986,9 @@ module.exports = function createMcp(ctx) {
           id: m.id, date: m.date, title: m.title, track: ((doc.tracks || []).find(t => t.id === m.trackId) || {}).label,
           participants: (m.participants || []).map(x => x.role ? `${x.name} (${x.role})` : x.name),
           recorded_by: m.recordedBy || undefined, distribution: m.distribution || undefined,
-          items: (m.items || []).map(it => ({
-            number: it.number, topic: it.topic,
-            for: it.assignee === 'לידיעה' ? 'לידיעה' : ((discs.find(d => d.id === it.assignee) || {}).label || it.assignee || undefined),
+          items: meetingLayout(m).map(({ number, heading, item: it }) => heading ? { number, heading } : ({
+            number, topic: it.topic,
+            for: forLabel(discs, it),
             start: it.startDate || undefined, due: it.dueDate || undefined,
             became: it.itemType ? ITEM_ACTIONS[it.itemType] || it.itemType : undefined,
             ...(it.itemType && ['task', 'update', 'subtask'].includes(it.itemType) ? linkedTask(it) : {})
@@ -950,9 +997,103 @@ module.exports = function createMcp(ctx) {
       }
     },
     {
+      name: 'meeting_brief',
+      title: 'Brief before a meeting',
+      description: 'What Claude needs to brief the user before a (weekly) project meeting: the last meeting\'s items and where each linked task stands now, what changed in the project\'s tasks over the past days (updates, status changes, new and finished tasks), open tasks that are late or stuck, and tasks and milestones due soon. Read only.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          project: { type: 'string' },
+          meeting: { type: 'string', description: 'The previous meeting to brief from (id, date or part of its title); default: the latest meeting up to today' },
+          days: { type: 'integer', minimum: 1, maximum: 60, default: 7, description: 'How far back to look for changes' },
+          since: { type: 'string', description: 'YYYY-MM-DD; instead of days' },
+          days_ahead: { type: 'integer', minimum: 1, maximum: 60, default: 14, description: 'How far ahead to look for due dates' }
+        },
+        required: ['project'], additionalProperties: false
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      run(args, c) {
+        const p = findProject(c.me, c.reg, args.project);
+        const doc = readJson(p.file);
+        checkDates(args.since);
+        const today = todayISO();
+        const since = args.since || plusDays(today, -(args.days || 7));
+        const until = plusDays(today, args.days_ahead || 14);
+        const sinceMs = Date.parse(since + 'T00:00:00Z');
+        const discs = projList(doc, 'disciplines', c.reg), sts = projList(doc, 'statuses', c.reg);
+        const lbl = (list, id) => (list.find(o => o.id === id) || {}).label || id || undefined;
+        const isDone = t => t.done || statusOf(t) === 'C';
+        const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+        const evText = e => `${e.date || ''} ${evLabel(e.status)}${e.title ? ' — ' + e.title : ''}${e.assignee ? ' (' + lbl(discs, e.assignee) + ')' : ''}`.trim();
+        const all = [];
+        // blank rows the page leaves behind (no title) are noise in a brief
+        eachTask(doc, (t, s, st) => { if (String(t.title || '').trim()) all.push({ t, s, st }); });
+        const card = ({ t, s, st }) => {
+          const lu = latestUpdate(t.events);
+          const late = !isDone(t) && t.dueDate && t.dueDate < today ? daysBetween(t.dueDate, today) : 0;
+          return {
+            title: t.title, stage: pathOf(st, s), discipline: lbl(discs, t.discipline), status: isDone(t) ? lbl(sts, 'C') : lbl(sts, statusOf(t)),
+            due: t.dueDate || undefined, days_late: late || undefined,
+            latest_update: lu ? evText(lu) : undefined,
+            link: linkOf(c.base, p.id, s.id, t.id)
+          };
+        };
+        const byId = Object.fromEntries(all.map(x => [x.t.id, x]));
+
+        // the previous meeting and where each of its items stands now
+        const pastMeetings = (doc.meetings || []).filter(m => (m.date || '') <= today).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        const last = args.meeting ? findMeeting(doc, args.meeting) : pastMeetings[0] || null;
+        let lastOut = null;
+        if (last) {
+          const rows = meetingLayout(last).map(({ number, heading, item: it }) => {
+            if (heading != null) return { number, heading };
+            const tid = mtgTaskId(it, all);
+            const hit = tid && byId[tid];
+            return {
+              number, topic: it.topic, for: forLabel(discs, it), due: it.dueDate || undefined,
+              became: it.itemType ? ITEM_ACTIONS[it.itemType] || it.itemType : undefined,
+              ...(hit ? { task: card(hit), task_done: isDone(hit.t) } : {})
+            };
+          });
+          lastOut = { id: last.id, date: last.date, title: last.title || undefined, items: rows };
+        }
+
+        // what moved in the window: dated updates and the tasks' own activity log
+        const changed = [];
+        for (const x of all) {
+          const ups = evChrono(x.t.events).filter(e => (e.date || '') >= since && (e.date || '') <= today);
+          const acts = (x.t.activityLog || []).filter(l => typeof l.at === 'number' && l.at >= sinceMs);
+          if (!ups.length && !acts.length) continue;
+          const lastAt = Math.max(...ups.map(e => Date.parse(e.date + 'T12:00:00Z')), ...acts.map(l => l.at));
+          changed.push({ lastAt, ...card(x), updates: ups.length ? ups.map(evText) : undefined,
+            activity: acts.length ? acts.map(l => `${new Date(l.at).toISOString().slice(0, 10)} ${l.text}${l.user ? ' (' + l.user + ')' : ''}`) : undefined });
+        }
+        changed.sort((a, b) => b.lastAt - a.lastAt);
+
+        const open = all.filter(x => !isDone(x.t));
+        const lateOrStuck = open.filter(x => (x.t.dueDate && x.t.dueDate < today) || statusOf(x.t) === 'S').map(card)
+          .sort((a, b) => (b.days_late || 0) - (a.days_late || 0));
+        const dueSoon = open.filter(x => x.t.dueDate && x.t.dueDate >= today && x.t.dueDate <= until).map(card)
+          .sort((a, b) => a.due.localeCompare(b.due));
+        const milestones = (doc.licensingMilestones || []).filter(ms => !ms.done && ms.status !== 'done' && ms.date && ms.date <= until)
+          .map(ms => ({ title: ms.title, date: ms.date, days_late: ms.date < today ? daysBetween(ms.date, today) : undefined }))
+          .sort((a, b) => a.date.localeCompare(b.date));
+        const cap = (list, n) => list.length > n ? { shown: list.slice(0, n), more: list.length - n } : list;
+        return {
+          project: p.code + ' ' + p.name, today, changes_since: since, due_until: until,
+          last_meeting: lastOut || 'No meeting recorded yet',
+          other_meetings_since: pastMeetings.filter(m => m !== last && (m.date || '') >= since).map(m => ({ id: m.id, date: m.date, title: m.title || undefined })),
+          changed_tasks: cap(changed.map(({ lastAt, ...r }) => r), 60),
+          late_or_stuck: cap(lateOrStuck, 60),
+          due_soon: cap(dueSoon, 60),
+          milestones_due: milestones
+        };
+      }
+    },
+    {
       name: 'create_meeting',
       title: 'Record a meeting',
-      description: 'Record a meeting\'s minutes in the project (it appears under ישיבות) and, in the same step, turn its items into new tasks, updates or subtasks on existing tasks, planning principles or milestones — each linked back to the meeting. Before calling: get_project, search_tasks for items that continue existing tasks, then show the user a numbered table (item, what it becomes, stage/task, discipline, due) and call only after they confirm. Items the user did not pick stay in the minutes with action "none".',
+      description: 'Record a meeting\'s minutes in the project (it appears under ישיבות) and, in the same step, turn its items into new tasks, updates or subtasks on existing tasks, planning principles or milestones — each linked back to the meeting. Items are the minutes word for word, numbered "1" (heading), "1.1" (item), "1.1.1" (sub-item). Before calling: get_project, then show the user a numbered table (item as written, responsible, due, what it becomes) and call only after they confirm. Only the items the user chose become a task, milestone or principle; every other item stays in the minutes with action "none".',
       inputSchema: {
         type: 'object',
         properties: {
@@ -1374,9 +1515,10 @@ module.exports = function createMcp(ctx) {
 
   const INSTRUCTIONS = [
     'Project Hub is the task manager of KKARC, an architecture office. Talk with the user in Hebrew.',
-    'A project has tracks (מסלולים) with stages (שלבים); each stage is a task list. New tasks go to the project\'s default stage (usually "מסלול תכנון › משימות שוטפות") unless the user names another.',
+    'A project has tracks (מסלולים) with stages (שלבים); each stage is a task list. New tasks go to the project\'s default stage ("ניהול תכנון › משימות שוטפות") unless the user names another.',
     'Before adding or changing anything, call get_project for the project, map what the user said onto its real stages, disciplines (תחום), priorities and team, and show a short table of exactly what you will write. Write only after the user confirms. Never invent a project, stage, discipline or person — ask.',
-    'From meeting minutes or a summary: work out the project, then read every item and propose what each becomes — a new task, an update or subtask on an existing task (search_tasks first), a planning principle (עקרון תכנון), a milestone, or minutes only. Show a numbered table and let the user change and pick; then record it all with one create_meeting call (or add_meeting_items for a meeting already in Project Hub), so the minutes and everything made from them stay linked.',
+    'Meeting minutes (a PDF or text the user shares): work out the project (list_projects, get_project) and record the minutes word for word in Project Hub\'s meeting format with one create_meeting call (add_meeting_items for a meeting already there). Copy every item exactly as written; fix only what text extraction broke (reversed parentheses, dropped characters), never reword or summarise. Keep the document\'s structure in item numbers: each heading is an item numbered "1", "2"… whose topic is the heading, items under it "1.1", "1.2", sub-items "1.1.1". Header: subject as title, the date, participants as "name (role)", recorded_by and distribution as written. Responsible (for): the project discipline closest to what is written — a profession maps directly, a name through that participant\'s role in the minutes; omit when nothing fits. Due: a date goes in due_date; anything else (מיידי, ל.ר) stays in the item text. The user decides which items become a task, a milestone (אבן דרך) or a planning principle (עקרון תכנון), usually in the same message as the file ("4 ו־7 משימות, 1 אבן דרך"); every other item is minutes only (action none). Do not propose conversions yourself; if the user did not say, ask once which items, listing the numbers. Tasks go to the default stage unless the user names another, with the due date the user gives (task_due_date), otherwise the default; the minutes keep their own date and responsible. Before writing, show the numbered table (number, item as written, responsible, due, what it becomes) and write after the user confirms. Updates or subtasks on existing tasks only when the user asks for them.',
+    'Before a meeting ("תכין לי בריף לישיבה השבועית", "מה על השולחן לישיבה מחר"): call meeting_brief for the project (days = the time since the last meeting, 7 for a weekly one) and write the brief in Hebrew, in the chat, without writing anything to Project Hub. Order: two or three lines on where the project stands; the previous meeting\'s items that are still open, grouped by discipline / responsible, each with what happened since (the linked task\'s latest update) or "no progress recorded"; what moved this week; late or stuck tasks and decisions needed; what is due before the next meeting, milestones included; then a short proposed agenda. Quote item numbers from the minutes and give task links. Say plainly when there is no previous meeting or nothing changed; do not invent progress.',
     'Personal tasks (משימות אישיות) are the person\'s own private list, shown with their project tasks in המשימות שלי. When they ask for a task of their own ("תוסיף לי משימה אישית", "add to my personal tasks", "תזכיר לי…") or name no project for it, use create_personal_tasks — no project and no get_project needed — after showing what you will add; list_personal_tasks reads them. If it is unclear whether a task belongs to a project or to them, ask.',
     'Progress on an existing task is recorded as an update (update_task.add_update), not by editing the title. An update\'s owner is a discipline — who holds the ball after this step.',
     'Delete only when the user asked to delete: name the exact task (title, stage, id), get an explicit yes, then call delete_task with the id. Never delete to "clean up" on your own.',
