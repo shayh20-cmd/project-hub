@@ -340,15 +340,15 @@
     return pending ? pending.then(() => loadProject(id), () => loadProject(id)) : loadProject(id);
   }
 
-  /* The consultants header's "Add" (register editors only; the register refuses anyone else). It
+  /* The consultants header's "Add" (the hub's role decides who sees it, `canEdit` from the page; the register still refuses a save without its own role). It
      opens a row at the top of the table — RegisterLinkUI.AddContactRow — and closes it again. */
-  function AddContact({ data }) {
+  function AddContact({ data, canEdit }) {
     const s = useLinked(data);
     const id = data && data.registerProjectId;
     const ready = s.config === 'on' && s.signedIn && !!id;
     const haveMe = !!s.me;
     useEffect(() => { if (ready && !haveMe) loadMe(); }, [ready, haveMe]);
-    if (!ready || !(s.me && s.me.state === 'ok' && RL.canEditRegister(s.me.data.role))) return null;
+    if (!ready || !canEdit) return null;
     const open = s.adding === id;
     return h('button', {
       type: 'button', className: 'ov-sec-add-btn', style: { opacity: 1 }, 'aria-expanded': open,
@@ -360,13 +360,13 @@
      in the directory), then reads the project again. For the register's editors only — null for
      anyone else, so the page shows no ×. Resolves to an error sentence, or null when it worked;
      someone already gone (404) counts as done. */
-  function useRemoveConsultant(data) {
+  function useRemoveConsultant(data, canEdit) {
     const s = useLinked(data);
     const id = data && data.registerProjectId;
     const ready = s.config === 'on' && s.signedIn && !!id;
     const haveMe = !!s.me;
     useEffect(() => { if (ready && !haveMe) loadMe(); }, [ready, haveMe]);
-    if (!ready || !(s.me && s.me.state === 'ok' && RL.canEditRegister(s.me.data.role))) return null;
+    if (!ready || !canEdit) return null;
     return row => {
       const ids = RL.removalOf(row, []).personIds;
       return Promise.all(ids.map(pid => client.send('DELETE', '/api/projects/' + encodeURIComponent(id) + '/members/' + encodeURIComponent(pid))
