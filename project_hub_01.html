@@ -2032,6 +2032,21 @@ html[data-appearance="dark"] .plan-rolled{background:rgba(245,158,11,.18);color:
 .mtg-quick-btn{border:none;background:none;cursor:pointer;color:#999;font-size:13px;padding:0 3px;line-height:1.2;opacity:0;flex-shrink:0;font-family:inherit}
 .mtg-line:hover .mtg-quick-btn,.mtg-quick-btn.open,.mtg-quick-btn:focus-visible{opacity:1}
 .mtg-quick-btn:hover{color:var(--accent)}
+.mtg-pp-line{font-size:12px}
+.mtg-pp-edit{border:none;background:none;cursor:pointer;color:#999;font-size:13px;padding:0 4px;font-family:inherit}
+.mtg-pp-edit:hover{color:var(--accent)}
+.mtg-pp-dlg{width:min(680px,94vw);max-height:86vh;display:flex;flex-direction:column;overflow:visible}
+.mtg-pp-body{padding:10px 18px;overflow:auto;flex:1}
+.mtg-pp-row{display:grid;grid-template-columns:1fr 220px 24px;gap:8px;align-items:center;padding:3px 0}
+.mtg-pp-head{font-size:11px;font-weight:600;color:var(--text-3);border-bottom:1px solid var(--border);padding-bottom:5px;margin-bottom:3px}
+.mtg-pp-written{display:flex;gap:4px;min-width:0}
+.mtg-pp-written input{font-size:12px;min-width:0;padding:4px 6px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text);font-family:inherit}
+.mtg-pp-written input:first-child{flex:1 1 45%}.mtg-pp-written input:last-child{flex:1 1 55%}
+.mtg-pp-tag{font-size:12px;padding:4px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text);font-family:inherit;min-width:0}
+.mtg-pp-tag.open{border-color:#F59E0B;background:rgba(245,158,11,.08)}
+.mtg-pp-add{margin-top:6px}
+.mtg-pp-foot{display:flex;gap:6px;align-items:center;padding:10px 18px;border-top:1px solid var(--border);flex-wrap:wrap}
+.mtg-pp-open{font-size:11px;color:#B45309}
 @keyframes mtgFlash{0%,55%{background:rgba(250,204,21,.45)}100%{background:transparent}}
 .mtg-flash{animation:mtgFlash 2.8s ease-out;border-radius:4px}
 .mtg-n{color:#555;min-width:30px;flex-shrink:0}
@@ -4290,8 +4305,8 @@ function MeetingTable({data,save,meeting,onChange}){
       isSub?h("button",{onClick:()=>{setItems(its=>outdentItem(its,item.id));setMenuId(null);}},"⇤ הפוך לסעיף"):h("button",{onClick:()=>{setItems(its=>indentItem(its,item.id));setMenuId(null);}},"⇥ הפוך לתת סעיף"),
       h("hr"),
       h("button",{onClick:()=>{setMenuId(null);setLinkFor(item.id);}},"🔗 קשר למשימה קיימת"),
-      recordOf(item,'principle')?h("button",{onClick:()=>{setMenuId(null);goPrinciple(item.linkedRecordId);}},"📌 פתח את עקרון התכנון"):h("button",{onClick:()=>{if(!String(item.topic||'').trim()){setMenuId(null);alert(tx('כתוב קודם את הסעיף'));return;}linkAs(item,'principle');}},"📌 הפוך לעקרון תכנון"),
-      ...ITEM_TYPES.filter(t=>t.id!=='principle').map(t=>h("button",{key:t.id,onClick:()=>linkAs(item,t.id)},"קשר כ",t.label)),
+      recordOf(item,'principle')&&h("button",{onClick:()=>{setMenuId(null);goPrinciple(item.linkedRecordId);}},"📌 פתח את עקרון התכנון"),
+      ...ITEM_TYPES.filter(t=>t.id!=='principle'&&t.id!=='task'&&t.id!=='milestone').map(t=>h("button",{key:t.id,onClick:()=>linkAs(item,t.id)},"קשר כ",t.label)),
       (item.itemType||item.linkedTaskId)&&h("button",{onClick:()=>{updateItem(item.id,{itemType:null,createdTaskTrackId:null,createdTaskId:null,linkedTaskId:null,linkedTaskSheetId:null,linkedRecordId:null,linkedRecordKind:null});setMenuId(null);}},"נקה קישור"),
       !item.execRef&&h("hr"),
       ...(item.execRef||execRO?[]:Object.keys(EXEC_TYPES).map(t=>h("button",{key:'ex-'+t,onClick:()=>openAsExec(item,t)},"פתח כ־",EXEC_TYPES[t].label))),
@@ -4370,51 +4385,84 @@ function MtgTaskLinkDialog({data,onPick,onClose}){
       all.length>shown.length&&h("div",{className:"ex-muted ex-small"},tx('מוצגות {n} ראשונות — המשך להקליד כדי לצמצם',{n:shown.length})),
       h("div",{className:"ex-dlg-acts"},h("button",{type:"button",className:"ex-btn",onClick:onClose},'ביטול'))));
 }
+/* participant tag: {kind:'person'|'discipline', id, label}. person: id = the contact's name; discipline: the project's discipline id.
+   The tag says who the line "as written" stands for; the minutes keep the text as written. */
+function mtgPersonOptions(data,rows){
+  const out=[],seen=new Set();
+  const add=(name,role,firm)=>{name=String(name||'').trim();if(!name||seen.has(name))return;seen.add(name);out.push({name,role:role||'',firm:firm||''});};
+  (data.team||[]).forEach(p=>add(p.name,p.projectRole||p.role||'',''));
+  (rows||[]).forEach(c=>(c.contacts||[]).forEach(ct=>add(ct.name,c.discipline||c.firm||'',c.firm||'')));
+  (data.localConsultants||[]).forEach(c=>(c.contacts||[]).forEach(ct=>add(ct.name,c.discipline||c.firm||'',c.firm||'')));
+  return out;
+}
 function MeetingParticipants({data,save,m,update}){
   const h=React.createElement;
   const lists=data.participantLists||[];
-  const allPersons=[...(data.team||[]).map(p=>({key:'team-'+p.id,name:p.name,role:p.projectRole||p.role||'',firm:''})),...RegisterLinkUI.useConsultantRows(data,data.disciplines||DISCIPLINES).flatMap(c=>(c.contacts||[]).map(ct=>({key:'con-'+c.id+'-'+ct.name,name:ct.name||c.firm,role:c.discipline||c.firm||'',firm:c.firm||''})))].filter(p=>p.name);
+  const persons=mtgPersonOptions(data,RegisterLinkUI.useConsultantRows(data,data.disciplines||DISCIPLINES));
+  const discs=(data.disciplines||DISCIPLINES).filter(d=>!d.hidden&&d.label).map(d=>({id:d.id,label:DISCIPLINE_FULL_NAMES[d.id]||d.label}));
   const participants=m.participants||[];
-  const used=new Set(participants.map(p=>p.name));
-  const seen=new Set();const available=allPersons.filter(p=>{if(used.has(p.name)||seen.has(p.name))return false;seen.add(p.name);return true;});
-  const[open,setOpen]=useState(null);// 'load' | 'pick' | 'custom' | 'save' | null
-  const[name,setName]=useState('');const[role,setRole]=useState('');
+  const[draft,setDraft]=useState(null);// the dialog's working copy, null while closed
+  const[pop,setPop]=useState(null);// 'load' | 'save' | null
   const[listName,setListName]=useState('');
   const[renaming,setRenaming]=useState(null);const[renameDraft,setRenameDraft]=useState('');
-  const ref=useRef(null);
-  useEffect(()=>{if(!open||open==='custom')return;const c=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(null);};document.addEventListener('mousedown',c);return()=>document.removeEventListener('mousedown',c);},[open]);
+  /* an untagged line takes the tag the same name got in the project's latest earlier meeting (one tagged by hand first), else a contact by the same name */const pastTags=(()=>{const out={};[...(data.meetings||[])].filter(x=>x.id!==m.id).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).forEach(x=>(x.participants||[]).forEach(p=>{const k=String(p.name||'').trim();if(!k||!p.tag)return;if(out[k]&&out[k].by==='user'&&p.tag.by!=='user')return;out[k]=p.tag;}));return out;})();
+  const tagOf=p=>p.tag||pastTags[String(p.name||'').trim()]||(persons.some(x=>x.name===String(p.name||'').trim())?{kind:'person',id:String(p.name).trim(),label:String(p.name).trim()}:null);
+  const openDlg=()=>{setDraft(participants.map(p=>({...p,tag:tagOf(p)})));setPop(null);};
+  const close=()=>{setDraft(null);setPop(null);};
+  const commit=()=>{update({participants:draft.filter(p=>String(p.name||'').trim()||p.tag).map(p=>{const name=String(p.name||'').trim()||(p.tag?p.tag.label:'');return{...p,name,role:String(p.role||'').trim(),isCustom:!(p.tag&&p.tag.kind==='person')};})});close();};
+  const setRow=(id,patch)=>setDraft(d=>d.map(p=>p.id===id?{...p,...patch}:p));
+  const tagValue=t=>t?(t.kind==='person'?'p:':'d:')+t.id:'';
+  const pickTag=(p,v)=>{
+    if(!v){setRow(p.id,{tag:null});return;}
+    if(v[0]==='p'){const x=persons.find(o=>o.name===v.slice(2));if(!x)return;setRow(p.id,{tag:{kind:'person',id:x.name,label:x.name,by:'user'},...(String(p.name||'').trim()?{}:{name:x.name,role:x.role,firm:x.firm})});}
+    else{const d=discs.find(o=>o.id===v.slice(2));if(!d)return;setRow(p.id,{tag:{kind:'discipline',id:d.id,label:d.label,by:'user'}});}
+  };
   const saveLists=next=>save({...data,participantLists:next});
-  const members=()=>participants.map(p=>({name:p.name,role:p.role||'',firm:p.firm||''}));
-  const saveAsNew=()=>{if(!listName.trim())return;saveLists([...lists,{id:uid(),name:listName.trim(),members:members()}]);setListName('');setOpen(null);};
-  const overwrite=async l=>{if(!(await askConfirm('לעדכן את הרשימה "'+l.name+'" למשתתפים הנוכחיים?',{confirmLabel:'עדכן'})))return;saveLists(lists.map(x=>x.id===l.id?{...x,members:members()}:x));setOpen(null);};
-  const removeList=async l=>{if(!(await askConfirm('למחוק את הרשימה "'+l.name+'"?',{confirmLabel:'מחק'})))return;saveLists(lists.filter(x=>x.id!==l.id));};
+  const members=()=>(draft||participants).filter(p=>String(p.name||'').trim()).map(p=>({name:String(p.name).trim(),role:p.role||'',firm:p.firm||'',...(p.tag?{tag:p.tag}:{})}));
+  const saveAsNew=()=>{if(!listName.trim())return;saveLists([...lists,{id:uid(),name:listName.trim(),members:members()}]);setListName('');setPop(null);};
+  const overwrite=async l=>{if(!(await askConfirm(tx('לעדכן את הרשימה "{name}" למשתתפים הנוכחיים?',{name:asTyped(l.name)}),{confirmLabel:'עדכן'})))return;saveLists(lists.map(x=>x.id===l.id?{...x,members:members()}:x));setPop(null);};
+  const removeList=async l=>{if(!(await askConfirm(tx('למחוק את הרשימה "{name}"?',{name:asTyped(l.name)}),{confirmLabel:'מחק'})))return;saveLists(lists.filter(x=>x.id!==l.id));};
   const commitRename=l=>{if(renameDraft.trim())saveLists(lists.map(x=>x.id===l.id?{...x,name:renameDraft.trim()}:x));setRenaming(null);};
-  const addCustom=()=>{if(!name.trim())return;update({participants:[...participants,{id:uid(),name:name.trim(),role:role.trim(),firm:'',isCustom:true}]});setName('');setRole('');setOpen(null);};
-  const btn=(label,key)=>h("button",{className:"mtg-tool",style:{fontSize:12,padding:'4px 10px'},onClick:()=>setOpen(o=>o===key?null:key)},label);
+  const loadList=l=>{setDraft(d=>{const have=new Set(d.map(p=>String(p.name||'').trim()));return[...d,...(l.members||[]).filter(x=>x.name&&!have.has(String(x.name).trim())).map(x=>({id:uid(),name:String(x.name).trim(),role:x.role||'',firm:x.firm||'',tag:x.tag||(persons.some(o=>o.name===String(x.name).trim())?{kind:'person',id:String(x.name).trim(),label:String(x.name).trim()}:null)}))];});setPop(null);};
   const line=participants.map(p=>p.role?p.name+' ('+p.role+')':p.name).join(', ');
+  const open=draft?draft.filter(p=>!p.tag&&String(p.name||'').trim()).length:0;
+  const dlg=draft&&ReactDOM.createPortal(h("div",{className:"af-overlay",onClick:close},
+    h("div",{className:"af-box mtg-pp-dlg",role:"dialog","aria-label":"משתתפים בישיבה",onClick:e=>{e.stopPropagation();if(pop&&!e.target.closest('.mtg-pp'))setPop(null);}},
+      h("div",{className:"af-hdr"},h("div",{className:"af-title"},"משתתפים בישיבה"),h("button",{className:"af-close",title:"סגור",onClick:close},"×")),
+      h("div",{className:"mtg-pp-body"},
+        h("div",{className:"mtg-pp-row mtg-pp-head"},h("span",null,"כפי שנכתב בסיכום"),h("span",null,"תיוג"),h("span",null)),
+        draft.length===0&&h("div",{className:"mtg-pop-lbl"},"אין משתתפים עדיין"),
+        draft.map(p=>h("div",{key:p.id,className:"mtg-pp-row"},
+          h("span",{className:"mtg-pp-written","data-i18n-skip":""},
+            h("input",{value:p.name||'',placeholder:"שם",onChange:e=>setRow(p.id,{name:e.target.value})}),
+            h("input",{value:p.role||'',placeholder:"תפקיד",onChange:e=>setRow(p.id,{role:e.target.value})})),
+          h("select",{className:"mtg-pp-tag"+(p.tag?'':' open'),value:tagValue(p.tag),onChange:e=>pickTag(p,e.target.value),title:p.tag?'':tx('לא תויג — בחר איש קשר או תחום')},
+            h("option",{value:""},"— לא תויג —"),
+            p.tag&&p.tag.kind==='person'&&!persons.some(o=>o.name===p.tag.id)&&h("option",{value:tagValue(p.tag)},p.tag.label),
+            p.tag&&p.tag.kind==='discipline'&&!discs.some(o=>o.id===p.tag.id)&&h("option",{value:tagValue(p.tag)},p.tag.label),
+            persons.length>0&&h("optgroup",{label:tx('אנשי קשר')},persons.map(o=>h("option",{key:o.name,value:'p:'+o.name},nameForLang(o.name)+(o.role?' · '+nameForLang(o.role):'')))),
+            discs.length>0&&h("optgroup",{label:tx('תחומים')},discs.map(d=>h("option",{key:d.id,value:'d:'+d.id},nameForLang(d.label))))),
+          h("button",{className:"mtg-tool",title:"הסר",onClick:()=>setDraft(d=>d.filter(x=>x.id!==p.id))},"✕"))),
+        h("button",{className:"mtg-tool mtg-pp-add",onClick:()=>setDraft(d=>[...d,{id:uid(),name:'',role:'',firm:'',tag:null}])},"+ הוסף משתתף")),
+      h("div",{className:"mtg-pp-foot"},
+        h("span",{className:"mtg-pp"},h("button",{className:"mtg-tool",onClick:()=>setPop(o=>o==='load'?null:'load')},"טען רשימה ▾"),pop==='load'&&h("div",{className:"mtg-pop"},
+          lists.length===0&&h("div",{className:"mtg-pop-lbl"},"אין רשימות שמורות. הוסף משתתפים ולחץ \"שמור כרשימה\"."),
+          lists.map(l=>h("div",{key:l.id,className:"mtg-pop-row",onClick:()=>{if(renaming)return;loadList(l);}},
+            renaming===l.id?h("input",{autoFocus:true,value:renameDraft,onClick:e=>e.stopPropagation(),onChange:e=>setRenameDraft(e.target.value),onBlur:()=>commitRename(l),onKeyDown:e=>{if(e.key==='Enter')commitRename(l);if(e.key==='Escape')setRenaming(null);},style:{flex:1,fontSize:12}}):h("span",{"data-i18n-skip":"",style:{flex:1}},l.name,h("span",{style:{color:'var(--text-3)',fontSize:10}}," · ",l.members.length)),
+            h("button",{className:"mtg-tool",title:"שנה שם",onClick:e=>{e.stopPropagation();setRenaming(l.id);setRenameDraft(l.name);}},"✎"),
+            h("button",{className:"mtg-tool",title:"מחק רשימה",onClick:e=>{e.stopPropagation();removeList(l);}},"✕"))))),
+        draft.length>0&&h("span",{className:"mtg-pp"},h("button",{className:"mtg-tool",onClick:()=>setPop(o=>o==='save'?null:'save')},"שמור כרשימה"),pop==='save'&&h("div",{className:"mtg-pop",style:{padding:8}},
+          h("div",{style:{display:'flex',gap:4}},h("input",{autoFocus:true,value:listName,onChange:e=>setListName(e.target.value),onKeyDown:e=>{if(e.key==='Enter')saveAsNew();},placeholder:"שם רשימה חדשה",style:{flex:1,fontSize:12}}),h("button",{className:"mtg-tool",onClick:saveAsNew},"שמור")),
+          lists.length>0&&h("div",{className:"mtg-pop-lbl"},"או עדכן רשימה קיימת:"),
+          lists.map(l=>h("div",{key:l.id,className:"mtg-pop-row","data-i18n-skip":"",onClick:()=>overwrite(l)},l.name)))),
+        open>0&&h("span",{className:"mtg-pp-open"},tx('{n} לא תויגו',{n:open})),
+        h("span",{style:{flex:1}}),
+        h("button",{className:"np-btn",onClick:close},"ביטול"),
+        h("button",{className:"np-btn primary",onClick:commit},"שמור")))),document.body);
   return h("div",{style:{marginTop:10}},
-    h("div",{style:{fontSize:12}},h("b",null,"נכחו: "),line?h("span",{"data-i18n-skip":""},line):h("span",{className:"meeting-print-hide",style:{color:'#999'}},"אין משתתפים עדיין")),
-    participants.length>0&&h("div",{className:"meeting-print-hide",style:{display:'flex',flexWrap:'wrap',gap:4,marginTop:6}},participants.map(p=>h("span",{key:p.id,"data-i18n-skip":"",style:{fontSize:11,border:'1px solid #ddd',borderRadius:10,padding:'1px 8px',display:'inline-flex',gap:4,alignItems:'center'}},nameForLang(p.name),p.role?h("span",{"data-i18n-skip":"",style:{color:'#888'}},nameForLang(p.role)):null,h("button",{title:"הסר",onClick:()=>update({participants:participants.filter(x=>x.id!==p.id)}),style:{border:'none',background:'none',cursor:'pointer',color:'#999',fontSize:11,padding:0}},"✕")))),
-    h("div",{ref,className:"meeting-print-hide",style:{display:'flex',gap:6,marginTop:8,flexWrap:'wrap',alignItems:'flex-start'}},
-      h("span",{className:"mtg-pp"},btn("טען רשימה ▾",'load'),open==='load'&&h("div",{className:"mtg-pop"},
-        lists.length===0&&h("div",{className:"mtg-pop-lbl"},"אין רשימות שמורות. הוסף משתתפים ולחץ \"שמור כרשימה\"."),
-        lists.map(l=>h("div",{key:l.id,className:"mtg-pop-row",onClick:()=>{if(renaming)return;update({participants:mergeParticipants(participants,l.members)});setOpen(null);}},
-          renaming===l.id?h("input",{autoFocus:true,value:renameDraft,onClick:e=>e.stopPropagation(),onChange:e=>setRenameDraft(e.target.value),onBlur:()=>commitRename(l),onKeyDown:e=>{if(e.key==='Enter')commitRename(l);if(e.key==='Escape')setRenaming(null);},style:{flex:1,fontSize:12}}):h("span",{"data-i18n-skip":"",style:{flex:1}},l.name,h("span",{style:{color:'var(--text-3)',fontSize:10}}," · ",l.members.length)),
-          h("button",{className:"mtg-tool",title:"שנה שם",onClick:e=>{e.stopPropagation();setRenaming(l.id);setRenameDraft(l.name);}},"✎"),
-          h("button",{className:"mtg-tool",title:"מחק רשימה",onClick:e=>{e.stopPropagation();removeList(l);}},"✕"))))),
-      h("span",{className:"mtg-pp"},btn("+ משתתף",'pick'),open==='pick'&&h("div",{className:"mtg-pop"},
-        available.length===0&&h("div",{className:"mtg-pop-lbl"},"כל אנשי הפרויקט כבר ברשימה"),
-        available.map((p,i)=>h("div",{key:p.key+'-'+i,className:"mtg-pop-row",onClick:()=>{update({participants:[...participants,{id:uid(),name:p.name,role:p.role,firm:p.firm,isCustom:false}]});setOpen(null);}},
-          h("span",{"data-i18n-skip":"",style:{flex:1}},nameForLang(p.name),p.role&&h("span",{style:{color:'var(--text-3)',fontSize:10}}," · ",nameForLang(p.role))))))),
-      btn("+ הזנה ידנית",'custom'),
-      open==='custom'&&h("span",{style:{display:'inline-flex',gap:4}},
-        h("input",{autoFocus:true,value:name,onChange:e=>setName(e.target.value),placeholder:"שם",style:{fontSize:12,width:110}}),
-        h("input",{value:role,onChange:e=>setRole(e.target.value),onKeyDown:e=>{if(e.key==='Enter')addCustom();},placeholder:"תפקיד",style:{fontSize:12,width:110}}),
-        h("button",{className:"mtg-tool",onClick:addCustom},"הוסף")),
-      participants.length>0&&h("span",{className:"mtg-pp"},btn("שמור כרשימה",'save'),open==='save'&&h("div",{className:"mtg-pop",style:{padding:8}},
-        h("div",{style:{display:'flex',gap:4}},h("input",{autoFocus:true,value:listName,onChange:e=>setListName(e.target.value),onKeyDown:e=>{if(e.key==='Enter')saveAsNew();},placeholder:"שם רשימה חדשה",style:{flex:1,fontSize:12}}),h("button",{className:"mtg-tool",onClick:saveAsNew},"שמור")),
-        lists.length>0&&h("div",{className:"mtg-pop-lbl"},"או עדכן רשימה קיימת:"),
-        lists.map(l=>h("div",{key:l.id,className:"mtg-pop-row","data-i18n-skip":"",onClick:()=>overwrite(l)},l.name))))));
+    h("div",{className:"mtg-pp-line"},h("b",null,"נכחו: "),line?h("span",{"data-i18n-skip":""},line):h("span",{className:"meeting-print-hide",style:{color:'#999'}},"אין משתתפים עדיין"),
+      h("button",{type:"button",className:"mtg-pp-edit meeting-print-hide",title:"ערוך את רשימת המשתתפים","aria-label":"ערוך את רשימת המשתתפים",onClick:openDlg},"✎")),
+    dlg);
 }
 function MeetingEditor({data,save,meeting,onBack,onSave}){
 const[m,setM]=useState(()=>migrateMeeting(meeting));

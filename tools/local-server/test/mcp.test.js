@@ -39,6 +39,7 @@ function makeSite() {
     projectName: 'מגרש 4021',
     finishes: [{ id: 'f1', zone: 'interior', category: 'ריצוף', element: 'ריצוף לובי', material: 'גרניט פורצלן', files: [], image: null }],
     team: [{ staffId: 'st01' }, { staffId: 'st02' }],
+    localConsultants: [{ id: 'lc1', discipline: 'חשמל', firm: 'קרילוב הנדסה', contacts: [{ name: 'ויקי קרילובצקי' }] }],
     listPrefs: { priorities: { hidden: ['medium'], order: [] } },
     tracks: [{ id: 'ongoing', label: 'מסלול תכנון', stageOrder: ['home'] }, { id: 'licensing', label: 'מסלול רישוי', trackValue: 'licensing', stageOrder: ['tik'] }],
     sheets: [
@@ -183,11 +184,30 @@ test('connector: a meeting is recorded and its items become tasks, updates, subt
   assert.deepStrictEqual([ms.date, ms.sourceMeetingId], ['2026-12-01', m.id]);
 
   // headings and sub-items keep the document's numbering
-  r = await dana('create_meeting', { project: 'LDPB', title: 'סיכום מ-PDF', date: '2026-10-25', items: [
+  r = await dana('create_meeting', { project: 'LDPB', title: 'סיכום מ-PDF', date: '2026-10-25', participants: [
+    { as_written: 'דנה (אדריכלות)', tag: 'דנה' }, { as_written: 'ויקי ק. (חשמל)', tag: 'ויקי' }, { as_written: 'אלי (יועץ חשמל)', tag: 'ELEC' },
+    { as_written: 'רענן סיטון (חכ"ל לוד)' }, 'יואב'], items: [
     { number: '1', topic: 'כללי' }, { number: '1.1', topic: 'הועברו תכניות', for: 'ARCH', due_date: '2026-11-15' }, { number: '1.1.1', topic: 'נספח אשפה' },
     { number: '2', topic: 'חשמל' }, { topic: 'פניות לבזק — מיידי', for: 'ELEC' }] });
   assert.ifError(r.error);
   assert.deepStrictEqual(r.out.items.map(i => i.number), ['1', '1.1', '1.1.1', '2', '2.1']);
+  // participants keep the text as written; the tag says who they are, and what matched nothing is left open
+  assert.deepStrictEqual(r.out.participants_untagged, ['רענן סיטון']);
+  const pp = doc().meetings.find(x => x.title === 'סיכום מ-PDF').participants;
+  assert.deepStrictEqual(pp.map(x => [x.name, x.role, x.tag && x.tag.kind, x.tag && x.tag.label]), [
+    ['דנה', 'אדריכלות', 'person', 'דנה'], ['ויקי ק.', 'חשמל', 'person', 'ויקי קרילובצקי'], ['אלי', 'יועץ חשמל', 'discipline', 'ELEC'],
+    ['רענן סיטון', 'חכ"ל לוד', undefined, undefined], ['יואב', '', 'person', 'יואב']]);
+  assert.ok((await dana('get_project', { project: 'LDPB' })).out.contacts.some(x => x.name === 'ויקי קרילובצקי'));
+  // a tag the user made by hand is remembered for the next meeting
+  const hand = doc(); const pm = hand.meetings.find(x => x.title === 'סיכום מ-PDF');
+  pm.participants.find(x => x.name === 'רענן סיטון').tag = { kind: 'person', id: 'רענן סיטון', label: 'רענן סיטון', by: 'user' };
+  pm.participants.find(x => x.name === 'אלי').tag = { kind: 'discipline', id: 'PLUM', label: 'PLUM', by: 'user' };
+  fs.writeFileSync(path.join(data, 'projects', 'pabc123.json'), JSON.stringify(hand));
+  assert.ok((await dana('get_project', { project: 'LDPB' })).out.known_participants.some(x => x.as_written === 'רענן סיטון (חכ"ל לוד)' && x.tag === 'רענן סיטון'));
+  r = await dana('create_meeting', { project: 'LDPB', title: 'המשך', date: '2026-10-20', participants: ['רענן סיטון (חכ"ל)', { as_written: 'אלי (יועץ)', tag: 'ELEC' }], items: [{ topic: 'סעיף' }] });
+  assert.ifError(r.error);
+  assert.strictEqual(r.out.participants_untagged, undefined);
+  assert.deepStrictEqual(doc().meetings.find(x => x.title === 'המשך').participants.map(x => x.tag.label), ['רענן סיטון', 'PLUM']);
 
   r = await dana('get_meeting', { project: 'LDPB', meeting: '2026-10-01' });
   assert.strictEqual(r.out.items[0].task, 'להעביר תוכנית לוחות ליועץ');
@@ -195,7 +215,7 @@ test('connector: a meeting is recorded and its items become tasks, updates, subt
   assert.strictEqual(r.out.items[1].became, 'עדכון');
   r = await dana('list_meetings', { project: 'LDPB' });
   const yo = r.out.meetings.find(x => x.title === 'ישיבת תיאום יועצים');
-  assert.deepStrictEqual([r.out.count, yo.items, yo.acted_on], [2, 6, 5]);
+  assert.deepStrictEqual([r.out.count, yo.items, yo.acted_on], [3, 6, 5]);
   // the brief: the latest meeting by default, with its headings, and where each item's task stands
   r = await dana('meeting_brief', { project: 'LDPB' });
   assert.ifError(r.error);

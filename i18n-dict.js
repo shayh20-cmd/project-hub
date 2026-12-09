@@ -4128,6 +4128,16 @@ Object.assign(HE_EN, {
 "החלפה": "Change",
 "הפוך למשימה, לאבן דרך או לעקרון תכנון": "Turn into a task, a milestone or a design principle",
 "אין בפרויקט רשימת משימות": "This project has no task list",
+"משתתפים בישיבה": "Meeting participants",
+"כפי שנכתב בסיכום": "As written in the minutes",
+"תיוג": "Tag",
+"— לא תויג —": "— Not tagged —",
+"לא תויג — בחר איש קשר או תחום": "Not tagged — pick a contact or a discipline",
+"{n} לא תויגו": "{n} not tagged",
+"+ הוסף משתתף": "+ Add participant",
+"ערוך את רשימת המשתתפים": "Edit the participant list",
+"לעדכן את הרשימה \"{name}\" למשתתפים הנוכחיים?": "Update the list \"{name}\" to the current participants?",
+"למחוק את הרשימה \"{name}\"?": "Delete the list \"{name}\"?",
 });
 
 window.I18N_HE_EN = HE_EN;

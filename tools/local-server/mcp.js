@@ -190,6 +190,51 @@ module.exports = function createMcp(ctx) {
       return { id: m.staffId, name: (s && s.name) || m.name || m.staffId, role: m.role || (s && s.role) || '' };
     });
   }
+  /* The project's consultants and planners: the register's (kept by the page in filing.json under the register project)
+     and, for a project not linked to the register, its own (doc.localConsultants). */
+  function contactsOf(doc) {
+    const out = [], seen = new Set();
+    const add = (name, role, firm) => { name = String(name || '').trim(); if (!name || seen.has(name)) return; seen.add(name); out.push({ name, role: role || '', firm: firm || '' }); };
+    if (doc.registerProjectId) {
+      try {
+        const st = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'filing.json'), 'utf8'));
+        const c = st && st.contacts && st.contacts[doc.registerProjectId];
+        (c && Array.isArray(c.list) ? c.list : []).forEach(x => add(x.name, x.role, x.firm));
+      } catch (e) { /* no filing store yet */ }
+    }
+    (doc.localConsultants || []).forEach(r => (r.contacts || []).forEach(ct => add(ct.name, r.discipline || r.firm, r.firm)));
+    return out;
+  }
+  /* A participant's tag: who the line "as written" stands for — a team member or contact (person) or a discipline.
+     null when the reference matches nothing (left open for the user in the page). */
+  function participantTag(doc, reg, ref) {
+    const r = bare(ref || '');
+    if (!r) return null;
+    const people = [...teamOf(doc).map(m => ({ name: m.name })), ...contactsOf(doc)];
+    const person = people.find(x => bare(x.name) === r) || (people.filter(x => bare(x.name).includes(r)).length === 1 && people.find(x => bare(x.name).includes(r)));
+    if (person) return { kind: 'person', id: person.name, label: person.name };
+    let full = {};
+    try { full = execLogic().fullNames || {}; } catch (e) { /* no page: codes and labels only */ }
+    const discs = projList(doc, 'disciplines', reg).filter(d => !d.hidden).map(d => ({ id: d.id, label: full[d.id] || d.label, code: d.label }));
+    const d = discs.find(x => [x.id, x.label, x.code].some(v => bare(v || '') === r));
+    if (d) return { kind: 'discipline', id: d.id, label: d.label };
+    // a tag the user made earlier for someone outside the lists
+    const was = [...pastParticipantTags(doc).values()].find(v => bare(v.tag.label || '') === r);
+    return was ? { kind: was.tag.kind, id: was.tag.id, label: was.tag.label } : null;
+  }
+  /* How participants were tagged in the project's earlier meetings, by the name as written: what the user tagged by hand
+     (tag.by 'user') beats what was matched automatically, and a later meeting beats an earlier one. */
+  function pastParticipantTags(doc) {
+    const out = new Map();
+    [...(doc.meetings || [])].sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).forEach(m => (m.participants || []).forEach(x => {
+      const k = bare(x.name || '');
+      if (!k || !x.tag) return;
+      const had = out.get(k);
+      if (had && had.tag.by === 'user' && x.tag.by !== 'user') return;
+      out.set(k, { as_written: x.role ? x.name + ' (' + x.role + ')' : x.name, tag: x.tag });
+    }));
+    return out;
+  }
   function pickPeople(doc, refs) {
     const team = teamOf(doc);
     return (refs || []).map(ref => {
@@ -672,6 +717,8 @@ module.exports = function createMcp(ctx) {
           statuses: vis(projList(doc, 'statuses', c.reg)),
           update_statuses: Object.entries(EV_STATUSES).map(([id, label]) => ({ id, label })),
           team: teamOf(doc),
+          contacts: contactsOf(doc),
+          known_participants: [...pastParticipantTags(doc).values()].slice(-150).map(x => ({ as_written: x.as_written, tag: x.tag.label })),
           defaults: { stage: (stages.find(s => s.default) || stages[0] || {}).name, start_date: todayISO(), due_date: plusDays(todayISO(), 14) }
         };
       }
@@ -984,7 +1031,7 @@ module.exports = function createMcp(ctx) {
         };
         return {
           id: m.id, date: m.date, title: m.title, track: ((doc.tracks || []).find(t => t.id === m.trackId) || {}).label,
-          participants: (m.participants || []).map(x => x.role ? `${x.name} (${x.role})` : x.name),
+          participants: (m.participants || []).map(x => { const w = x.role ? `${x.name} (${x.role})` : x.name; return x.tag ? { as_written: w, tag: x.tag.label } : w; }),
           recorded_by: m.recordedBy || undefined, distribution: m.distribution || undefined,
           items: meetingLayout(m).map(({ number, heading, item: it }) => heading ? { number, heading } : ({
             number, topic: it.topic,
@@ -1101,7 +1148,14 @@ module.exports = function createMcp(ctx) {
           title: { type: 'string', description: 'Meeting subject' },
           date: { type: 'string', description: 'YYYY-MM-DD, default today' },
           track: { type: 'string', description: 'Track the meeting belongs to (e.g. מסלול רישוי); omit for general' },
-          participants: { type: 'array', items: { type: 'string' }, description: 'Names, optionally "name (role)"' },
+          participants: { type: 'array', maxItems: 60, description: 'Everyone listed as present, in the order of the minutes',
+            items: { anyOf: [
+              { type: 'string', description: '"name (role)" exactly as written' },
+              { type: 'object', properties: {
+                as_written: { type: 'string', description: '"name (role)" exactly as written in the minutes' },
+                tag: { type: 'string', description: 'Who this is in the project: a team member or contact name (get_project team / contacts), or a discipline id or label when only the profession is known. Omit when unsure; the user tags it in the page.' }
+              }, required: ['as_written'], additionalProperties: false }
+            ] } },
           recorded_by: { type: 'string', description: 'Default: the signed-in person' },
           distribution: { type: 'string' },
           items: { type: 'array', minItems: 1, maxItems: 80, items: ITEM_SCHEMA }
@@ -1118,18 +1172,25 @@ module.exports = function createMcp(ctx) {
           const title = String(args.title || '').trim();
           if ((doc.meetings || []).some(m => m.date === date && bare(m.title) === bare(title))) throw new ToolError(`A meeting "${title}" on ${date} already exists; use add_meeting_items to add to it.`);
           const team = teamOf(doc);
-          const participants = (args.participants || []).map(raw => {
-            const mm = /^(.*?)\s*\((.*)\)\s*$/.exec(String(raw));
-            const name = (mm ? mm[1] : String(raw)).trim(), role = mm ? mm[2].trim() : '';
-            const member = team.find(x => bare(x.name) === bare(name));
-            return { id: uid(), name: member ? member.name : name, role: role || (member ? member.role : ''), isCustom: !member };
-          });
+          const past = pastParticipantTags(doc);
+          const participants = (args.participants || []).map(x => {
+            const raw = typeof x === 'string' ? x : String((x && x.as_written) || '');
+            const mm = /^(.*?)\s*\((.*)\)\s*$/.exec(raw);
+            const name = (mm ? mm[1] : raw).trim(), role = mm ? mm[2].trim() : '';
+            const member = team.find(m => bare(m.name) === bare(name));
+            // a tag the user set by hand in an earlier meeting wins; then the one given here; then an earlier automatic one
+            const before = past.get(bare(name));
+            const given = participantTag(doc, c.reg, typeof x === 'string' ? (member ? member.name : '') : (x.tag || ''));
+            const tag = before && before.tag.by === 'user' ? before.tag : given || (before ? before.tag : null);
+            return { id: uid(), name, role: role || (member ? member.role : ''), isCustom: !(tag && tag.kind === 'person'), ...(tag ? { tag } : {}) };
+          }).filter(x => x.name);
           const meeting = { id: uid(), trackId: findTrack(doc, args.track), title, date, participants, items: [], recordedBy: args.recorded_by || c.me.name, distribution: args.distribution || '', createdAt: new Date().toISOString(), createdVia: 'claude' };
           const items = applyItems(doc, meeting, args.items, c, c.base, p);
           doc.meetings = [...(doc.meetings || []), meeting];
           return { meeting, items };
         });
-        return { project: p.code + ' ' + p.name, meeting: { id: res.meeting.id, date: res.meeting.date, title: res.meeting.title, where: 'ניהול תכנון › ישיבות' }, items: res.items };
+        const untagged = res.meeting.participants.filter(x => !x.tag).map(x => x.name);
+        return { project: p.code + ' ' + p.name, meeting: { id: res.meeting.id, date: res.meeting.date, title: res.meeting.title, where: 'ניהול תכנון › ישיבות' }, participants_untagged: untagged.length ? untagged : undefined, items: res.items };
       }
     },
     {
@@ -1517,7 +1578,7 @@ module.exports = function createMcp(ctx) {
     'Project Hub is the task manager of KKARC, an architecture office. Talk with the user in Hebrew.',
     'A project has tracks (מסלולים) with stages (שלבים); each stage is a task list. New tasks go to the project\'s default stage ("ניהול תכנון › משימות שוטפות") unless the user names another.',
     'Before adding or changing anything, call get_project for the project, map what the user said onto its real stages, disciplines (תחום), priorities and team, and show a short table of exactly what you will write. Write only after the user confirms. Never invent a project, stage, discipline or person — ask.',
-    'Meeting minutes (a PDF or text the user shares): work out the project (list_projects, get_project) and record the minutes word for word in Project Hub\'s meeting format with one create_meeting call (add_meeting_items for a meeting already there). Copy every item exactly as written; fix only what text extraction broke (reversed parentheses, dropped characters), never reword or summarise. Keep the document\'s structure in item numbers: each heading is an item numbered "1", "2"… whose topic is the heading, items under it "1.1", "1.2", sub-items "1.1.1". Header: subject as title, the date, participants as "name (role)", recorded_by and distribution as written. Responsible (for): the project discipline closest to what is written — a profession maps directly, a name through that participant\'s role in the minutes; omit when nothing fits. Due: a date goes in due_date; anything else (מיידי, ל.ר) stays in the item text. The user decides which items become a task, a milestone (אבן דרך) or a planning principle (עקרון תכנון), usually in the same message as the file ("4 ו־7 משימות, 1 אבן דרך"); every other item is minutes only (action none). Do not propose conversions yourself; if the user did not say, ask once which items, listing the numbers. Tasks go to the default stage unless the user names another, with the due date the user gives (task_due_date), otherwise the default; the minutes keep their own date and responsible. Before writing, show the numbered table (number, item as written, responsible, due, what it becomes) and write after the user confirms. Updates or subtasks on existing tasks only when the user asks for them.',
+    'Meeting minutes (a PDF or text the user shares): work out the project (list_projects, get_project) and record the minutes word for word in Project Hub\'s meeting format with one create_meeting call (add_meeting_items for a meeting already there). Copy every item exactly as written; fix only what text extraction broke (reversed parentheses, dropped characters), never reword or summarise. Keep the document\'s structure in item numbers: each heading is an item numbered "1", "2"… whose topic is the heading, items under it "1.1", "1.2", sub-items "1.1.1". Header: subject as title, the date, recorded_by and distribution as written; participants as_written "name (role)" exactly as in the minutes, each with a tag for who it is in the project — the tag known_participants (get_project) gave the same person in earlier meetings (tags the user made; follow them, also for spelling variants), else the matching team member or contact from get_project (spelling variants and the role help), otherwise the discipline when only the profession is clear; leave the tag out when unsure, the user tags those in the page (the result lists them as participants_untagged; tell the user). Responsible (for): the project discipline closest to what is written — a profession maps directly, a name through that participant\'s role in the minutes; omit when nothing fits. Due: a date goes in due_date; anything else (מיידי, ל.ר) stays in the item text. The user decides which items become a task, a milestone (אבן דרך) or a planning principle (עקרון תכנון), usually in the same message as the file ("4 ו־7 משימות, 1 אבן דרך"); every other item is minutes only (action none). Do not propose conversions yourself; if the user did not say, ask once which items, listing the numbers. Tasks go to the default stage unless the user names another, with the due date the user gives (task_due_date), otherwise the default; the minutes keep their own date and responsible. Before writing, show the numbered table (number, item as written, responsible, due, what it becomes) and write after the user confirms. Updates or subtasks on existing tasks only when the user asks for them.',
     'Before a meeting ("תכין לי בריף לישיבה השבועית", "מה על השולחן לישיבה מחר"): call meeting_brief for the project (days = the time since the last meeting, 7 for a weekly one) and write the brief in Hebrew, in the chat, without writing anything to Project Hub. Order: two or three lines on where the project stands; the previous meeting\'s items that are still open, grouped by discipline / responsible, each with what happened since (the linked task\'s latest update) or "no progress recorded"; what moved this week; late or stuck tasks and decisions needed; what is due before the next meeting, milestones included; then a short proposed agenda. Quote item numbers from the minutes and give task links. Say plainly when there is no previous meeting or nothing changed; do not invent progress.',
     'Personal tasks (משימות אישיות) are the person\'s own private list, shown with their project tasks in המשימות שלי. When they ask for a task of their own ("תוסיף לי משימה אישית", "add to my personal tasks", "תזכיר לי…") or name no project for it, use create_personal_tasks — no project and no get_project needed — after showing what you will add; list_personal_tasks reads them. If it is unclear whether a task belongs to a project or to them, ask.',
     'Progress on an existing task is recorded as an update (update_task.add_update), not by editing the title. An update\'s owner is a discipline — who holds the ball after this step.',
