@@ -869,6 +869,17 @@ html[data-status-icon="outline"] .st-sq[style*="pulse-delay"]{animation:pulse-fi
 .ds-dash-title{display:inline-block;max-width:calc(100% - 130px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;}.ds-dash-title.ed{cursor:text;border-bottom:1px dashed transparent;}.ds-dash-title.ed:hover{border-bottom-color:currentColor;}.ds-dash-title-in{width:calc(100% - 130px);box-sizing:border-box;font:inherit;color:inherit;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.75);border-radius:5px;padding:2px 6px;vertical-align:middle;outline:none;}.ds-dash-title-in:focus{background:rgba(255,255,255,.26);border-color:#fff;}
 .ds-dash-st,.ds-dash-st-ro{float:inline-end;margin-inline-start:8px;font:inherit;font-size:11px;font-weight:600;color:inherit;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:1px 6px;cursor:pointer;}
 .ds-dash-st option{color:var(--text);background:var(--surface);}
+.ds-dash-more{float:inline-end;margin-inline-start:4px;display:inline-flex;align-items:center;justify-content:center;width:22px;height:20px;padding:0;border:none;border-radius:5px;background:none;color:inherit;cursor:pointer;opacity:0;transition:opacity .12s,background .12s;}
+.ds-dash-table tr:hover .ds-dash-more,.ds-dash-more.on,.ds-dash-more:focus-visible{opacity:1;}
+.ds-dash-more:hover,.ds-dash-more.on{background:rgba(255,255,255,.25);}
+.ds-row-menu{position:fixed;min-width:170px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.14);z-index:9999;padding:4px;font-family:Heebo,system-ui,sans-serif;}
+.ds-row-menu button{display:flex;align-items:center;gap:9px;width:100%;padding:8px 12px;border:none;background:none;cursor:pointer;font-size:13px;font-family:inherit;text-align:start;border-radius:5px;color:var(--text);}
+.ds-row-menu button:hover{background:var(--bg);}
+.ds-row-menu button.danger{color:#EF4444;}
+.ds-row-menu button.danger:hover{background:rgba(239,68,68,.07);}
+.ds-row-menu-ic{color:var(--text-3);font-weight:700;width:14px;text-align:center;flex-shrink:0;}
+.ds-row-menu .danger .ds-row-menu-ic{color:#EF4444;}
+.ds-row-menu-sep{height:1px;background:var(--border);margin:3px 0;}
 .ds-dash-sub .ds-dash-name{padding-inline-start:30px;font-weight:500;opacity:.92;}
 .ds-dash-table tr.ds-dash-group td{background:transparent;border:0;padding:12px 4px 2px;font-size:12px;font-weight:700;color:var(--text-2);}
 .ds-dash-group td>span[data-i18n-skip]{margin-inline-end:10px;}
@@ -899,6 +910,15 @@ html[data-status-icon="outline"] .st-sq[style*="pulse-delay"]{animation:pulse-fi
 .ds-tpl{width:min(680px,96vw);}
 .ds-tpl-list{display:flex;flex-direction:column;gap:4px;}
 .ds-tpl-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 24px;gap:6px;align-items:center;}
+.ds-tpl-list.with-code .ds-tpl-row{grid-template-columns:minmax(0,1fr) 128px 68px 68px 24px;}
+.ds-tpl-head{font-size:11px;font-weight:600;color:var(--text-3);}
+.ds-tpl-code{text-align:center;font-family:ui-monospace,Consolas,monospace;font-size:12px;}
+.ds-tpl-lvl-auto{font-size:11px;color:var(--text-3);text-align:center;}
+.ds-sheet{display:inline-flex;align-items:center;gap:6px;max-width:100%;}
+.ds-sheet-c{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:isolate;}
+.ds-sheet-more{color:var(--text-3);}
+.ds-sheet-n{font-size:12px;color:var(--text-2);}
+.ds-sheet-parts{font:inherit;font-size:10.5px;color:var(--text-2);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:0 4px;cursor:pointer;flex-shrink:0;}
 .rv-page{padding:18px 20px;display:flex;flex-direction:column;gap:14px;overflow:auto;}
 .rv-page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
 .rv-table{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
@@ -9391,6 +9411,116 @@ const DS_DEFAULT_TEMPLATE = {
   }))
 };
 const dsTemplatesOf = lib => lib && lib.drawsetTemplates && lib.drawsetTemplates.length ? lib.drawsetTemplates : [DS_DEFAULT_TEMPLATE];
+/* מספר גליון — A-<code>[-<level>]-<n>, the office's sheet numbering (the planning-track reference):
+   a code per architecture item of the template (1AP, 2SC…); the floor (B01 / L00 / L01…) for a
+   per-floor item, else a fixed code typed in the template or nothing; and a running number from the
+   code's group digit — a plan (1xx) is x00 (1:100) and its 1:50 parts x01, x02…, any other document
+   starts at x01. No building segment yet, so each building numbers on its own. An item with no code typed takes one guessed from its name. */
+/* off for now: the template's code columns, the set's column and its export stay hidden until it is finished */
+const DS_SHEET_NOS = false;
+const DS_CODE_GUESS = [[/מפרט|כתב כמויות|נגישות/, ''], [/מדרגות/, '4SS'], [/פרט/, '8DT'], [/תקר/, '1CP'], [/ריצוף/, '1FP'], [/גמר קירות/, '1WP'], [/העמדה|פיתוח|סביבה|תשתיות|קומות|בניה|בנייה|גג/, '1AP'], [/חתכ/, '2SC'], [/חזית/, '3EL'], [/מרחב|ממ"ד|ממ"מ|מקלט/, '5MM'], [/דלתות/, '6LD'], [/אלומיניום/, '6LA'], [/נגרות/, '6LW'], [/מסגרות/, '6LM'], [/פריס/, '7IE']];
+const dsCodeOf = it => it.code != null ? it.code : ((DS_CODE_GUESS.find(([re]) => re.test(it.name || '')) || [])[1] || '');
+const dsLvlOf = it => it.lvl != null ? it.lvl : /גג/.test(it.name || '') ? 'R01' : '';
+const dsFloorCode = k => k === 'G' ? 'L00' : /^B\d+$/.test(k) ? 'B' + k.slice(1).padStart(2, '0') : /^F\d+$/.test(k) ? 'L' + k.slice(1).padStart(2, '0') : '';
+/* every architecture row's sheet numbers, in the set's order: { nos: {id: [codes]}, parent: {id: true}, floor: {id: true} } */
+function dsSheetNumbers(sheet, tpl) {
+  const nos = {},
+    parent = {},
+    floor = {};
+  const arch = (sheet.groups || []).find(g => g.dsKey === 'arch');
+  if (!arch || !tpl) return {
+    nos,
+    parent,
+    floor
+  };
+  const items = {};
+  (tpl.arch || []).forEach(it => items[it.id] = it);
+  const next = {};
+  /* each building numbers on its own (no building segment yet); a plan (group 1) is x00 at 1:100
+     and its 1:50 parts follow, any other document is p sheets from x01 */
+  const take = (code, lvl, isFloor, parts, b) => {
+    const key = (b || 'site') + '|' + code + '|' + lvl;
+    const plan = code[0] === '1';
+    const n = next[key] != null ? next[key] : (+code[0] || 0) * 100 + (plan ? 0 : 1);
+    const p = Math.max(1, Math.min(20, +parts || 1));
+    const ns = plan ? p > 1 ? [n, ...Array.from({
+      length: p
+    }, (_, i) => n + 1 + i)] : [n] : Array.from({
+      length: p
+    }, (_, i) => n + i);
+    next[key] = ns[ns.length - 1] + 1;
+    return ns.map(x => 'A-' + code + (lvl ? '-' + lvl : '') + '-' + x);
+  };
+  (sheet.tasks || []).filter(t => t.groupId === arch.id).forEach(t => {
+    const it = items[t.dsKey];
+    const code = it && dsCodeOf(it).trim();
+    if (!code) return;
+    const subs = t.subtasks || [];
+    if (!subs.length) {
+      nos[t.id] = take(code, dsLvlOf(it).trim(), false, t.dsParts, t.dsB);
+      if (code[0] === '1') floor[t.id] = true;
+      return;
+    }
+    const all = [];
+    subs.forEach(x => {
+      const fl = x.dsKey && x.dsKey.includes('|') ? dsFloorCode(x.dsKey.split('|')[1]) : '';
+      if (code[0] === '1') floor[x.id] = true;
+      nos[x.id] = fl ? take(code, fl, true, x.dsParts, t.dsB) : take(code, dsLvlOf(it).trim(), false, x.dsParts, t.dsB);
+      all.push(...nos[x.id]);
+    });
+    nos[t.id] = all;
+    parent[t.id] = true;
+  });
+  return {
+    nos,
+    parent,
+    floor
+  };
+}
+/* the cell: the first number in full, the rest by their running number; a leaf row picks its parts */
+function DsSheetNo({
+  codes,
+  isParent,
+  isFloor,
+  parts,
+  canEdit,
+  onParts
+}) {
+  const h = React.createElement;
+  if (!codes || !codes.length) return h("span", {
+    className: "ds-dash-none"
+  }, "—");
+  if (isParent) return h("span", {
+    className: "ds-sheet-n",
+    title: codes.join('\n')
+  }, tx('{n} גליונות', {
+    n: codes.length
+  }));
+  const rest = codes.slice(1).map(c => c.slice(c.lastIndexOf('-') + 1));
+  return h("span", {
+    className: "ds-sheet",
+    title: codes.join('\n')
+  }, h("span", {
+    className: "ds-sheet-c",
+    dir: "ltr"
+  }, codes[0], rest.length ? h("span", {
+    className: "ds-sheet-more"
+  }, ' · ' + rest.join(' · ')) : null), canEdit && h("select", {
+    className: "ds-sheet-parts",
+    value: String(Math.max(1, +parts || 1)),
+    title: isFloor ? 'חלוקה לגליונות ב־1:50' : 'מספר גליונות',
+    "aria-label": isFloor ? 'חלוקה לגליונות ב־1:50' : 'מספר גליונות',
+    onClick: e => e.stopPropagation(),
+    onChange: e => onParts(+e.target.value)
+  }, [1, 2, 3, 4, 5, 6].map(v => h("option", {
+    key: v,
+    value: v
+  }, isFloor ? v === 1 ? tx('1:100 בלבד') : tx('{n} חלקים', {
+    n: v
+  }) : tx('{n} גל׳', {
+    n: v
+  })))));
+}
 /* a building's floors, bottom up: basements, ground, then the floors above it.
    "above" counts the ground floor (above 3 = קרקע, 1, 2). */
 function dsFloorsOf(b) {
@@ -9515,7 +9645,11 @@ const makeDrawSetSheet = () => ({
   colWidths: {},
   views: []
 });
-const DS_FIELDS = [{
+const DS_FIELDS = [...(DS_SHEET_NOS ? [{
+  id: 'dsSheet',
+  title: 'מספר גליון',
+  type: 'text'
+}] : []), {
   id: 'dsProgress',
   title: 'התקדמות',
   type: 'text'
@@ -9705,7 +9839,7 @@ function DsWorkDays({
 }
 /* סטטוס דאשבורד — the set as one table: every document, its name filled with its status colour, and the
    columns the project chose (sheet.dashCols) */
-const DS_DASH_DEFAULT = ['__assignee', 'dsProgress', 'dsDays', '__comment'];
+const DS_DASH_DEFAULT = [...(DS_SHEET_NOS ? ['dsSheet'] : []), '__assignee', 'dsProgress', 'dsDays', '__comment'];
 /* default widths of the dashboard's columns; the number column is fixed */
 const DS_NO_W = 76;
 const DS_DASH_W = {
@@ -9716,7 +9850,8 @@ const DS_DASH_W = {
   __comment: 220,
   __priority: 110,
   __dates: 150,
-  dsReview: 110
+  dsReview: 110,
+  dsSheet: 290
 };
 const DS_ST_TEXT = {
   R: '#3B2A05'
@@ -9734,10 +9869,111 @@ function DrawSetDashboard({
   canEdit,
   onUpdate,
   onMove,
-  reviewCell
+  onDelete,
+  onDuplicate,
+  reviewCell,
+  sheetCell
 }) {
   const h = React.createElement;
   const [pick, setPick] = useState(false);
+  /* a row's ⋯ menu: { t, isSub, top, right|left } */
+  const [rowMenu, setRowMenu] = useState(null);
+  const openRowMenu = (e, t, isSub) => {
+    e.stopPropagation();
+    const r = e.currentTarget.getBoundingClientRect();
+    setRowMenu(m => m && m.t.id === t.id ? null : {
+      t,
+      isSub,
+      ...(IS_LTR() ? {
+        top: r.bottom + 4,
+        left: r.left
+      } : {
+        top: r.bottom + 4,
+        right: window.innerWidth - r.right
+      })
+    });
+  };
+  const askDelete = async (t, isSub) => {
+    setRowMenu(null);
+    const n = (t.subtasks || []).length;
+    const msg = isSub ? tx('למחוק את "{t}"?', {
+      t: asTyped(t.title || '')
+    }) : n ? tx('למחוק את "{t}" ואת {n} תתי-המשימות שלו?', {
+      t: asTyped(t.title || ''),
+      n
+    }) : tx('למחוק את "{t}"?', {
+      t: asTyped(t.title || '')
+    });
+    if (await askConfirm(msg, {
+      confirmLabel: 'מחק'
+    })) onDelete(t);
+  };
+  const rowMenuEl = () => {
+    if (!rowMenu) return null;
+    const {
+      t,
+      isSub
+    } = rowMenu;
+    const close = () => setRowMenu(null);
+    const items = [{
+      icon: '✎',
+      label: 'שינוי שם',
+      action: () => {
+        close();
+        setEditId(t.id);
+      }
+    }, !isSub && {
+      icon: '+',
+      label: 'הוספת תת-משימה',
+      action: () => {
+        close();
+        startAdd(t.id);
+      }
+    }, onDuplicate && {
+      icon: '⧉',
+      label: 'שכפול',
+      action: () => {
+        close();
+        onDuplicate(t);
+      }
+    }, null, onDelete && {
+      icon: '×',
+      label: isSub ? 'מחק תת-משימה' : 'מחק מסמך',
+      danger: true,
+      action: () => askDelete(t, isSub)
+    }].filter(x => x !== false && x !== undefined);
+    return ReactDOM.createPortal(h(React.Fragment, null, h("div", {
+      style: {
+        position: 'fixed',
+        inset: 0,
+        zIndex: 9998
+      },
+      onClick: close,
+      onContextMenu: e => {
+        e.preventDefault();
+        close();
+      }
+    }), h("div", {
+      ref: fitMenuInView,
+      role: "menu",
+      className: "ds-row-menu",
+      style: {
+        top: rowMenu.top,
+        right: rowMenu.right,
+        left: rowMenu.left
+      }
+    }, items.map((it, i) => !it ? h("div", {
+      key: i,
+      className: "ds-row-menu-sep"
+    }) : h("button", {
+      key: i,
+      role: "menuitem",
+      className: it.danger ? 'danger' : undefined,
+      onClick: it.action
+    }, h("span", {
+      className: "ds-row-menu-ic"
+    }, it.icon), it.label)))), document.body);
+  };
   /* a document's floors / buildings open under it on a click */
   const [openIds, setOpenIds] = useState({});
   const toggleOpen = id => setOpenIds(o => ({
@@ -9841,7 +10077,10 @@ function DrawSetDashboard({
     document.addEventListener('mousemove', move);
     document.addEventListener('mouseup', up);
   };
-  const catalog = [{
+  const catalog = [...(DS_SHEET_NOS ? [{
+    id: 'dsSheet',
+    label: 'מספר גליון'
+  }] : []), {
     id: '__assignee',
     label: 'אחראי'
   }, {
@@ -9880,7 +10119,8 @@ function DrawSetDashboard({
     __comment: 'comment',
     __priority: 'priority',
     __dates: 'dates',
-    dsReview: 'progress'
+    dsReview: 'progress',
+    dsSheet: 'text'
   };
   const FKIND = {
     date: 'date',
@@ -10150,6 +10390,11 @@ function DrawSetDashboard({
         return h("td", {
           key: c.id
         }, isSub ? null : reviewCell(t));
+      case 'dsSheet':
+        return h("td", {
+          key: c.id,
+          className: "ds-dash-sheet"
+        }, sheetCell ? sheetCell(t) : null);
       default:
         return c.field ? h(CustomFieldCell, {
           key: c.id,
@@ -10246,7 +10491,35 @@ function DrawSetDashboard({
       title: "הוסף תת-משימה",
       "aria-label": "הוסף תת-משימה",
       onClick: () => startAdd(t.id)
-    }, "+"), canEdit ? h("select", {
+    }, "+"), canEdit && h("button", {
+      className: 'ds-dash-more' + (rowMenu && rowMenu.t.id === t.id ? ' on' : ''),
+      title: "אפשרויות",
+      "aria-label": "אפשרויות",
+      "aria-haspopup": "menu",
+      "aria-expanded": !!(rowMenu && rowMenu.t.id === t.id),
+      onClick: e => openRowMenu(e, t, isSub)
+    }, h("svg", {
+      width: "13",
+      height: "13",
+      viewBox: "0 0 16 16",
+      fill: "none",
+      "aria-hidden": "true"
+    }, h("circle", {
+      cx: "3",
+      cy: "8",
+      r: "1.4",
+      fill: "currentColor"
+    }), h("circle", {
+      cx: "8",
+      cy: "8",
+      r: "1.4",
+      fill: "currentColor"
+    }), h("circle", {
+      cx: "13",
+      cy: "8",
+      r: "1.4",
+      fill: "currentColor"
+    }))), canEdit ? h("select", {
       className: "ds-dash-st",
       value: st.id,
       title: "סטטוס",
@@ -10266,7 +10539,7 @@ function DrawSetDashboard({
   };
   return h("div", {
     className: "ds-dash"
-  }, h("div", {
+  }, rowMenuEl(), h("div", {
     className: "ds-dash-bar"
   }, h("div", {
     className: "ds-dash-legend"
@@ -10599,8 +10872,10 @@ function DrawSetTemplateEditor({
   const [tpl, setTpl] = useState(() => clone(templates[0]));
   const priorities = PRIORITIES;
   const list = key => h("div", {
-    className: "ds-tpl-list"
-  }, (tpl[key] || []).map((it, i) => h("div", {
+    className: "ds-tpl-list" + (DS_SHEET_NOS && key === 'arch' ? ' with-code' : '')
+  }, DS_SHEET_NOS && key === 'arch' && h("div", {
+    className: "ds-tpl-row ds-tpl-head"
+  }, h("span", null, "מסמך"), h("span", null, "חזרה"), h("span", null, "קוד גליון"), h("span", null, "קומה"), h("span", null)), (tpl[key] || []).map((it, i) => h("div", {
     key: it.id,
     className: "ds-tpl-row"
   }, h("input", {
@@ -10626,7 +10901,38 @@ function DrawSetTemplateEditor({
   }, DS_REPEAT.map(r => h("option", {
     key: r.id,
     value: r.id
-  }, r.label))), h("button", {
+  }, r.label))), DS_SHEET_NOS && key === 'arch' && h("input", {
+    className: "af-input ds-tpl-code",
+    dir: "ltr",
+    value: dsCodeOf(it),
+    placeholder: "—",
+    title: "קוד גליון, למשל 1AP",
+    "aria-label": "קוד גליון",
+    onChange: e => setTpl(t => ({
+      ...t,
+      [key]: t[key].map(x => x.id === it.id ? {
+        ...x,
+        code: e.target.value.toUpperCase()
+      } : x)
+    }))
+  }), DS_SHEET_NOS && key === 'arch' && (it.repeat === 'floor' ? h("span", {
+    className: "ds-tpl-lvl-auto",
+    title: "הקומה נכנסת לפי הקומות שבמבנה"
+  }, "לפי קומה") : h("input", {
+    className: "af-input ds-tpl-code",
+    dir: "ltr",
+    value: dsLvlOf(it),
+    placeholder: "ללא",
+    title: "קוד קבוע במקום הקומה, או ריק כדי לדלג",
+    "aria-label": "קוד במקום קומה",
+    onChange: e => setTpl(t => ({
+      ...t,
+      [key]: t[key].map(x => x.id === it.id ? {
+        ...x,
+        lvl: e.target.value.toUpperCase()
+      } : x)
+    }))
+  })), h("button", {
     className: "ds-x",
     title: "הסר",
     onClick: () => setTpl(t => ({
@@ -10653,7 +10959,7 @@ function DrawSetTemplateEditor({
   }, h("div", {
     className: "af-box np-box ds-setup ds-tpl",
     style: {
-      width: 'min(700px, 96vw)',
+      width: 'min(780px, 96vw)',
       maxWidth: '96vw'
     },
     role: "dialog",
@@ -10683,7 +10989,9 @@ function DrawSetTemplateEditor({
     className: "ds-sec-t"
   }, "יועצים — חלוקה סטנדרטית לכל יועץ"), list('consultant'), h("div", {
     className: "ds-hint"
-  }, "שינוי בתבנית חל על סטים שייווצרו מעכשיו, ועל מה שיתווסף לסט קיים. מסמכים שכבר בסט לא משתנים.")), h("div", {
+  }, "שינוי בתבנית חל על סטים שייווצרו מעכשיו, ועל מה שיתווסף לסט קיים. מסמכים שכבר בסט לא משתנים."), DS_SHEET_NOS && h("div", {
+    className: "ds-hint"
+  }, "מספר גליון: A-קוד-קומה-מספר רץ, למשל A-1AP-L01-100. תכנית (קבוצה 1) מתחילה ב־x00 (1:100), והחלקים ב־1:50 מקבלים x01, x02. שאר המסמכים מתחילים ב־x01. קודי הגליון והקומה מתעדכנים גם בסטים קיימים.")), h("div", {
     className: "np-foot"
   }, h("button", {
     className: "np-btn",
@@ -10693,7 +11001,11 @@ function DrawSetTemplateEditor({
     onClick: () => {
       onSave({
         ...tpl,
-        arch: tpl.arch.filter(x => x.name.trim()),
+        arch: tpl.arch.filter(x => x.name.trim()).map(x => !DS_SHEET_NOS ? x : ({
+          ...x,
+          code: dsCodeOf(x).trim(),
+          lvl: dsLvlOf(x).trim()
+        })),
         consultant: tpl.consultant.filter(x => x.name.trim())
       });
       onClose();
@@ -10811,6 +11123,53 @@ function DrawSetView({
       } : t) : reorder(allTasks)
     });
   };
+  /* delete / duplicate a document or one of its floors / buildings, from the dashboard's ⋯ menu */
+  const deleteAny = t => apply({
+    ...sheet,
+    tasks: (sheet.tasks || []).filter(x => x.id !== t.id).map(x => (x.subtasks || []).some(y => y.id === t.id) ? {
+      ...x,
+      subtasks: x.subtasks.filter(y => y.id !== t.id)
+    } : x)
+  });
+  const duplicateAny = t => {
+    const copyOf = x => ({
+      ...x,
+      id: uid(),
+      done: false,
+      statusId: 'N',
+      statusOverride: false,
+      progress: 0,
+      events: [],
+      subtasks: (x.subtasks || []).map(copyOf)
+    });
+    const copy = {
+      ...copyOf(t),
+      title: (t.title || '') + tx(' (עותק)')
+    };
+    const all = sheet.tasks || [];
+    const i = all.findIndex(x => x.id === t.id);
+    if (i >= 0) {
+      const arr = [...all];
+      arr.splice(i + 1, 0, copy);
+      return apply({
+        ...sheet,
+        tasks: arr
+      });
+    }
+    apply({
+      ...sheet,
+      tasks: all.map(x => {
+        const j = (x.subtasks || []).findIndex(y => y.id === t.id);
+        if (j < 0) return x;
+        const subs = [...x.subtasks];
+        subs.splice(j + 1, 0, copy);
+        return {
+          ...x,
+          subtasks: subs
+        };
+      })
+    });
+  };
   /* a document or one of its floors / buildings */
   const updateAny = t => apply({
     ...sheet,
@@ -10818,6 +11177,20 @@ function DrawSetView({
       ...x,
       subtasks: x.subtasks.map(y => y.id === t.id ? t : y)
     } : x)
+  });
+  /* מספר גליון — from the template the set was made with (or the office's first) */
+  const sheetTpl = templates.find(x => x.id === sheet.templateId) || templates[0];
+  const sheetNos = dsSheetNumbers(sheet, sheetTpl);
+  const sheetCell = t => h(DsSheetNo, {
+    codes: sheetNos.nos[t.id],
+    isParent: !!sheetNos.parent[t.id],
+    isFloor: !!sheetNos.floor[t.id],
+    parts: t.dsParts,
+    canEdit,
+    onParts: v => updateAny({
+      ...t,
+      dsParts: v
+    })
   });
   const cells = {
     dsProgress: t => {
@@ -10878,10 +11251,14 @@ function DrawSetView({
         ...t,
         workDays: v
       })
-    })
+    }),
+    dsSheet: t => sheetCell(t)
   };
   /* how the two columns read in an export of the list, and its name with the tabs shown */
   cells.exportText = {
+    ...(DS_SHEET_NOS ? {
+      dsSheet: t => (sheetNos.nos[t.id] || []).join(', ')
+    } : {}),
     dsDays: t => dsWorkText(t),
     dsProgress: (t, isSub) => (isSub ? dsLeafPct(t) : dsPctOf(t)) + '%',
     dsReview: (t, isSub) => {
@@ -11038,7 +11415,10 @@ function DrawSetView({
     canEdit,
     onUpdate: updateAny,
     onMove: moveDoc,
+    onDelete: canEdit ? deleteAny : null,
+    onDuplicate: canEdit ? duplicateAny : null,
     reviewCell: cells.dsReview,
+    sheetCell,
     exportText: cells.exportText,
     exportTitle: cells.exportTitle
   })) : h(ExtraCellsCtx.Provider, {
