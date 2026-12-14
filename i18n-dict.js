@@ -4169,8 +4169,6 @@ Object.assign(HE_EN, {
 "{n} חלקים": "{n} parts",
 "{n} גל׳": "{n} sh.",
 "מספר גליון: A-קוד-קומה-מספר רץ, למשל A-1AP-L01-100. תכנית (קבוצה 1) מתחילה ב־x00 (1:100), והחלקים ב־1:50 מקבלים x01, x02. שאר המסמכים מתחילים ב־x01. קודי הגליון והקומה מתעדכנים גם בסטים קיימים.": "Sheet number: A-code-floor-running number, e.g. A-1AP-L01-100. A plan (group 1) starts at x00 (1:100) and its 1:50 parts get x01, x02. Other documents start at x01. Sheet and floor codes also update in existing sets.",
-"ייצוא Excel": "Export to Excel",
-"קובץ Excel מסודר להדפסה על דף A4": "An Excel file laid out to print on A4",
 });
 
 window.I18N_HE_EN = HE_EN;

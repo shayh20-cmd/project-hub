@@ -4503,26 +4503,12 @@ const exportExcel=()=>{const LX=window.ListExport;if(!LX||!LX.buildMeetingXlsx)r
     participants:(m.participants||[]).filter(p=>String(p.name||'').trim()).map(p=>p.role?p.name+' ('+p.role+')':p.name).join(', '),
     sections,footer:[{label:tx('רשם')+':',value:m.recordedBy||''},{label:tx('תפוצה')+':',value:m.distribution||''}]});
   LX.download(bytes,LX.safeFileName([pName,m.title||tx('סיכום ישיבה'),String(m.date||'').slice(0,10)].filter(Boolean).join(' - '))+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');};
-/* the minutes as an Excel sheet laid out for A4 portrait (ListExport.buildMeetingXlsx); user text goes out as typed */
-const exportExcel=()=>{const LX=window.ListExport;if(!LX||!LX.buildMeetingXlsx)return;
-  const discs=projList(data,'disciplines');const discLabel=id=>id==='לידיעה'?tx('לידיעה'):nameForLang(DISCIPLINE_FULL_NAMES[id]||(discs.find(d=>d.id===id)||{}).label||id);
-  const resp=it=>{const d=it.assignee?discLabel(it.assignee):'';const p=String(it.person||'').trim();return d&&p?d+' – '+p:d||p;};
-  const text=it=>{const t=String(it.topic||'');const r=it.execRef;return r&&r.number&&!t.trim().startsWith(r.number)?r.number+' · '+t:t;};
-  const due=it=>[mtgDate(it.dueDate),it.origDue&&it.origDue!==it.dueDate?tx('יעד מקורי')+' '+mtgDate(it.origDue):'',it.carriedFrom?tx('מישיבה')+' '+mtgDate(it.carriedFrom.date):''].filter(Boolean).join('\n');
-  const sections=meetingRows(m).map(r=>({number:r.number,title:r.section.title||'',items:r.items.flatMap(x=>[{number:x.number,text:text(x.item),sub:false,responsible:resp(x.item),due:due(x.item)},...x.subs.map(sb=>({number:sb.number,text:text(sb.item),sub:true,responsible:resp(sb.item),due:due(sb.item)}))])}));
-  const pName=data.projectName||'';
-  const bytes=LX.buildMeetingXlsx({rtl:!IS_LTR(),sheetName:tx('סיכום ישיבה'),title:pName||tx('סיכום ישיבה'),subject:m.title||tx('סיכום ישיבה'),date:mtgDate(m.date),pageLabel:tx('עמוד {p} מתוך {n}'),
-    labels:{number:'#',topic:tx('נושא'),description:tx('תיאור'),responsible:tx('אחראי'),due:tx('לטיפול'),participants:tx('משתתפים')+':',date:tx('תאריך')+':'},
-    participants:(m.participants||[]).filter(p=>String(p.name||'').trim()).map(p=>p.role?p.name+' ('+p.role+')':p.name).join(', '),
-    sections,footer:[{label:tx('רשם')+':',value:m.recordedBy||''},{label:tx('תפוצה')+':',value:m.distribution||''}]});
-  LX.download(bytes,LX.safeFileName([pName,m.title||tx('סיכום ישיבה'),String(m.date||'').slice(0,10)].filter(Boolean).join(' - '))+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');};
 const filesDrag=e=>{if(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files'))e.preventDefault();};
 return/*#__PURE__*/React.createElement("div",{style:{display:'flex',flexDirection:'column',height:'100%',overflow:'hidden'},onDragOver:filesDrag,onDrop:filesDrag},
 /*#__PURE__*/React.createElement("div",{className:"meeting-print-hide",style:{display:'flex',alignItems:'center',gap:8,padding:'10px 16px',borderBottom:'1px solid var(--border)',background:'var(--surface)',flexShrink:0}},
 /*#__PURE__*/React.createElement("button",{onClick:onBack,style:{background:'none',border:'none',cursor:'pointer',color:'var(--text-2)',fontSize:13,fontFamily:'inherit',padding:'4px 8px',borderRadius:5,display:'flex',alignItems:'center',gap:4}},/*#__PURE__*/React.createElement("span",{style:{display:'inline-flex',transform:IS_LTR()?'scaleX(-1)':undefined}},React.createElement(Ic,{n:'chevron',size:12})),' חזרה'),
 /*#__PURE__*/React.createElement("span",{style:{flex:1}}),
 /*#__PURE__*/React.createElement("button",{onClick:()=>window.print(),style:{padding:'6px 14px',fontSize:12,borderRadius:6,border:'1px solid var(--border)',background:'var(--surface)',color:'var(--text)',cursor:'pointer',fontFamily:'inherit',display:'flex',alignItems:'center',gap:5}},'🗘 ייצוא PDF'),
-/*#__PURE__*/React.createElement("button",{onClick:exportExcel,title:"קובץ Excel מסודר להדפסה על דף A4",style:{padding:'6px 14px',fontSize:12,borderRadius:6,border:'1px solid var(--border)',background:'var(--surface)',color:'var(--text)',cursor:'pointer',fontFamily:'inherit',display:'flex',alignItems:'center',gap:5}},'ייצוא Excel'),
 /*#__PURE__*/React.createElement("button",{onClick:exportExcel,title:"קובץ Excel מסודר להדפסה על דף A4",style:{padding:'6px 14px',fontSize:12,borderRadius:6,border:'1px solid var(--border)',background:'var(--surface)',color:'var(--text)',cursor:'pointer',fontFamily:'inherit',display:'flex',alignItems:'center',gap:5}},'ייצוא Excel'),
 /*#__PURE__*/React.createElement("button",{onClick:commit,style:{padding:'6px 14px',fontSize:12,borderRadius:6,border:'none',background:'var(--accent)',color:'#fff',cursor:'pointer',fontFamily:'inherit',fontWeight:600}},'שמור')),
 React.createElement("div",{className:"meeting-doc",style:{flex:1,overflowY:'auto',padding:'24px 16px',background:'var(--bg)'}},
