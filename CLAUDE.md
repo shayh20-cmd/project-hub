@@ -93,6 +93,12 @@ register's consultants and firms (Kind = consultant) through the API's own endpo
 register's role decides who may edit there: editor, manager or admin. Its four app settings and
 the outside changes it depends on are in `docs/azure.md`.
 
+**The register's API is Daniel's.** Call only paths the live register already serves, the ones
+`register-link.js` uses today. A feature that needs a new path, or a change to one, goes to Daniel
+first: describe what it should read or write, and stop there. Don't open a pull request on
+KKarcDB, and don't merge a page that calls a path the register doesn't serve yet: merges deploy
+themselves, so it would go live broken.
+
 **Other parts of the repo:**
 
 - `outlook/` — the Outlook add-in (manifest + task pane, `outlook/README.md`); its server side is
@@ -154,12 +160,18 @@ can't be `require`d. When you change one of those functions in the page, update 
 the test, or the test keeps passing against stale code. `register-link.test.js` and
 `gc-attachments.test.js` load the real modules.
 
-Deploy to Azure (PowerShell 7, `az login` done):
+**A merge to `master` deploys itself.** `.github/workflows/deploy-azure.yml` runs the tests
+above, packs the site with `tools/Pack-Hub.ps1` and deploys the code to kkarc-hub, one restart,
+configuration untouched; a pull request gets the tests and the packing. What ships is what
+`deploy-files.txt` lists: a new file the site needs goes there (a script the page loads also on
+the server's `CLOUD_ASSETS`), or it works locally and is missing online.
+
+By hand, for configuration or the first deployment (PowerShell 7, `az login` done):
 
 ```powershell
 .\Deploy-Azure.ps1 -Name kkarc-hub -CodeOnly
 ```
 
-`-CodeOnly` redeploys page and server without touching configuration. Every configuration
-write restarts the app, and the free tier allows 15 restarts an hour before Azure disables
-the site, so batch configuration changes. Logs: `az webapp log tail --name kkarc-hub --resource-group project-hub`.
+`-CodeOnly` redeploys page and server without touching configuration, as the workflow does. Every
+configuration write restarts the app, and the free tier allows 15 restarts an hour before Azure
+disables the site, so batch configuration changes. Logs: `az webapp log tail --name kkarc-hub --resource-group project-hub`.

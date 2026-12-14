@@ -233,7 +233,7 @@ function fakeClaude(port) {
       const instr = (prompt.match(/<instruction>\n([\s\S]*)\n<\/instruction>/) || [])[1] || '';
       const empty = { action: 'ask', summary: '', task: { title: '', stage: '', discipline: '', priority: '', assignees: [], start_date: '', due_date: '', note: '' }, target_task_id: '', update: { text: '', update_status: '', owner: '' }, changes: { due_date: '', status: '', assignees: [] }, attach: { mail: false, attachments: [] }, question: { text: '', options: [] } };
       let a = { ...empty, question: { text: 'מה?', options: ['א', 'ב'] } };
-      if (instr.includes('קונסטרוקטור')) a = { ...empty, action: 'create', summary: 'משימה חדשה', task: { ...empty.task, title: 'להעביר תוכנית לקונסטרוקטור', stage: 'home', discipline: 'STRC', assignees: ['ghost'], due_date: '2026-10-29' } };
+      if (instr.includes('קונסטרוקטור')) a = { ...empty, action: 'create', summary: 'משימה חדשה', task: { ...empty.task, title: 'להעביר תוכנית לקונסטרוקטור', stage: 'home', discipline: 'STRC', assignees: ['ghost'], due_date: '2099-10-29' } };
       if (instr.includes('נשלח')) a = { ...empty, action: 'update', summary: 'עדכון', target_task_id: 't2', update: { text: 'החזית נשלחה', update_status: 'sent', owner: 'ARCH' } };
       if (instr.includes('fail')) { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end('{"type":"error","error":{"type":"api_error","message":"boom"}}'); return; }
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -271,7 +271,7 @@ test('outlook: free text becomes a new task at once (with undo) or a proposed up
   assert.strictEqual(r.body.action, 'created');
   assert.ok(r.body.undoToken);
   const made = tasks().find(x => x.id === r.body.created.id);
-  assert.deepStrictEqual([made.title, made.discipline, made.dueDate, made.assigneeIds], ['להעביר תוכנית לקונסטרוקטור', 'STRC', '2026-10-29', ['st01']]);
+  assert.deepStrictEqual([made.title, made.discipline, made.dueDate, made.assigneeIds], ['להעביר תוכנית לקונסטרוקטור', 'STRC', '2099-10-29', ['st01']]);
   assert.match(made.comment, /מהמייל: דני · תוכנית קונסטרוקציה · 2026-10-22/);
   // the thread is now linked to it, and this email is not logged a second time
   let c = await call(dana, '/api/outlook/context', { mail: mail('<a1@x>') });
@@ -312,8 +312,8 @@ test('outlook: free text becomes a new task at once (with undo) or a proposed up
   assert.strictEqual(r.body.error, 'ai_failed');
 
   // the manual form creates the same way; a viewer cannot create
-  r = await call(dana, '/api/outlook/create', { mail: mail('<a5@x>', { conversationId: 'CC000000000000000000000000000002' }), projectId: 'pabc123', task: { title: 'משימה ידנית', due_date: '2026-11-01' } });
-  assert.deepStrictEqual([r.status, r.body.action, r.body.created.title, r.body.created.due], [200, 'created', 'משימה ידנית', '2026-11-01']);
+  r = await call(dana, '/api/outlook/create', { mail: mail('<a5@x>', { conversationId: 'CC000000000000000000000000000002' }), projectId: 'pabc123', task: { title: 'משימה ידנית', due_date: '2099-11-01' } });
+  assert.deepStrictEqual([r.status, r.body.action, r.body.created.title, r.body.created.due], [200, 'created', 'משימה ידנית', '2099-11-01']);
   assert.strictEqual((await call(ron, '/api/outlook/create', { mail: mail('<a6@x>'), projectId: 'pabc123', task: { title: 'x' } })).status, 403);
   // undo is refused once the task has an update
   await call(dana, '/api/outlook/apply', { mail: mail('<a7@x>', { conversationId: 'CC000000000000000000000000000002' }), projectId: 'pabc123', proposal: { target_task_id: r.body.created.id, update: { text: 'התקדמות', update_status: '', owner: '' }, changes: {} } });
