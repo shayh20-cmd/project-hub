@@ -48,7 +48,7 @@ function fakeClaude(port) {
     req.on('end', () => {
       const prompt = JSON.parse(body).messages[0].content;
       let a = { kind: 'ignore', title: '', projectId: '', taskId: '', due: '', reason: '' };
-      if (prompt.includes('Subject: חזית')) a = { kind: 'task', title: 'לעדכן חזית', projectId: 'pabc123', taskId: '', due: '2026-10-27', reason: 'מבקשים תיקון' };
+      if (prompt.includes('Subject: חזית')) a = { kind: 'task', title: 'לעדכן חזית', projectId: 'pabc123', taskId: '', due: '2099-10-27', reason: 'מבקשים תיקון' };
       if (prompt.includes('Subject: חשמל')) a = { kind: 'update', title: 'החשמלאי אישר', projectId: 'pabc123', taskId: 't1', due: '', reason: 'אישור' };
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ id: 'msg', type: 'message', role: 'assistant', model: 'm', content: [{ type: 'text', text: JSON.stringify(a) }], stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } }));
@@ -109,7 +109,7 @@ test('mail: a key, an intake, suggestions for that person only, and accepting wr
   const tasks = proj.sheets[0].tasks;
   const made = tasks.find(x => x.title === 'לעדכן חזית');
   assert.ok(made, 'the task was written');
-  assert.strictEqual(made.dueDate, '2026-10-27');
+  assert.strictEqual(made.dueDate, '2099-10-27');
   assert.deepStrictEqual(made.assigneeIds, ['st01']);
   assert.match(made.comment, /^מהמייל: דני <dan@x.com>/);
   assert.ok(tasks.find(x => x.id === 't1').events.length > 0, 'the update was added to t1');

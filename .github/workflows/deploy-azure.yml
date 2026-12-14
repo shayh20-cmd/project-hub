@@ -1,0 +1,84 @@
+name: Deploy to Azure
+
+# Every pull request is tested and packed. Every push to master is tested, packed and, when all of
+# it passes, deployed to the hub's App Service (kkarc-hub): a merge goes live by itself, with no
+# Deploy-Azure.ps1 run. A failure deploys nothing and the live site stays as it was.
+#
+# No password is stored. Azure trusts GitHub's sign-in for this repository's master branch only
+# (a federated credential, made once with tools/New-DeployIdentity.ps1), and that identity may
+# deploy to the one web app and nothing else. Its three ids are not secrets; until they are filled
+# in below, the deploy steps are skipped and the tests still run.
+#
+# Configuration (app settings, sign-in, the startup command) stays Deploy-Azure.ps1's: this
+# workflow only replaces the code, one restart per deploy.
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# Deploys run one at a time, in order: a newer merge waits for the one deploying, never cancels it.
+concurrency:
+  group: deploy-azure-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  AZURE_CLIENT_ID: "29b0ddc1-affc-41ee-bdd0-38b25ad3010c"
+  AZURE_TENANT_ID: "4dc3c008-379c-4600-a9d3-cea4feb564ad"
+  AZURE_SUBSCRIPTION_ID: "fadcd793-8bef-4f1f-bd0b-e39d07c29920"
+  WEB_APP: kkarc-hub
+  RESOURCE_GROUP: project-hub
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22 # what the web app runs
+
+      - name: Install the server's dependencies
+        working-directory: tools/local-server
+        run: npm ci --omit=dev
+
+      - name: Test
+        run: |
+          node --test "tests/*.test.js" "tools/spec-creator/test/*.test.js"
+          node tools/i18n-extract.test.js
+          cd tools/local-server && node --test "test/*.test.js"
+
+      # Also on pull requests: it stops when deploy-files.txt lists a file that is not there.
+      - name: Pack
+        shell: pwsh
+        run: ./tools/Pack-Hub.ps1 -Zip hub.zip
+
+      - name: Sign in to Azure
+        if: github.event_name != 'pull_request' && env.AZURE_CLIENT_ID != ''
+        uses: azure/login@v3
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
+      # --track-status false: the CLI's startup tracker can fail a deploy whose site started fine;
+      # the next step checks the site itself.
+      - name: Deploy
+        if: github.event_name != 'pull_request' && env.AZURE_CLIENT_ID != ''
+        run: >
+          az webapp deploy
+          --resource-group "$RESOURCE_GROUP" --name "$WEB_APP"
+          --src-path hub.zip --type zip --async false --track-status false
+
+      - name: Check that it answers
+        if: github.event_name != 'pull_request' && env.AZURE_CLIENT_ID != ''
+        run: curl --fail --silent --show-error --retry 12 --retry-delay 15 --retry-all-errors --max-time 30 "https://$WEB_APP.azurewebsites.net/health"
+
+      - name: Not deployed
+        if: github.event_name != 'pull_request' && env.AZURE_CLIENT_ID == ''
+        run: echo "::notice::Tested and packed, not deployed. Run tools/New-DeployIdentity.ps1 once and fill in the three ids at the top of this workflow."

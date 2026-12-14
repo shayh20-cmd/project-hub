@@ -65,7 +65,14 @@ Attachments (pasted screenshots, Outlook messages) are not carried over by the s
 
 ## Redeploying
 
-Run the same command again. Everything that exists is reused; only the code is
+A merge to `master` redeploys the code by itself: `.github/workflows/deploy-azure.yml` tests it,
+packs what `deploy-files.txt` lists (`tools/Pack-Hub.ps1`) and deploys it, then checks that
+`/health` answers. Nothing is stored in GitHub: Azure trusts the workflow on `master` alone, as the
+app registration `project-hub-publish`, allowed to deploy to kkarc-hub and nothing else. It was made
+once with `tools\New-DeployIdentity.ps1`, which writes its three ids into the workflow; until they
+are there, the workflow tests and packs but deploys nothing. To undo a change, revert its commit.
+
+To deploy by hand, run the same command again. Everything that exists is reused; only the code is
 redeployed. Documents under `/home/data` are untouched. For a page or server change
 once the site exists, `-CodeOnly` skips the resource steps: every configuration write
 restarts the app, and the free tier allows 15 restarts an hour — past that, Azure
