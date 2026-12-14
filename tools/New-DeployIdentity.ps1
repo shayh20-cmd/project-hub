@@ -23,28 +23,30 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-function Az { $out = az @args; if ($LASTEXITCODE -ne 0) { throw "az $($args -join ' ') failed." }; $out }
+# Not named Az: PowerShell names ignore case, so a function Az would call itself instead of az.
+function Invoke-Az { $out = az @args; if ($LASTEXITCODE -ne 0) { throw "az $($args -join ' ') failed." }; $out }
 
-$account = Az account show | ConvertFrom-Json
-$webApp = Az webapp show --name $Name --resource-group $ResourceGroup --query id -o tsv
+$account = Invoke-Az account show | ConvertFrom-Json
+$webApp = Invoke-Az webapp show --name $Name --resource-group $ResourceGroup --query id -o tsv
 
-$appId = Az ad app list --display-name project-hub-publish --query "[0].appId" -o tsv
-if (-not $appId) { $appId = Az ad app create --display-name project-hub-publish --query appId -o tsv }
-$principal = az ad sp show --id $appId --query id -o tsv 2>$null
-if (-not $principal) { $principal = Az ad sp create --id $appId --query id -o tsv }
+$appId = Invoke-Az ad app list --display-name project-hub-publish --query "[0].appId" -o tsv
+if (-not $appId) { $appId = Invoke-Az ad app create --display-name project-hub-publish --query appId -o tsv }
+# Under Continue: a "not found" on stderr would otherwise stop the script under Stop.
+$principal = & { $ErrorActionPreference = "Continue"; az ad sp show --id $appId --query id -o tsv 2>$null }
+if (-not $principal) { $principal = Invoke-Az ad sp create --id $appId --query id -o tsv }
 
 $subject = "repo:${Repository}:ref:refs/heads/master"
-if (-not (Az ad app federated-credential list --id $appId --query "[?subject=='$subject'].name" -o tsv)) {
+if (-not (Invoke-Az ad app federated-credential list --id $appId --query "[?subject=='$subject'].name" -o tsv)) {
     $file = New-TemporaryFile
     @{ name = "master"; issuer = "https://token.actions.githubusercontent.com"; subject = $subject
        audiences = @("api://AzureADTokenExchange") } | ConvertTo-Json | Set-Content $file
-    try { Az ad app federated-credential create --id $appId --parameters "@$file" --output none }
+    try { Invoke-Az ad app federated-credential create --id $appId --parameters "@$file" --output none }
     finally { Remove-Item $file }
 }
 
-if (-not (Az role assignment list --assignee $principal --scope $webApp --role "Website Contributor" --query "[0].id" -o tsv)) {
+if (-not (Invoke-Az role assignment list --assignee $principal --scope $webApp --role "Website Contributor" --query "[0].id" -o tsv)) {
     # By object id: a principal made a moment ago may not be found by name yet.
-    Az role assignment create --assignee-object-id $principal --assignee-principal-type ServicePrincipal `
+    Invoke-Az role assignment create --assignee-object-id $principal --assignee-principal-type ServicePrincipal `
         --role "Website Contributor" --scope $webApp --output none
 }
 
