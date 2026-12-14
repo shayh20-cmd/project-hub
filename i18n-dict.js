@@ -4140,6 +4140,15 @@ Object.assign(HE_EN, {
 "למחוק את הרשימה \"{name}\"?": "Delete the list \"{name}\"?",
 "הוספה למאגר": "Add to the register",
 "בחירת תפקיד…": "Choose a role…",
+"עד היום": "Until today",
+"ספירת הימים רצה עד היום": "The day count runs until today",
+"העדכון מסתיים בעדכון שאחריו": "This update ends at the update after it",
+"תאריך סיום העדכון": "Update end date",
+"מתאריך הסיום": "from the end date",
+"פער ללא עדכון": "Gap with no update",
+"לחץ כדי למלא את הפער בעדכון": "Click to fill the gap with an update",
+"+ מילוי": "+ Fill",
+"המשימה הסתיימה בתאריך הסיום": "The task finished on the end date",
 });
 
 window.I18N_HE_EN = HE_EN;

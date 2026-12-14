@@ -38,13 +38,13 @@ async function call(c, name, args) {
 const listNames = async c => (await handleRpc({ jsonrpc: '2.0', id: ++id, method: 'tools/list' }, c)).result.tools.map(t => t.name);
 const logTasks = () => (readJson(PH01).sheets.find(s => s.type === 'execlog') || { tasks: [] }).tasks;
 
-test('execution tools are listed only for the trial user; the log never shows in the task tools', async () => {
+test('execution tools are listed for everyone (no trial list); the log never shows in the task tools', async () => {
   assert.ok((await listNames(SHAY)).includes('update_finish'));
   const other = await listNames(ASSAF);
-  assert.ok(!other.some(n => /exec|finish/.test(n)));
+  assert.ok(other.includes('update_finish') && other.includes('create_exec_item'));
   assert.ok(other.includes('update_task'));
   reset();
-  await assert.rejects(call(ASSAF, 'list_finishes', { project: 'PH01' }), /not open to you/);
+  await call(ASSAF, 'list_finishes', { project: 'PH01' });
   await call(SHAY, 'create_exec_item', { project: 'PH01', type: 'rfi', title: 'שאלת גובה ייחודית' });
   const found = await call(SHAY, 'search_tasks', { query: 'שאלת גובה ייחודית' });
   assert.strictEqual(JSON.stringify(found).includes('שאלת גובה ייחודית'), false);

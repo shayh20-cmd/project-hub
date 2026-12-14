@@ -428,7 +428,7 @@ test('outlook-ai: an execution item only for someone the track is open to, and w
 });
 
 test('outlook: an execution item is opened on a yes, with the email\'s files on it', async (t) => {
-  // the real page: its execution logic and its trial list (the track is open to Shay)
+  // the real page: its execution logic and its trial list (none since 2026-12-14: the track is open to everyone)
   const REPO_ROOT = path.join(__dirname, '..', '..', '..');
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-outlook-exec-'));
   fs.mkdirSync(path.join(data, 'projects'));
@@ -450,7 +450,7 @@ test('outlook: an execution item is opened on a yes, with the email\'s files on 
   // the pane learns whether the track is open to the person
   const cs = await (await post(shay, '/api/outlook/context', { mail })).json();
   assert.ok(cs.exec && cs.exec.types.some(x => x.id === 'submittal') && cs.exec.parties.some(x => x.id === 'contractor'));
-  assert.strictEqual((await (await post(assaf, '/api/outlook/context', { mail })).json()).exec, null);
+  assert.ok((await (await post(assaf, '/api/outlook/context', { mail })).json()).exec, 'the track is open to everyone');
 
   let r = await post(shay, '/api/outlook/exec', { mail, projectId: 'ph01', item: { type: 'submittal', title: 'דוגמאות ריצוף לובי', description: 'מצורפים קטלוג ודוגמאות', opened_by: 'contractor', opened_by_name: 'א.ב. בנייה', ball_to: '', due_date: '', discipline: '' } });
   assert.strictEqual(r.status, 200);
@@ -468,8 +468,8 @@ test('outlook: an execution item is opened on a yes, with the email\'s files on 
   it = logOf()[0];
   assert.deepStrictEqual(it.attachments.map(f => f.name), ['catalog.pdf']);
 
-  // closed to someone else; a task and an item at once is refused
-  assert.strictEqual((await post(assaf, '/api/outlook/exec', { mail, projectId: 'ph01', item: { type: 'rfi', title: 'שאלה' } })).status, 400);
-  assert.strictEqual(logOf().length, 1);
+  // open to someone else too; a task and an item at once is refused
+  assert.strictEqual((await post(assaf, '/api/outlook/exec', { mail, projectId: 'ph01', item: { type: 'rfi', title: 'שאלה' } })).status, 200);
+  assert.strictEqual(logOf().length, 2);
   assert.strictEqual((await fetch(base + '/api/outlook/upload?' + new URLSearchParams({ project: 'ph01', exec: made.id, task: 't', name: 'a.pdf' }), { method: 'POST', headers: { Authorization: 'Bearer ' + shay }, body: '%PDF' })).status, 400);
 });
