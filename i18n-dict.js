@@ -4231,6 +4231,7 @@ Object.assign(HE_EN, {
 "מסלול תכנון · {a}/{b} ימים": "Design track · {a}/{b} days",
 "סה״כ {a}/{b} ימים": "Total {a}/{b} days",
 "גאנט מסלול תכנון": "Design track Gantt",
+"{n} פרויקטים במשרד · {o} משימות פתוחות · {d} באיחור": "{n} office projects · {o} open tasks · {d} overdue",
 });
 
 window.I18N_HE_EN = HE_EN;
