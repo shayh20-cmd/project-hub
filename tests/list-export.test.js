@@ -118,3 +118,49 @@ test('coloured cells: Excel gets a fill and font per colour pair, the print page
   assert.ok(html.includes('<span class="pl" style="background:#EF4444;color:#FFFFFF">בעבודה</span>'));
   assert.ok(!html.includes('background:#red'));
 });
+
+/* ── meeting minutes ── */
+const meeting = (over = {}) => ({
+  rtl: true, sheetName: 'סיכום ישיבה', title: 'אולם ספורט לוד', subject: 'ישיבת תיאום 4', date: '14/12/2026',
+  pageLabel: 'עמוד {p} מתוך {n}',
+  labels: { number: '#', topic: 'נושא', description: 'תיאור', responsible: 'אחראי', due: 'לטיפול', participants: 'משתתפים:', date: 'תאריך:' },
+  participants: 'דנה (קונסטרוקטור), יוסי (חשמל)',
+  sections: [
+    { number: '1', title: 'כללי', items: [
+      { number: '1.1', text: 'להעביר את חדר החשמל <למרתף>', responsible: 'חשמל', due: '21/12/2026' },
+      { number: '1.1.1', text: 'תכנית מעודכנת', sub: true, responsible: 'אדריכל', due: '' }] },
+    { number: '2', title: 'לוח זמנים', items: [] },
+  ],
+  footer: [{ label: 'רשם:', value: 'שי' }, { label: 'תפוצה:', value: '' }],
+  ...over,
+});
+
+test('meeting minutes: A4 portrait, right to left, the table header repeats on every page', () => {
+  const parts = unzip(LX.buildMeetingXlsx(meeting()));
+  const sheet = parts['xl/worksheets/sheet1.xml'].text;
+  assert.match(sheet, /<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"\/>/);
+  assert.match(sheet, /rightToLeft="1"/);
+  assert.match(sheet, /&amp;P מתוך &amp;N/);
+  /* title, subject, spacer, participants, spacer → header on row 6 */
+  assert.match(parts['xl/workbook.xml'].text, /'סיכום ישיבה'!\$6:\$6/);
+  assert.match(sheet, /<row r="6"[^>]*><c r="A6" s="6" t="inlineStr"><is><t xml:space="preserve">#<\/t>/);
+});
+
+test('meeting minutes: a topic is merged down its items, every row has a height, text is escaped', () => {
+  const sheet = unzip(LX.buildMeetingXlsx(meeting()))['xl/worksheets/sheet1.xml'].text;
+  assert.match(sheet, /<mergeCell ref="A7:A8"\/><mergeCell ref="B7:B8"\/>/);
+  assert.match(sheet, /1\.1  להעביר את חדר החשמל &lt;למרתף&gt;/);
+  assert.match(sheet, /<c r="C8" s="11"/, 'a sub-item takes the indented style');
+  assert.match(sheet, /<c r="B9" s="10" t="inlineStr"><is><t xml:space="preserve">לוח זמנים/, 'a topic without items still gets its row');
+  for (const m of sheet.matchAll(/<row r="(\d+)"([^>]*)>/g)) assert.match(m[2], /ht="[\d.]+" customHeight="1"/, 'row ' + m[1]);
+  assert.match(sheet, /רשם:/);
+  assert.doesNotMatch(sheet, /תפוצה:/, 'an empty footer line is left out');
+});
+
+test('meeting minutes: English is left to right and the merged topic title fits its rows', () => {
+  const long = 'A very long topic title that wraps over several lines in the narrow topic column';
+  const sheet = unzip(LX.buildMeetingXlsx(meeting({ rtl: false, sections: [{ number: '1', title: long, items: [{ number: '1.1', text: 'x', responsible: '', due: '' }] }] })))['xl/worksheets/sheet1.xml'].text;
+  assert.doesNotMatch(sheet, /rightToLeft/);
+  const ht = Number(/<row r="7" ht="([\d.]+)"/.exec(sheet)[1]);
+  assert.ok(ht >= 4 * 12.75, 'row 7 is tall enough for the wrapped title: ' + ht);
+});

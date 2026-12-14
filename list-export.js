@@ -170,21 +170,150 @@
       + '</worksheet>';
   }
 
-  function buildXlsx(model, orientation) {
-    const name = sheetNameOf(model.sheetName);
-    const extras = [];
-    const sheet = sheetXml(model, orientation, extras);
+  /* one sheet, its styles and the row(s) that repeat at the top of every printed page */
+  function packWorkbook(sheetName, styles, sheet, printTitles) {
+    const name = sheetNameOf(sheetName);
     return zip([
       { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
       { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
       { name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
         + '<bookViews><workbookView/></bookViews>'
         + `<sheets><sheet name="${xmlEsc(name)}" sheetId="1" r:id="rId1"/></sheets>`
-        + `<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'${xmlEsc(name)}'!$4:$4</definedName></definedNames></workbook>` },
+        + (printTitles ? `<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'${xmlEsc(name.replace(/'/g, "''"))}'!${printTitles}</definedName></definedNames>` : '')
+        + '</workbook>' },
       { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
-      { name: 'xl/styles.xml', data: stylesXml(model.rtl, extras) },
+      { name: 'xl/styles.xml', data: styles },
       { name: 'xl/worksheets/sheet1.xml', data: sheet },
     ]);
+  }
+
+  function buildXlsx(model, orientation) {
+    const extras = [];
+    const sheet = sheetXml(model, orientation, extras);
+    return packWorkbook(model.sheetName, stylesXml(model.rtl, extras), sheet, '$4:$4');
+  }
+
+  /* ── meeting minutes (2026-12-14): the minutes as an A4 portrait sheet ──
+     The page hands over the minutes already in the output language:
+       { rtl, sheetName, title, subject, date, pageLabel,
+         labels: { number, topic, description, responsible, due, participants, date },
+         participants: 'name (role), …',
+         sections: [{ number, title, items: [{ number, text, sub, responsible, due }] }],
+         footer: [{ label, value }] }
+     Columns: # · topic · description · responsible · due. A topic's number and title are merged
+     down its item rows, as in the meeting table; each sub-item is a row of its own. Excel does
+     not size merged or wrapped rows by itself, so every row gets a height estimated from its text. */
+  const MTG_COLS = [6, 17, 50, 16, 12];
+  const MTG_LINE = 12.75;
+  /* lines a text takes in a column of w characters (Arial 10; Hebrew runs a little narrower than the unit) */
+  const linesIn = (text, w) => String(text == null ? '' : text).split('\n')
+    .reduce((n, para) => n + Math.max(1, Math.ceil(para.length / Math.max(1, w * 1.05 - 1))), 0);
+  const heightOf = lines => Math.max(16, Math.round((lines * MTG_LINE + 4) * 4) / 4);
+
+  /* cellXfs: 0 plain · 1 project title · 2 subject · 3 label · 4 text · 5 date at the far end ·
+     6 header · 7 body · 8 body centred · 9 topic number · 10 topic title · 11 sub-item */
+  function meetingStylesXml(rtl) {
+    const ro = rtl ? ' readingOrder="2"' : ' readingOrder="1"';
+    const side = rtl ? 'right' : 'left', far = rtl ? 'left' : 'right';
+    const font = (sz, extra = '') => `<font>${extra}<sz val="${sz}"/><name val="Arial"/><family val="2"/></font>`;
+    const xf = (fontId, fillId, borderId, align) => `<xf numFmtId="0" fontId="${fontId}" fillId="${fillId}" borderId="${borderId}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment ${align}${ro}/></xf>`;
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      + '<fonts count="5">' + font(10) + font(16, '<b/>') + font(12, '<b/>') + font(10, '<b/>') + font(10, '<color rgb="FF3F4651"/>') + '</fonts>'
+      + '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+      + '<fill><patternFill patternType="solid"><fgColor rgb="FFE7ECF3"/><bgColor indexed="64"/></patternFill></fill>'
+      + '<fill><patternFill patternType="solid"><fgColor rgb="FFF4F6FA"/><bgColor indexed="64"/></patternFill></fill></fills>'
+      + '<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border>'
+      + '<border>' + ['left', 'right', 'top', 'bottom'].map(s => `<${s} style="thin"><color rgb="FFB8C2CF"/></${s}>`).join('') + '<diagonal/></border>'
+      + '<border><left/><right/><top/><bottom style="medium"><color rgb="FF3F4651"/></bottom><diagonal/></border></borders>'
+      + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+      + '<cellXfs count="12">'
+      + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+      + xf(1, 0, 0, `horizontal="${side}" vertical="center"`)
+      + xf(2, 0, 2, `horizontal="${side}" vertical="center" wrapText="1"`)
+      + xf(3, 0, 0, `horizontal="${side}" vertical="top" wrapText="1"`)
+      + xf(0, 0, 0, `horizontal="${side}" vertical="top" wrapText="1"`)
+      + xf(3, 0, 2, `horizontal="${far}" vertical="center"`)
+      + xf(3, 2, 1, 'horizontal="center" vertical="center" wrapText="1"')
+      + xf(0, 0, 1, `horizontal="${side}" vertical="top" wrapText="1"`)
+      + xf(0, 0, 1, 'horizontal="center" vertical="top" wrapText="1"')
+      + xf(3, 3, 1, 'horizontal="center" vertical="top"')
+      + xf(3, 3, 1, `horizontal="${side}" vertical="top" wrapText="1"`)
+      + xf(4, 0, 1, `horizontal="${side}" vertical="top" wrapText="1" indent="2"`)
+      + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+      + '</styleSheet>';
+  }
+
+  function meetingSheetXml(m) {
+    const L = m.labels || {};
+    const rows = [], merges = [];
+    const cell = (r, c, v, s) => v == null || v === ''
+      ? `<c r="${colName(c)}${r}" s="${s}"/>`
+      : `<c r="${colName(c)}${r}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+    const row = (r, ht, cells) => rows.push(`<row r="${r}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>${cells.join('')}</row>`);
+    const wide = (a, b) => MTG_COLS.slice(a, b + 1).reduce((x, y) => x + y, 0);
+    let r = 1;
+    row(r, 26, [cell(r, 0, m.title, 1)]); merges.push(`A${r}:E${r}`); r++;
+    const subject = m.subject || '';
+    row(r, heightOf(linesIn(subject, wide(0, 2)) * 1.25), [cell(r, 0, subject, 2), cell(r, 1, '', 2), cell(r, 2, '', 2), cell(r, 3, m.date ? (L.date ? L.date + ' ' : '') + m.date : '', 5), cell(r, 4, '', 5)]);
+    merges.push(`A${r}:C${r}`, `D${r}:E${r}`); r++;
+    row(r, 6, []); r++;
+    if (m.participants) {
+      row(r, heightOf(linesIn(m.participants, wide(2, 4))), [cell(r, 0, L.participants, 3), cell(r, 2, m.participants, 4)]);
+      merges.push(`A${r}:B${r}`, `C${r}:E${r}`); r++;
+    }
+    row(r, 8, []); r++;
+    const HEAD = r;
+    row(r, 20, [L.number, L.topic, L.description, L.responsible, L.due].map((v, i) => cell(r, i, v, 6))); r++;
+    for (const sec of m.sections || []) {
+      const items = (sec.items && sec.items.length) ? sec.items : [{ text: '', sub: false, responsible: '', due: '' }];
+      const first = r;
+      const heights = items.map(it => heightOf(Math.max(
+        linesIn((it.number ? it.number + '  ' : '') + (it.text || ''), MTG_COLS[2] - (it.sub ? 3 : 0)),
+        linesIn(it.responsible, MTG_COLS[3]), linesIn(it.due, MTG_COLS[4]))));
+      /* the merged topic title must fit in the rows it spans */
+      const need = heightOf(linesIn(sec.title, MTG_COLS[1]));
+      const have = heights.reduce((a, b) => a + b, 0);
+      if (need > have) heights[heights.length - 1] += need - have;
+      items.forEach((it, k) => {
+        const text = (it.number ? it.number + '  ' : '') + (it.text || '');
+        row(r, heights[k], [
+          cell(r, 0, k === 0 ? sec.number : '', 9), cell(r, 1, k === 0 ? sec.title : '', 10),
+          cell(r, 2, it.number || it.text ? text : '', it.sub ? 11 : 7), cell(r, 3, it.responsible, 7), cell(r, 4, it.due, 8)]);
+        r++;
+      });
+      if (items.length > 1) merges.push(`A${first}:A${r - 1}`, `B${first}:B${r - 1}`);
+    }
+    const foot = (m.footer || []).filter(f => String(f.value || '').trim());
+    if (foot.length) { row(r, 10, []); r++; }
+    for (const f of foot) {
+      row(r, heightOf(linesIn(f.value, wide(2, 4))), [cell(r, 0, f.label, 3), cell(r, 2, f.value, 4)]);
+      merges.push(`A${r}:B${r}`, `C${r}:E${r}`); r++;
+    }
+    const last = r - 1;
+    const page = String(m.pageLabel || '{p} / {n}').replace(/&/g, '&&').replace('{p}', '&P').replace('{n}', '&N');
+    return {
+      head: HEAD,
+      xml: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        + '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+        + `<dimension ref="A1:E${last}"/>`
+        + `<sheetViews><sheetView${m.rtl ? ' rightToLeft="1"' : ''} showGridLines="0" view="pageLayout" workbookViewId="0"><selection activeCell="A${HEAD + 1}" sqref="A${HEAD + 1}"/></sheetView></sheetViews>`
+        + '<sheetFormatPr defaultRowHeight="15"/>'
+        + '<cols>' + MTG_COLS.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>'
+        + '<sheetData>' + rows.join('') + '</sheetData>'
+        + `<mergeCells count="${merges.length}">${merges.map(x => `<mergeCell ref="${x}"/>`).join('')}</mergeCells>`
+        + '<printOptions horizontalCentered="1"/>'
+        + '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>'
+        + '<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>'
+        + `<headerFooter><oddFooter>&amp;C&amp;8${xmlEsc(page)}</oddFooter></headerFooter>`
+        + '</worksheet>',
+    };
+  }
+
+  function buildMeetingXlsx(model) {
+    const { xml, head } = meetingSheetXml(model);
+    return packWorkbook(model.sheetName || model.title, meetingStylesXml(model.rtl), xml, `$${head}:$${head}`);
   }
 
   /* ── the A4 print page (PDF) ── */
@@ -247,7 +376,7 @@ ${model.rows.length ? '' : `<div class="empty">${htmlEsc(model.emptyText || '')}
 
   const safeFileName = s => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001F]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'export';
 
-  const api = { buildXlsx, buildPrintHtml, safeFileName, crc32, zip, colName };
+  const api = { buildXlsx, buildMeetingXlsx, buildPrintHtml, safeFileName, crc32, zip, colName };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof window === 'undefined' || !window.React) return;
 
