@@ -35,10 +35,17 @@ if (-not $appId) { $appId = Invoke-Az ad app create --display-name project-hub-p
 $principal = & { $ErrorActionPreference = "Continue"; az ad sp show --id $appId --query id -o tsv 2>$null }
 if (-not $principal) { $principal = Invoke-Az ad sp create --id $appId --query id -o tsv }
 
-$subject = "repo:${Repository}:ref:refs/heads/master"
-if (-not (Invoke-Az ad app federated-credential list --id $appId --query "[?subject=='$subject'].name" -o tsv)) {
+# GitHub names the repository either by name alone or, as it did for this one on 2026-12-14
+# (AADSTS700213 until the second was trusted), with its owner's and its own ids: both are trusted.
+$github = Invoke-RestMethod "https://api.github.com/repos/$Repository"
+$subjects = [ordered]@{
+    "master"     = "repo:${Repository}:ref:refs/heads/master"
+    "master-ids" = "repo:$($github.owner.login)@$($github.owner.id)/$($github.name)@$($github.id):ref:refs/heads/master"
+}
+foreach ($credential in $subjects.GetEnumerator()) {
+    if (Invoke-Az ad app federated-credential list --id $appId --query "[?subject=='$($credential.Value)'].name" -o tsv) { continue }
     $file = New-TemporaryFile
-    @{ name = "master"; issuer = "https://token.actions.githubusercontent.com"; subject = $subject
+    @{ name = $credential.Key; issuer = "https://token.actions.githubusercontent.com"; subject = $credential.Value
        audiences = @("api://AzureADTokenExchange") } | ConvertTo-Json | Set-Content $file
     try { Invoke-Az ad app federated-credential create --id $appId --parameters "@$file" --output none }
     finally { Remove-Item $file }
