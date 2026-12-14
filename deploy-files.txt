@@ -1,0 +1,61 @@
+# What goes to the web app: the pages, the server and its installed dependencies. Nothing else.
+# Read by tools/Pack-Hub.ps1, which both Deploy-Azure.ps1 and the deploy workflow
+# (.github/workflows/deploy-azure.yml) use, so a file added here ships either way.
+#
+# One path per line, relative to the repository. A folder goes whole; * matches within one folder.
+# "source -> target" ships the file under another path. A script the page loads must be here
+# and on the server's CLOUD_ASSETS, or tests/page-scripts.test.js fails.
+
+# the pages and what they load
+project_hub_01.html
+login.html
+i18n.js
+i18n-dict.js
+react-18.3.1.min.js
+react-dom-18.3.1.min.js
+supabase-js-2.112.4.min.js
+register-link.js
+register-link-ui.js
+register-directory-ui.js
+list-export.js
+celebrate.js
+calc-rules.js
+calc-export.js
+calculators-ui.js
+hub.webmanifest
+hub-sw.js
+icon-192.png
+icon-512.png
+icon-512-maskable.png
+icon-new-task-192.png
+
+# the quick-access installer and its icons, at the site's root under the names it downloads them by
+tools/quick-access/ProjectHub-Setup.cmd -> ProjectHub-Setup.cmd
+tools/quick-access/project-hub-cube.ico -> qa-app.ico
+tools/quick-access/project-hub-cube-new-task.ico -> qa-new-task.ico
+
+# the "hub" Claude skill, offered for download in Settings ← Claude
+tools/claude-skill/hub.zip -> claude-hub-skill.zip
+
+# the Outlook add-in: its manifest, task pane and icons, and the page that issues its key
+outlook
+outlook_connect.html
+
+# the filing helper's and the mail scanner's files, which the server embeds in their one-click
+# installers (installers.js; never served as they are: cloud mode serves only the root's pages)
+tools/file-helper/FileHelper.Core.ps1
+tools/file-helper/FileHelper-Agent.ps1
+tools/file-helper/Run-Task.ps1
+tools/file-helper/run-file-helper-agent.vbs
+tools/file-helper/Install-FileHelper.ps1
+tools/file-helper/Uninstall-FileHelper.ps1
+tools/mail-scan/Scan-Mail.ps1
+tools/mail-scan/run-hidden.vbs
+tools/mail-scan/Install-MailScan.ps1
+tools/mail-scan/Uninstall-MailScan.ps1
+
+# the server: every module beside server.js, its package files and its installed dependencies
+tools/local-server/*.js
+tools/local-server/package.json
+tools/local-server/package-lock.json
+tools/local-server/node_modules

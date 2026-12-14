@@ -342,53 +342,13 @@ finally {
 } # end of -not $CodeOnly
 
 # ---------------------------------------------------------------------------
-# Code: the page, the server and its installed dependencies. Nothing else.
+# Code: what deploy-files.txt lists, packed by tools/Pack-Hub.ps1 — the same files the deploy
+# workflow ships on every merge to master.
 # ---------------------------------------------------------------------------
-$stage = Join-Path ([System.IO.Path]::GetTempPath()) "hub-stage-$([guid]::NewGuid())"
-$zip = "$stage.zip"
+$zip = Join-Path ([System.IO.Path]::GetTempPath()) "hub-$([guid]::NewGuid()).zip"
 try {
     Step "Packaging..."
-    New-Item -ItemType Directory -Path (Join-Path $stage "tools/local-server") -Force | Out-Null
-    foreach ($f in "project_hub_01.html", "login.html", "i18n.js", "i18n-dict.js", "react-18.3.1.min.js", "react-dom-18.3.1.min.js", "supabase-js-2.112.4.min.js", "register-link.js", "register-link-ui.js", "register-directory-ui.js", "list-export.js", "celebrate.js", "calc-rules.js", "calc-export.js", "calculators-ui.js", "hub.webmanifest", "hub-sw.js", "icon-192.png", "icon-512.png", "icon-512-maskable.png", "icon-new-task-192.png") {
-        Copy-Item (Join-Path $root $f) $stage
-    }
-    # the quick-access installer and its icons, at the site's root under the names it downloads them by
-    Copy-Item (Join-Path $root "tools/quick-access/ProjectHub-Setup.cmd") $stage
-    Copy-Item (Join-Path $root "tools/quick-access/project-hub-cube.ico") (Join-Path $stage "qa-app.ico")
-    Copy-Item (Join-Path $root "tools/quick-access/project-hub-cube-new-task.ico") (Join-Path $stage "qa-new-task.ico")
-    # the "hub" Claude skill, offered for download in Settings ← Claude
-    Copy-Item (Join-Path $root "tools/claude-skill/hub.zip") (Join-Path $stage "claude-hub-skill.zip")
-    # the Outlook add-in: its manifest, task pane and icons under outlook/, and the page that issues its key
-    Copy-Item (Join-Path $root "outlook") (Join-Path $stage "outlook") -Recurse
-    Copy-Item (Join-Path $root "outlook_connect.html") $stage
-    # the filing helper's and the mail scanner's files, which the server embeds in their one-click installers
-    # (installers.js; never served as they are: cloud mode serves only the root's pages)
-    New-Item -ItemType Directory -Path (Join-Path $stage "tools/file-helper"), (Join-Path $stage "tools/mail-scan") -Force | Out-Null
-    foreach ($f in "FileHelper.Core.ps1", "FileHelper-Agent.ps1", "Run-Task.ps1", "run-file-helper-agent.vbs", "Install-FileHelper.ps1", "Uninstall-FileHelper.ps1") {
-        Copy-Item (Join-Path $root "tools/file-helper/$f") (Join-Path $stage "tools/file-helper")
-    }
-    foreach ($f in "Scan-Mail.ps1", "run-hidden.vbs", "Install-MailScan.ps1", "Uninstall-MailScan.ps1") {
-        Copy-Item (Join-Path $root "tools/mail-scan/$f") (Join-Path $stage "tools/mail-scan")
-    }
-    foreach ($f in "server.js", "mcp.js", "history.js", "mail.js", "mail-store.js", "mail-ai.js", "mail-tokens.js", "outlook.js", "outlook-ai.js", "filing.js", "filing-ai.js", "filing-plan.js", "filing-layout.js", "installers.js", "package.json", "package-lock.json") {
-        Copy-Item (Join-Path $root "tools/local-server/$f") (Join-Path $stage "tools/local-server")
-    }
-    Copy-Item (Join-Path $root "tools/local-server/node_modules") (Join-Path $stage "tools/local-server/node_modules") -Recurse
-    # ZipFile.CreateFromDirectory writes entry names with the OS path separator under
-    # Windows PowerShell 5.1's .NET Framework — backslashes on Windows — which Kudu's
-    # Linux-side rsync then treats as literal characters in a single filename ("failed to
-    # stat ...\local-server..."), so every file fails to land. Build entries by hand with
-    # forward-slash names instead, which Linux needs.
-    Add-Type -AssemblyName System.IO.Compression
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $zipArchive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
-    try {
-        Get-ChildItem -Path $stage -Recurse -File | ForEach-Object {
-            $relative = $_.FullName.Substring($stage.Length + 1) -replace '\\', '/'
-            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zipArchive, $_.FullName, $relative) | Out-Null
-        }
-    }
-    finally { $zipArchive.Dispose() }
+    & (Join-Path $root "tools/Pack-Hub.ps1") -Zip $zip
 
     Step "Deploying (a minute or two)..."
     $deployed = Invoke-AzWithRetry {
@@ -396,11 +356,15 @@ try {
     }
     if (-not $deployed.Success) { Fail "The deployment failed.`n`n$($deployed.Output | Out-String)" }
 
-    $startup = Invoke-AzWithRetry {
-        az webapp config set --name $Name --resource-group $ResourceGroup `
-            --startup-file "node /home/site/wwwroot/tools/local-server/server.js" --output none
+    # Set once, with the resources: writing it restarts the app a second time, and the free tier
+    # allows 15 restarts an hour. -CodeOnly (and the deploy workflow) leave it as it is.
+    if (-not $CodeOnly) {
+        $startup = Invoke-AzWithRetry {
+            az webapp config set --name $Name --resource-group $ResourceGroup `
+                --startup-file "node /home/site/wwwroot/tools/local-server/server.js" --output none
+        }
+        if (-not $startup.Success) { Fail "Could not set the startup command.`n`n$($startup.Output | Out-String)" }
     }
-    if (-not $startup.Success) { Fail "Could not set the startup command.`n`n$($startup.Output | Out-String)" }
 
     if ($Seed) {
         Step "Uploading the seed document..."
@@ -412,7 +376,6 @@ try {
     }
 }
 finally {
-    if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
     if (Test-Path $zip) { Remove-Item $zip -Force }
 }
 
