@@ -27,9 +27,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  AZURE_CLIENT_ID: ""
-  AZURE_TENANT_ID: ""
-  AZURE_SUBSCRIPTION_ID: ""
+  AZURE_CLIENT_ID: "29b0ddc1-affc-41ee-bdd0-38b25ad3010c"
+  AZURE_TENANT_ID: "4dc3c008-379c-4600-a9d3-cea4feb564ad"
+  AZURE_SUBSCRIPTION_ID: "fadcd793-8bef-4f1f-bd0b-e39d07c29920"
   WEB_APP: kkarc-hub
   RESOURCE_GROUP: project-hub
 
