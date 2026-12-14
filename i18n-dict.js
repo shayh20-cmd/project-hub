@@ -4138,6 +4138,8 @@ Object.assign(HE_EN, {
 "ערוך את רשימת המשתתפים": "Edit the participant list",
 "לעדכן את הרשימה \"{name}\" למשתתפים הנוכחיים?": "Update the list \"{name}\" to the current participants?",
 "למחוק את הרשימה \"{name}\"?": "Delete the list \"{name}\"?",
+"הוספה למאגר": "Add to the register",
+"בחירת תפקיד…": "Choose a role…",
 });
 
 window.I18N_HE_EN = HE_EN;
