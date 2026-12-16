@@ -43,3 +43,9 @@ test('deadlines and a running site weigh only on someone active in the project',
   assert.strictEqual(load({}, m).score, 0);
   assert.strictEqual(load(list([{ assigneeId: 'st13' }]), m).score, 2 + 3 + 3);
 });
+
+test('the page decides what late means: a stuck task counts with no due date', () => {
+  const r = hpPersonLoad(list([{ assigneeId: 'st13', statusId: 'S' }]), TODAY, WHO, null, () => false, () => false, t => t.statusId === 'S');
+  assert.strictEqual(r.parts.late, 1);
+  assert.strictEqual(r.score, 4);
+});

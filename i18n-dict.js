@@ -4227,6 +4227,7 @@ Object.assign(HE_EN, {
 "{n} ימים מתוכננים": "{n} days planned",
 "{n} ימים": "{n} days",
 "צוות ועומס": "Team and workload",
+"עבר תאריך היעד, או תקועה": "Past the due date, or stuck",
 "עומס נמוך": "Low load",
 "עומס בינוני": "Medium load",
 "עומס גבוה": "High load",
