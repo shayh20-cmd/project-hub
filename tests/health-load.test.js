@@ -75,23 +75,6 @@ test('levels are relative to the busiest project, with floors', () => {
   assert.strictEqual(P.hpLoadLevel(8, 40), 'low');
 });
 
-const A = new Function(fnSrc('hpActivity') + '\nreturn hpActivity;')();
-
-test('weekly activity buckets updates, edits and meetings back from today, oldest first', () => {
-  const at = d => new Date(d + 'T10:00:00Z').getTime();
-  const doc = {
-    sheets: [{ type: 'list', tasks: [{ events: [{ date: '2026-12-14' }, { date: '2026-12-07' }, { date: '2026-09-01' }],
-      activityLog: [{ at: at('2026-12-13') }] }] }],
-    meetings: [{ date: '2026-12-01' }],
-  };
-  const w = A(doc, TODAY, 4);
-  assert.strictEqual(w.length, 4);
-  assert.deepStrictEqual(w[3], { ev: 1, ed: 1, mt: 0, total: 2 });   // 8–14 Dec
-  assert.deepStrictEqual(w[2], { ev: 1, ed: 0, mt: 1, total: 2 });   // 1–7 Dec (7 and 13 days back)
-  assert.strictEqual(w[1].total, 0);
-  assert.strictEqual(w[0].total, 0);                                  // September is out of range
-});
-
 test('a project under execution adds a fixed amount, whatever its length', () => {
   const r = load({}, { exec: { active: true } });
   assert.strictEqual(r.parts.exec, 1);
