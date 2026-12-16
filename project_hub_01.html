@@ -3813,7 +3813,7 @@ return/*#__PURE__*/React.createElement("tr",{className:"ov-row-editing"},
 ══════════════════════════════════════ *//* ═══ Pending captures — data.inbox is written by capture.html ═══ */
 function assignInboxItem(data,save,item,taskId){const rec={...buildUpdate(item.status||'progress',item.discipline||''),note:item.text||'',mail:item.mail};/* a screenshot captured with the item belongs in the task description, same as one pasted there by hand */const shotHtml=item.shot&&item.shot.url?'<div class="tds-img-wrap" style="width: 100%;"><img src="'+item.shot.url+'" style="max-width: 100%; width: 100%; height: auto;"></div>':'';save({...data,sheets:(data.sheets||[]).map(sh=>sh.type!=='list'?sh:{...sh,tasks:(sh.tasks||[]).map(t=>t.id===taskId?{...t,events:appendUpdate(t.events,rec),description:(t.description||'')+shotHtml}:t)}),inbox:(data.inbox||[]).filter(x=>x.id!==item.id)});}
 function InboxPanel({data,save}){const items=data.inbox||[];if(!items.length)return null;const sheet=(data.sheets||[]).find(s=>s.type==='list'&&s.track==null);const tasks=((sheet||{}).tasks||[]).filter(t=>t.statusId!=='C');const discLabel=id=>((data.disciplines||[]).find(d=>d.id===id)||{}).label||id||'';return React.createElement("div",{className:"ov-proj-card",style:{flexDirection:'column',gap:10}},React.createElement("div",{className:"ov-proj-label",style:{marginBottom:0}},"ממתין לשיוך ("+items.length+")"),items.map(item=>React.createElement("div",{key:item.id,style:{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',borderTop:'1px solid var(--border)',paddingTop:10}},React.createElement("div",{style:{flex:'1 1 220px',minWidth:0}},React.createElement("div",{"data-i18n-skip":"",style:{fontSize:13,color:'var(--text)',wordBreak:'break-word'}},item.text||''),React.createElement("div",{style:{fontSize:11,color:'var(--text-3)',marginTop:2,display:'flex',alignItems:'center',gap:6}},React.createElement("span",null,[discLabel(item.discipline),item.date].filter(Boolean).join(' · ')),React.createElement(MailLink,{mail:item.mail,size:11}))),React.createElement("select",{value:'',title:"שייך את הלכידה למשימה קיימת",onChange:e=>{if(e.target.value)assignInboxItem(data,save,item,e.target.value);},style:{fontFamily:'inherit',fontSize:12,padding:'4px 6px',borderRadius:6,border:'1px solid var(--border)',background:'var(--surface)',color:'var(--text)',maxWidth:220}},React.createElement("option",{value:''},"שייך למשימה…"),tasks.map(t=>React.createElement("option",{"data-i18n-skip":"",key:t.id,value:t.id},t.title||tx('(ללא כותרת)')))),React.createElement("button",{onClick:()=>save({...data,inbox:items.filter(x=>x.id!==item.id)}),style:{border:'1px solid var(--border)',background:'transparent',color:'var(--text-3)',borderRadius:6,padding:'4px 10px',fontSize:12,cursor:'pointer',fontFamily:'inherit'}},"מחק"))));}
-function OverviewPage({data,save,onNavigateToTasks,onNavigateToData}){const tasks=(data.sheets||[]).filter(s=>s.type==='list').flatMap(s=>s.tasks||[]);const pi=data.projectInfo||{};const team=data.team||[];const consultants=data.consultants||[];const extContacts=data.externalContacts||[];const[editDesc,setEditDesc]=useState(false);const[descVal,setDescVal]=useState('');const[editingMetaKey,setEditingMetaKey]=useState(null);const[metaVal,setMetaVal]=useState('');const[editingMetaLabelKey,setEditingMetaLabelKey]=useState(null);const[metaLabelVal,setMetaLabelVal]=useState('');const[liveMetaWidth,setLiveMetaWidth]=useState(null);const[listMenuPos,setListMenuPos]=useState(null);const sp=patch=>save({...data,...patch});/* Stats */const total=tasks.length;const done=tasks.filter(t=>t.statusId==='C').length;const inProg=tasks.filter(t=>t.statusId==='I').length;const waiting=tasks.filter(t=>t.statusId==='R'||t.statusId==='S').length;const builtinMeta=[{key:'client',label:'לקוח'},{key:'location',label:'מיקום'},{key:'phase',label:'שלב'},{key:'area',label:'שטח'}];const customMetaFields=data.projectInfoFields||[];const ovFieldMeta=data.projectFieldMeta||{};const metaItems=[...builtinMeta.filter(f=>!(ovFieldMeta[f.key]||{}).ovHidden).map(f=>({key:f.key,label:(ovFieldMeta[f.key]||{}).label||f.label,val:pi[f.key]||'',builtin:true})),...customMetaFields.filter(f=>!f.ovHidden).map(f=>({key:f.id,label:f.label,val:(pi.customFields||{})[f.id]||'',builtin:false}))];const saveMetaVal=(key,builtin)=>{if(builtin)sp({projectInfo:{...pi,[key]:metaVal}});else sp({projectInfo:{...pi,customFields:{...(pi.customFields||{}),[key]:metaVal}}});setEditingMetaKey(null);};const saveMetaLabel=fieldId=>{sp({projectInfoFields:customMetaFields.map(f=>f.id===fieldId?{...f,label:metaLabelVal.trim()||f.label}:f)});setEditingMetaLabelKey(null);};const addCustomField=()=>{const id=uid();sp({projectInfoFields:[...customMetaFields,{id,label:'שדה חדש'}]});setMetaLabelVal('שדה חדש');setEditingMetaLabelKey(id);};const removeCustomField=id=>{const{[id]:_omit,...restCustom}=pi.customFields||{};sp({projectInfoFields:customMetaFields.filter(f=>f.id!==id),projectInfo:{...pi,customFields:restCustom}});};
+function OverviewPage({data,save,onNavigateToTasks,onNavigateToData}){const tasks=(data.sheets||[]).filter(s=>s.type==='list').flatMap(s=>s.tasks||[]);const pi=data.projectInfo||{};const team=data.team||[];const consultants=data.consultants||[];const extContacts=data.externalContacts||[];const[editDesc,setEditDesc]=useState(false);const[descVal,setDescVal]=useState('');const[editingMetaKey,setEditingMetaKey]=useState(null);const[metaVal,setMetaVal]=useState('');const[editingMetaLabelKey,setEditingMetaLabelKey]=useState(null);const[metaLabelVal,setMetaLabelVal]=useState('');const[liveMetaWidth,setLiveMetaWidth]=useState(null);const[listMenuPos,setListMenuPos]=useState(null);const sp=patch=>save({...data,...patch});/* Stats */const total=tasks.length;const done=tasks.filter(t=>t.statusId==='C').length;const inProg=tasks.filter(t=>t.statusId==='I').length;/* late and urgent: open tasks, counted as in the portfolio */const st=hpStats(data,todayISO());const builtinMeta=[{key:'client',label:'לקוח'},{key:'location',label:'מיקום'},{key:'phase',label:'שלב'},{key:'area',label:'שטח'}];const customMetaFields=data.projectInfoFields||[];const ovFieldMeta=data.projectFieldMeta||{};const metaItems=[...builtinMeta.filter(f=>!(ovFieldMeta[f.key]||{}).ovHidden).map(f=>({key:f.key,label:(ovFieldMeta[f.key]||{}).label||f.label,val:pi[f.key]||'',builtin:true})),...customMetaFields.filter(f=>!f.ovHidden).map(f=>({key:f.id,label:f.label,val:(pi.customFields||{})[f.id]||'',builtin:false}))];const saveMetaVal=(key,builtin)=>{if(builtin)sp({projectInfo:{...pi,[key]:metaVal}});else sp({projectInfo:{...pi,customFields:{...(pi.customFields||{}),[key]:metaVal}}});setEditingMetaKey(null);};const saveMetaLabel=fieldId=>{sp({projectInfoFields:customMetaFields.map(f=>f.id===fieldId?{...f,label:metaLabelVal.trim()||f.label}:f)});setEditingMetaLabelKey(null);};const addCustomField=()=>{const id=uid();sp({projectInfoFields:[...customMetaFields,{id,label:'שדה חדש'}]});setMetaLabelVal('שדה חדש');setEditingMetaLabelKey(id);};const removeCustomField=id=>{const{[id]:_omit,...restCustom}=pi.customFields||{};sp({projectInfoFields:customMetaFields.filter(f=>f.id!==id),projectInfo:{...pi,customFields:restCustom}});};
 const renderMetaItem=item=>{
 const labelNode=item.builtin?React.createElement("div",{className:"ov-meta-label"},item.label):(editingMetaLabelKey===item.key?React.createElement("input",{value:metaLabelVal,autoFocus:true,onChange:e=>setMetaLabelVal(e.target.value),onBlur:()=>saveMetaLabel(item.key),onKeyDown:e=>{if(e.key==='Enter')e.target.blur();},style:{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.07em',color:'var(--text-3)',border:'none',outline:'none',borderBottom:'1.5px solid var(--blue)',background:'transparent',fontFamily:'inherit',width:'100%',padding:0}}):React.createElement("div",{className:"ov-meta-label",style:{cursor:'text',display:'flex',alignItems:'center',gap:5},onClick:()=>{setMetaLabelVal(item.label);setEditingMetaLabelKey(item.key);}},item.label,React.createElement("span",{onClick:e=>{e.stopPropagation();removeCustomField(item.key);},title:'מחק שדה',style:{color:'var(--text-3)',cursor:'pointer',fontSize:12,fontWeight:400,textTransform:'none'}},"×")));
 const valueNode=editingMetaKey===item.key?React.createElement("textarea",{value:metaVal,autoFocus:true,rows:2,onChange:e=>setMetaVal(e.target.value),onBlur:()=>saveMetaVal(item.key,item.builtin),onKeyDown:makeListKeyDown(setMetaVal),onContextMenu:e=>{e.preventDefault();setListMenuPos({x:e.clientX,y:e.clientY,ta:e.target,setValue:setMetaVal});},style:{fontSize:12,fontWeight:600,color:'var(--text)',border:'none',outline:'none',borderBottom:'1.5px solid var(--blue)',background:'transparent',fontFamily:'inherit',width:'100%',padding:0,resize:'vertical'}}):React.createElement("div",{"data-i18n-skip":"",className:"ov-meta-val",style:{cursor:'text',whiteSpace:'pre-wrap'},onClick:()=>{setMetaVal(item.val);setEditingMetaKey(item.key);}},item.val||React.createElement("span",{style:{color:'var(--text-3)'}},"—"));
@@ -3839,7 +3839,7 @@ setLiveMetaWidth(w=>{if(w!=null)sp({ovMetaWidth:w});return null;});
 document.addEventListener('mousemove',onMove);
 document.addEventListener('mouseup',onUp);
 };
-return/*#__PURE__*/React.createElement("div",{className:"ov-page"},React.createElement(OverviewWidgets,{data:data,save:save,nodes:{stages:React.createElement(ProjectStagesPanel,{data:data,save:save}),projcard:(/*#__PURE__*/React.createElement("div",{className:"ov-proj-card"},/*#__PURE__*/React.createElement("div",{className:"ov-proj-desc-wrap"},/*#__PURE__*/React.createElement("div",{className:"ov-proj-label"},"תיאור הפרויקט"),editDesc?/*#__PURE__*/React.createElement("textarea",{className:"ov-proj-desc-input",rows:4,value:descVal,onChange:e=>setDescVal(e.target.value),onBlur:()=>{sp({projectInfo:{...pi,description:descVal}});setEditDesc(false);},onKeyDown:makeListKeyDown(setDescVal),onContextMenu:e=>{e.preventDefault();setListMenuPos({x:e.clientX,y:e.clientY,ta:e.target,setValue:setDescVal});},autoFocus:true}):/*#__PURE__*/React.createElement("div",{"data-i18n-skip":"",className:"ov-proj-desc-text",onClick:()=>{setDescVal(pi.description||'');setEditDesc(true);}},pi.description||/*#__PURE__*/React.createElement("span",{style:{color:'var(--text-3)'}},tx("לחץ להוספת תיאור...")))),/*#__PURE__*/React.createElement("div",{onMouseDown:startResizeMetaWidth,title:"גרור לשינוי רוחב",style:{width:17,flexShrink:0,alignSelf:'stretch',cursor:'col-resize',display:'flex',justifyContent:'center'}},/*#__PURE__*/React.createElement("div",{style:{width:1,alignSelf:'stretch',background:'var(--border)'}})),/*#__PURE__*/React.createElement("div",{className:"ov-proj-meta-wrap",style:{width:effMetaWidth+'px'}},/*#__PURE__*/React.createElement("div",{className:"ov-proj-label"},"נתונים"),/*#__PURE__*/React.createElement("div",{style:{display:'flex',flexWrap:'wrap',gap:'8px 20px'}},builtinItems.map(renderMetaItem)),/*#__PURE__*/React.createElement("button",{onClick:onNavigateToData,style:{alignSelf:'flex-start',border:'none',background:'none',color:'var(--blue)',fontSize:11,fontWeight:600,cursor:'pointer',fontFamily:'inherit',padding:0,marginTop:4}},customItems.length?`נתונים נוספים (${customItems.length}) ›`:'+ נתונים נוספים')))),stats:(/*#__PURE__*/React.createElement("div",{className:"ov-stats-row"},[{num:total,label:'סה"כ משימות',color:'var(--text)'},{num:inProg,label:'בעבודה',color:'#2563EB'},{num:waiting,label:'ממתין / בסקירה',color:'#D97706'},{num:done,label:'הושלמו',color:'#059669'},{num:total-done,label:'פתוחות',color:'#6B7280'}].map((c,i)=>/*#__PURE__*/React.createElement("div",{key:i,className:"ov-stat-card",onClick:onNavigateToTasks,style:{cursor:'pointer'}},/*#__PURE__*/React.createElement("div",{className:"ov-stat-num",style:{color:c.color}},c.num),/*#__PURE__*/React.createElement("div",{className:"ov-stat-label"},c.label))))),inbox:React.createElement(InboxPanel,{data:data,save:save}),goals:React.createElement(GoalsMilestonesPanel,{data:data,save:save,only:'goals'}),milestones:React.createElement(GoalsMilestonesPanel,{data:data,save:save,only:'milestones'}),gantt:React.createElement(TracksGanttPanel,{data:data,save:save}),meetings:React.createElement(OvMeetingsWidget,{data:data}),supervision:React.createElement(OvSupervisionWidget,null)}}),React.createElement(ListContextMenu,{pos:listMenuPos,onClose:()=>setListMenuPos(null),onPick:mode=>{const r=listInsertMarker(listMenuPos.ta,mode);applyListResult(listMenuPos.ta,listMenuPos.setValue,r);setListMenuPos(null);}}));}/* ── שלבי הפרויקט (overview): the design stages, the tender's two dates and the execution period
+return/*#__PURE__*/React.createElement("div",{className:"ov-page"},React.createElement(OverviewWidgets,{data:data,save:save,nodes:{stages:React.createElement(ProjectStagesPanel,{data:data,save:save}),projcard:(/*#__PURE__*/React.createElement("div",{className:"ov-proj-card"},/*#__PURE__*/React.createElement("div",{className:"ov-proj-desc-wrap"},/*#__PURE__*/React.createElement("div",{className:"ov-proj-label"},"תיאור הפרויקט"),editDesc?/*#__PURE__*/React.createElement("textarea",{className:"ov-proj-desc-input",rows:4,value:descVal,onChange:e=>setDescVal(e.target.value),onBlur:()=>{sp({projectInfo:{...pi,description:descVal}});setEditDesc(false);},onKeyDown:makeListKeyDown(setDescVal),onContextMenu:e=>{e.preventDefault();setListMenuPos({x:e.clientX,y:e.clientY,ta:e.target,setValue:setDescVal});},autoFocus:true}):/*#__PURE__*/React.createElement("div",{"data-i18n-skip":"",className:"ov-proj-desc-text",onClick:()=>{setDescVal(pi.description||'');setEditDesc(true);}},pi.description||/*#__PURE__*/React.createElement("span",{style:{color:'var(--text-3)'}},tx("לחץ להוספת תיאור...")))),/*#__PURE__*/React.createElement("div",{onMouseDown:startResizeMetaWidth,title:"גרור לשינוי רוחב",style:{width:17,flexShrink:0,alignSelf:'stretch',cursor:'col-resize',display:'flex',justifyContent:'center'}},/*#__PURE__*/React.createElement("div",{style:{width:1,alignSelf:'stretch',background:'var(--border)'}})),/*#__PURE__*/React.createElement("div",{className:"ov-proj-meta-wrap",style:{width:effMetaWidth+'px'}},/*#__PURE__*/React.createElement("div",{className:"ov-proj-label"},"נתונים"),/*#__PURE__*/React.createElement("div",{style:{display:'flex',flexWrap:'wrap',gap:'8px 20px'}},builtinItems.map(renderMetaItem)),/*#__PURE__*/React.createElement("button",{onClick:onNavigateToData,style:{alignSelf:'flex-start',border:'none',background:'none',color:'var(--blue)',fontSize:11,fontWeight:600,cursor:'pointer',fontFamily:'inherit',padding:0,marginTop:4}},customItems.length?`נתונים נוספים (${customItems.length}) ›`:'+ נתונים נוספים')))),stats:(/*#__PURE__*/React.createElement("div",{className:"ov-stats-row"},[{num:total,label:'סה"כ משימות',color:'var(--text)'},{num:inProg,label:'בעבודה',color:'#2563EB'},{num:st.overdue,label:'באיחור',tip:'עבר תאריך היעד, או תקועה',color:st.overdue?'#DC2626':'var(--text-3)'},{num:st.urgent,label:'דחופות',color:st.urgent?'#D97706':'var(--text-3)'},{num:done,label:'הושלמו',color:'#059669'},{num:total-done,label:'פתוחות',color:'#6B7280'}].map((c,i)=>/*#__PURE__*/React.createElement("div",{key:i,className:"ov-stat-card",title:c.tip,onClick:onNavigateToTasks,style:{cursor:'pointer'}},/*#__PURE__*/React.createElement("div",{className:"ov-stat-num",style:{color:c.color}},c.num),/*#__PURE__*/React.createElement("div",{className:"ov-stat-label"},c.label))))),inbox:React.createElement(InboxPanel,{data:data,save:save}),goals:React.createElement(GoalsMilestonesPanel,{data:data,save:save,only:'goals'}),milestones:React.createElement(GoalsMilestonesPanel,{data:data,save:save,only:'milestones'}),gantt:React.createElement(TracksGanttPanel,{data:data,save:save}),meetings:React.createElement(OvMeetingsWidget,{data:data}),supervision:React.createElement(OvSupervisionWidget,null)}}),React.createElement(ListContextMenu,{pos:listMenuPos,onClose:()=>setListMenuPos(null),onPick:mode=>{const r=listInsertMarker(listMenuPos.ta,mode);applyListResult(listMenuPos.ta,listMenuPos.setValue,r);setListMenuPos(null);}}));}/* ── שלבי הפרויקט (overview): the design stages, the tender's two dates and the execution period
    (licensing stays on its own track); the same records the tracks and Home read, edited in place ── */
 const PS_STATUS = {
   prep: { label: 'בהכנה', color: '#6B7280', bg: 'rgba(107,114,128,.1)', line: 'rgba(107,114,128,.3)' },
@@ -8211,8 +8211,8 @@ const TasksWidget = ({
     const all = hwApplyFilters(tasks, HW_CONTROLS.tasks, ctrl);
     const open = all.filter(t => t._status !== 'C');
     return {
-      upcoming: open.filter(t => !t.dueDate || t.dueDate >= today).sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999')),
-      overdue: open.filter(t => t.dueDate && t.dueDate < today).sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+      upcoming: open.filter(t => !hpTaskLate(t, today)).sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999')),
+      overdue: open.filter(t => hpTaskLate(t, today)).sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999')),
       done: all.filter(t => t._status === 'C').sort((a, b) => (b.doneDate || b.dueDate || '').localeCompare(a.doneDate || a.dueDate || ''))
     };
   }, [tasks, today, ctrl]);
@@ -8255,8 +8255,8 @@ const TasksWidget = ({
   }, t.title || tx('ללא שם')), t.discipline && /*#__PURE__*/React.createElement("span", {
     className: "hw-disc"
   }, t._discLabel || t.discipline), t.dueDate && /*#__PURE__*/React.createElement("span", {
-    className: 'hw-due' + (tab === 'overdue' ? ' late' : '')
-  }, tab === 'overdue' && /*#__PURE__*/React.createElement("span", {
+    className: 'hw-due' + (tab === 'overdue' && t.dueDate < today ? ' late' : '')
+  }, tab === 'overdue' && t.dueDate < today && /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true"
   }, "⚠ "), fmtDate(t.doneDate || t.dueDate)))));
 };
@@ -8681,6 +8681,11 @@ const hpModel = (doc, today) => {
     exec: hg.exec
   };
 };
+/* "late" everywhere on Home, the portfolio and the project screen: an open task past its due date, or a stuck one */
+const hpTaskLate = (t, today) => {
+  const st = taskStatusEff(t);
+  return st !== 'C' && (st === 'S' || !!t.dueDate && t.dueDate < today);
+};
 /* tasks and milestones per project, for the health table and the cards */
 const hpStats = (doc, today) => {
   const prios = projList(doc, 'priorities');
@@ -8692,7 +8697,7 @@ const hpStats = (doc, today) => {
   (doc.sheets || []).filter(s => s.type === 'list').forEach(s => (s.tasks || []).forEach(t => {
     if (taskStatusEff(t) === 'C') return;
     open++;
-    if (t.dueDate && t.dueDate < today) overdue++;
+    if (hpTaskLate(t, today)) overdue++;
     if (urgentSet.has(t.priority)) urgent++;
   }));
   const ms = (doc.licensingMilestones || []).filter(m => m.date && resolveStatus(m) !== 'done').sort((a, b) => a.date.localeCompare(b.date));
@@ -8709,7 +8714,7 @@ const hpStats = (doc, today) => {
    their open tasks (overdue counts more), unassigned open tasks, timeline updates and their own edits in
    the last 14 days, meetings in the last 30 days (more when they attended), and a stage end or licensing
    milestone due within 21 days. It measures recorded activity, not hours, so the user can set it by hand. */
-function hpLoad(doc,today,me,m,isDone,msDone){const day=d=>Math.round((new Date(today)-new Date(String(d).slice(0,10)))/864e5);const p={mine:0,late:0,team:0,recent:0,meetings:0,attended:0,deadlines:0,exec:m&&m.exec&&m.exec.active?1:0};(doc.sheets||[]).filter(s=>s.type==='list'||s.type==='execlog').forEach(s=>(s.tasks||[]).forEach(t=>{(t.events||[]).forEach(e=>{if(e&&e.date){const a=day(e.date);if(a>=0&&a<=14)p.recent++;}});(t.activityLog||[]).forEach(l=>{if(l&&l.at&&me.name&&l.user===me.name){const a=day(new Date(l.at).toISOString());if(a>=0&&a<=14)p.recent++;}});if(isDone(t))return;const ids=[t.assigneeId,...(t.assigneeIds||[])].filter(Boolean);if(ids.includes(me.id)){p.mine++;if(t.dueDate&&t.dueDate<today)p.late++;}else if(!ids.length)p.team++;}));(doc.meetings||[]).forEach(mt=>{const a=mt&&mt.date?day(mt.date):-1;if(a>=0&&a<=30){p.meetings++;if((mt.participants||[]).some(x=>x&&x.name===me.name))p.attended++;}});[m&&m.activeDesign,m&&m.activeLic].forEach(ph=>{if(ph&&ph.total&&ph.remaining>=0&&ph.remaining<=21)p.deadlines++;});(doc.licensingMilestones||[]).forEach(ms=>{if(ms&&ms.date&&!msDone(ms)){const a=-day(ms.date);if(a>=0&&a<=21)p.deadlines++;}});return {score:2*p.mine+p.late+Math.round(p.team/2)+p.recent+3*p.meetings+p.attended+3*p.deadlines+6*p.exec,parts:p};}
+function hpLoad(doc,today,me,m,isDone,msDone,isLate=t=>!!t.dueDate&&t.dueDate<today){const day=d=>Math.round((new Date(today)-new Date(String(d).slice(0,10)))/864e5);const p={mine:0,late:0,team:0,recent:0,meetings:0,attended:0,deadlines:0,exec:m&&m.exec&&m.exec.active?1:0};(doc.sheets||[]).filter(s=>s.type==='list'||s.type==='execlog').forEach(s=>(s.tasks||[]).forEach(t=>{(t.events||[]).forEach(e=>{if(e&&e.date){const a=day(e.date);if(a>=0&&a<=14)p.recent++;}});(t.activityLog||[]).forEach(l=>{if(l&&l.at&&me.name&&l.user===me.name){const a=day(new Date(l.at).toISOString());if(a>=0&&a<=14)p.recent++;}});if(isDone(t))return;const ids=[t.assigneeId,...(t.assigneeIds||[])].filter(Boolean);if(ids.includes(me.id)){p.mine++;if(isLate(t))p.late++;}else if(!ids.length)p.team++;}));(doc.meetings||[]).forEach(mt=>{const a=mt&&mt.date?day(mt.date):-1;if(a>=0&&a<=30){p.meetings++;if((mt.participants||[]).some(x=>x&&x.name===me.name))p.attended++;}});[m&&m.activeDesign,m&&m.activeLic].forEach(ph=>{if(ph&&ph.total&&ph.remaining>=0&&ph.remaining<=21)p.deadlines++;});(doc.licensingMilestones||[]).forEach(ms=>{if(ms&&ms.date&&!msDone(ms)){const a=-day(ms.date);if(a>=0&&a<=21)p.deadlines++;}});return {score:2*p.mine+p.late+Math.round(p.team/2)+p.recent+3*p.meetings+p.attended+3*p.deadlines+6*p.exec,parts:p};}
 /* the level is relative to the user's busiest project, with floors so a quiet portfolio stays low */
 function hpLoadLevel(score,max){if(score<4)return 'low';if(score>=12&&score>=0.6*max)return 'high';if(score>=0.3*max)return 'med';return 'low';}
 const HP_LOAD = {
@@ -8767,7 +8772,7 @@ const hpRows = (docs, today) => docs.map(({
     _st: st,
     _health: hpHealth(m, st),
     _team: doc.team || [],
-    _load: hpLoad(doc, today, CURRENT_USER, m, t => taskStatusEff(t) === 'C', ms => resolveStatus(ms) === 'done')
+    _load: hpLoad(doc, today, CURRENT_USER, m, t => taskStatusEff(t) === 'C', ms => resolveStatus(ms) === 'done', t => hpTaskLate(t, today))
   };
 });
 const hpMsWhen = (ms, today) => {
@@ -8890,7 +8895,8 @@ const HealthWidget = ({
   }, /*#__PURE__*/React.createElement("span", null, "פרויקט"), /*#__PURE__*/React.createElement("span", null, "צוות"), /*#__PURE__*/React.createElement("span", null, "סטטוס"), /*#__PURE__*/React.createElement("span", null, "תכנון"), /*#__PURE__*/React.createElement("span", null, "רישוי"), /*#__PURE__*/React.createElement("span", {
     className: "num"
   }, "דחופות"), /*#__PURE__*/React.createElement("span", {
-    className: "num"
+    className: "num",
+    title: "עבר תאריך היעד, או תקועה"
   }, "באיחור"), /*#__PURE__*/React.createElement("span", null, "עומס")), rows.length === 0 ? /*#__PURE__*/React.createElement(HwEmpty, {
     text: "אין פרויקטים שמתאימים לסינון"
   }) : rows.map(p => /*#__PURE__*/React.createElement("button", {
@@ -9248,7 +9254,7 @@ const ProjectCardsWidget = ({
    counts only what is the person's own: their open tasks (overdue ones double), their edits in the last 14 days
    (up to 10), meetings they attended in the last 30, and, on a project they are active in, deadlines within
    21 days and a running site. It measures what the hub records, not hours. */
-function hpPersonLoad(doc,today,who,m,isDone,msDone){const day=d=>Math.round((new Date(today)-new Date(String(d).slice(0,10)))/864e5);const p={open:0,late:0,edits:0,attended:0,deadlines:0,exec:m&&m.exec&&m.exec.active?1:0};(doc.sheets||[]).filter(s=>s.type==='list'||s.type==='execlog').forEach(s=>(s.tasks||[]).forEach(t=>{(t.activityLog||[]).forEach(l=>{if(l&&l.at&&who.names.includes(l.user)){const a=day(new Date(l.at).toISOString());if(a>=0&&a<=14)p.edits++;}});if(isDone(t))return;if([t.assigneeId,...(t.assigneeIds||[])].some(x=>x&&who.ids.includes(x))){p.open++;if(t.dueDate&&t.dueDate<today)p.late++;}}));(doc.meetings||[]).forEach(mt=>{const a=mt&&mt.date?day(mt.date):-1;if(a>=0&&a<=30&&(mt.participants||[]).some(x=>x&&who.names.includes(x.name)))p.attended++;});[m&&m.activeDesign,m&&m.activeLic].forEach(ph=>{if(ph&&ph.total&&ph.remaining>=0&&ph.remaining<=21)p.deadlines++;});(doc.licensingMilestones||[]).forEach(ms=>{if(ms&&ms.date&&!msDone(ms)){const a=-day(ms.date);if(a>=0&&a<=21)p.deadlines++;}});const active=p.open+p.edits+p.attended>0;return {score:2*p.open+2*p.late+Math.min(10,p.edits)+3*p.attended+(active?3*p.deadlines+3*p.exec:0),active,parts:p};}
+function hpPersonLoad(doc,today,who,m,isDone,msDone,isLate=t=>!!t.dueDate&&t.dueDate<today){const day=d=>Math.round((new Date(today)-new Date(String(d).slice(0,10)))/864e5);const p={open:0,late:0,edits:0,attended:0,deadlines:0,exec:m&&m.exec&&m.exec.active?1:0};(doc.sheets||[]).filter(s=>s.type==='list'||s.type==='execlog').forEach(s=>(s.tasks||[]).forEach(t=>{(t.activityLog||[]).forEach(l=>{if(l&&l.at&&who.names.includes(l.user)){const a=day(new Date(l.at).toISOString());if(a>=0&&a<=14)p.edits++;}});if(isDone(t))return;if([t.assigneeId,...(t.assigneeIds||[])].some(x=>x&&who.ids.includes(x))){p.open++;if(isLate(t))p.late++;}}));(doc.meetings||[]).forEach(mt=>{const a=mt&&mt.date?day(mt.date):-1;if(a>=0&&a<=30&&(mt.participants||[]).some(x=>x&&who.names.includes(x.name)))p.attended++;});[m&&m.activeDesign,m&&m.activeLic].forEach(ph=>{if(ph&&ph.total&&ph.remaining>=0&&ph.remaining<=21)p.deadlines++;});(doc.licensingMilestones||[]).forEach(ms=>{if(ms&&ms.date&&!msDone(ms)){const a=-day(ms.date);if(a>=0&&a<=21)p.deadlines++;}});const active=p.open+p.edits+p.attended>0;return {score:2*p.open+2*p.late+Math.min(10,p.edits)+3*p.attended+(active?3*p.deadlines+3*p.exec:0),active,parts:p};}
 const HP_PERSON_LOAD = {
   low: 'עומס נמוך',
   med: 'עומס בינוני',
@@ -9296,7 +9302,7 @@ const hpPeople = (docs, today) => {
         load: hpPersonLoad(doc, today, {
           ids: [t.staffId, t.id].filter(Boolean),
           names: [...new Set([s.name, t.name].filter(Boolean))]
-        }, m, x => taskStatusEff(x) === 'C', x => resolveStatus(x) === 'done')
+        }, m, x => taskStatusEff(x) === 'C', x => resolveStatus(x) === 'done', x => hpTaskLate(x, today))
       });
     });
   });
@@ -9496,11 +9502,11 @@ function HomeView({
   /* ── cross-project data ── */
   const otherDocs = useOtherProjectDocs();
   /* every real project with its document — the open one live, the rest as last read. The portfolio is
-     about design projects: management ones (projectMeta.kind 'admin') stay out of all its pages */
+     about design projects only (isDesignProject) */
   const realDocs = useMemo(() => MY_PROJECTS.filter(p => p.real && (isAll || isMyProject(p))).map(p => ({
     p,
     doc: p.id === ACTIVE_PROJECT_ID ? data : otherDocs[p.id]
-  })).filter(x => x.doc && !(isAll && isAdminProject(x.doc))), [data, otherDocs]);
+  })).filter(x => x.doc && (!isAll || isDesignProject(x.doc))), [data, otherDocs]);
   const tasks = useMemo(() => {
     const own = [];
     realDocs.forEach(({
@@ -9566,7 +9572,7 @@ function HomeView({
       s.total++;
       if (t._status === 'C') s.done++;else {
         s.open++;
-        if (t.dueDate && t.dueDate < today) s.overdue++;
+        if (hpTaskLate(t, today)) s.overdue++;
       }
     });
     milestones.forEach(m => {
@@ -9577,7 +9583,7 @@ function HomeView({
     return out;
   }, [tasks, milestones, today]);
   const openCount = tasks.filter(t => t._status !== 'C').length;
-  const overdueCount = tasks.filter(t => t._status !== 'C' && t.dueDate && t.dueDate < today).length;
+  const overdueCount = tasks.filter(t => hpTaskLate(t, today)).length;
 
   /* ── layout mutations ── */
   const patchWidget = (id, patch) => saveLayout(layout.map(w => w.id === id ? {
@@ -14691,6 +14697,9 @@ const ADMIN_SECTIONS = [{
 }];
 const ADMIN_HIDDEN_HUB_TABS = ['principles', 'supervision', 'reviews', 'calcs'];
 const isAdminProject = doc => !!(doc && doc.projectMeta && doc.projectMeta.kind === 'admin');
+/* a management project, or one with no design or licensing stage at all (management projects made
+   before that template existed), is not a design project */
+const isDesignProject = doc => !isAdminProject(doc) && (doc.sheets || []).some(s => s.type === 'list' && (s.track === 'design' || s.track === 'licensing'));
 const parseCategories = str => [...new Set(String(str || '').split(',').map(x => x.trim()).filter(Boolean))];
 const adminSections = () => ADMIN_SECTIONS.map(s => ({
   id: uid(),
