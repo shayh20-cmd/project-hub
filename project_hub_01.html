@@ -9030,7 +9030,7 @@ const HpEnds = ({
   }, hpFmt(iso).replace(/\d\d(\d\d)$/, '$1'));
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "hp-ends"
-  }, side(start, start > today ? tx('מתוכנן') : tx('התחלה'), ''), side(last, done ? tx('סיום') : tx('צפי לסיום'), (done ? last > end : end < today) ? 'late' : done ? 'done' : '')), children);
+  }, side(start, start > today ? tx('מתוכנן') : tx('התחלה'), ''), side(last, tx('סיום'), (done ? last > end : end < today) ? 'late' : done ? 'done' : '')), children);
 };
 /* phases laid end to end by their length, with today marked */
 const HpPhaseBar = ({
@@ -9126,7 +9126,7 @@ const HpDayCount = ({
   }, /*#__PURE__*/React.createElement("span", null, "גאנט מסלול תכנון"), plan && /*#__PURE__*/React.createElement("span", {
     className: 'hp-dc-sum' + (late ? ' late' : ''),
     "data-i18n-skip": ""
-  }, /*#__PURE__*/React.createElement("span", null, late ? tx('{n} ימים מתוכננים', {
+  }, /*#__PURE__*/React.createElement("span", null, late ? tx('{n} ימים', {
     n: plan.total
   }) : tx('{a} מתוך {b} ימים', {
     a: plan.elapsed,
