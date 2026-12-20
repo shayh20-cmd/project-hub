@@ -96,6 +96,7 @@
             color: (tag && tag.color) || null,
             firm: firm ? firm.nameHe || firm.name || '' : m.firmName || '',
             firmId: firm ? firm.id : null,
+            address: (firm ? firm.address : person.address) || '',
             registerDiscipline: reg,
             contacts: [],
             rank: discCode ? hubOrder.get(discCode) : reg ? 1000 + (tag ? tag.sortOrder : 99999) : 1e9,
@@ -108,6 +109,20 @@
     return [...rows.values()]
       .sort((a, b) => a.rank - b.rank || a.firm.localeCompare(b.firm, 'he'))
       .map(({ rank, ...row }) => row);
+  }
+
+  /* The contacts table's rows: buildConsultantRows' rows folded into one per office (or per
+     person without one), its disciplines listed in `disciplines`, in the rows' order. */
+  function mergeByOffice(rows) {
+    const byOwner = new Map();
+    for (const r of rows || []) {
+      const key = r.id.split('|')[0];
+      const d = { discCode: r.discCode, discipline: r.discipline, color: r.color, registerDiscipline: r.registerDiscipline };
+      const m = byOwner.get(key);
+      if (m) { m.disciplines.push(d); m.discipline += ', ' + r.discipline; }
+      else byOwner.set(key, Object.assign({}, r, { id: key, disciplines: [d] }));
+    }
+    return [...byOwner.values()];
   }
 
   /* A discipline the hub has no code for is shown by its register name, in a chip coloured like
@@ -341,6 +356,7 @@
         firm: c.firm ? nameIn(c.firm, 'he') : String(c.p.firmName || '').trim(), firmId: c.firm ? c.firm.id : null,
         kinds: c.kinds.slice(), role: c.kinds.map(kindLabel).join(', '),
         mobile: c.p.mobile || '', phone: c.p.phone || '', email: c.p.email || '',
+        address: (c.firm ? c.firm.address : c.p.address) || '',
       }))
       .sort((a, b) => a.name.localeCompare(b.name, 'he'));
 
@@ -688,7 +704,7 @@
 
   const api = {
     REGISTER_DISCIPLINE, NO_DISCIPLINE, STATUS_HE,
-    matchProjects, registerCodeOf, hubDisciplineFor, disciplineMatchRows, buildConsultantRows, paletteFor, projectFacts, subjectOf, tidyReturnAddress,
+    matchProjects, registerCodeOf, hubDisciplineFor, disciplineMatchRows, buildConsultantRows, mergeByOffice, paletteFor, projectFacts, subjectOf, tidyReturnAddress,
     nextEntry, hasConsultants, createRegisterClient,
     isConsultant, consultantFirms, nameIn, tagLabel, canEditRegister, editablePerson, disciplineChoices,
     firmChoices, firmConsultantCount, filterConsultants, filterFirms, addableContacts, addRowOptions, contactRowOptions, removalOf,

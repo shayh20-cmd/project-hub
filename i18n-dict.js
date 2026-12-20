@@ -4250,6 +4250,7 @@ Object.assign(HE_EN, {
 "הסתיים {n} י׳ באיחור": "Finished {n}d late",
 "גאנט מסלול תכנון": "Design track Gantt",
 "{n} פרויקטים במשרד · {o} משימות פתוחות · {d} באיחור": "{n} office projects · {o} open tasks · {d} overdue",
+"כתובת הארגון": "Address",
 });
 
 window.I18N_HE_EN = HE_EN;
