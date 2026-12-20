@@ -168,6 +168,7 @@ test('buildConsultantRows: a person\'s own disciplines win over the firm\'s; the
   assert.deepStrictEqual(rows.map(r => [r.id, r.contacts.map(c => c.personId).join()]), [['f:f1|structural', 'p2'], ['f:f1|electrical', 'p1,p2']]);
   const [office] = RL.mergeByOffice(rows);
   assert.deepStrictEqual(office.contacts.map(c => c.personId), ['p2', 'p1']);
+  assert.deepStrictEqual(office.contacts.map(c => c.discs.map(d => d.discCode).join()), ['STRC,ELEC', 'ELEC'], "each person's own disciplines, for their line");
 });
 
 test('buildConsultantRows: nothing in, nothing out', () => {
