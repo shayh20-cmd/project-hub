@@ -61,8 +61,8 @@
   }
 
   /* The consultants table's rows (spec §4): the project's non-staff members, one row per
-     (firm, discipline), in the hub's row shape. The firm's disciplines decide; a person's own
-     count only when the firm has none, or there is no firm. */
+     (firm, discipline), in the hub's row shape. A person's own disciplines decide; their firm's
+     count only when they have none (Daniel, 2026-12-20: a person shows their own tags). */
   function buildConsultantRows(members, persons, firms, tags, hubDisciplines) {
     const personById = new Map((persons || []).map(p => [p.id, p]));
     const firmById = new Map((firms || []).map(f => [f.id, f]));
@@ -75,7 +75,7 @@
       const person = personById.get(m.personId) || {};
       const firm = person.firmId ? firmById.get(person.firmId) || null : null;
       const owner = firm ? 'f:' + firm.id : 'p:' + m.personId;
-      const own = disciplinesOf(firm).length ? disciplinesOf(firm) : disciplinesOf(person);
+      const own = disciplinesOf(person).length ? disciplinesOf(person) : disciplinesOf(firm);
       const contact = {
         personId: m.personId,
         name: person.nameHe || person.name || m.name || '',
@@ -119,8 +119,10 @@
       const key = r.id.split('|')[0];
       const d = { discCode: r.discCode, discipline: r.discipline, color: r.color, registerDiscipline: r.registerDiscipline };
       const m = byOwner.get(key);
-      if (m) { m.disciplines.push(d); m.discipline += ', ' + r.discipline; }
-      else byOwner.set(key, Object.assign({}, r, { id: key, disciplines: [d] }));
+      if (m) {
+        m.disciplines.push(d); m.discipline += ', ' + r.discipline;
+        r.contacts.forEach(c => { if (!m.contacts.some(x => x.personId === c.personId)) m.contacts.push(c); });
+      } else byOwner.set(key, Object.assign({}, r, { id: key, disciplines: [d], contacts: r.contacts.slice() }));
     }
     return [...byOwner.values()];
   }
@@ -380,7 +382,7 @@
   /* The consultants table's add row: a discipline, an office and a name, each a list narrowed by
      what is picked in the other two and by its own search. `pick` = { discipline (register code),
      firmId, personId }; `qs` = the three searches. Only contacts addableContacts would offer count.
-     A contact's disciplines are its firm's, its own when the firm has none — as in the table. The
+     A contact's disciplines are its own, its firm's when it has none — as in the table. The
      disciplines come in the table's order: the hub's codes in the hub's order, then the rest in
      the register's. Names are Hebrew first, as in the table; searches find either language.
      `local` adds the office's own people, kept by the hub rather than the register:
@@ -400,7 +402,7 @@
       .filter(p => p.isContact !== false && !tagsOf(p, 'kind').includes('internal') && !onProject.has(p.id) && nameIn(p, 'he'))
       .map(p => {
         const firm = (p.firmId && firmById.get(p.firmId)) || null;
-        return { p, firm, discs: tagsOf(firm, 'discipline').length ? tagsOf(firm, 'discipline') : tagsOf(p, 'discipline') };
+        return { p, firm, discs: tagsOf(p, 'discipline').length ? tagsOf(p, 'discipline') : tagsOf(firm, 'discipline') };
       })
       .filter(c => !isLocalFirm(c.firm))
       .concat(localName ? (local.people || []).filter(x => x && x.id && String(x.name || '').trim()).map(x => ({
