@@ -112,17 +112,22 @@
   }
 
   /* The contacts table's rows: buildConsultantRows' rows folded into one per office (or per
-     person without one), its disciplines listed in `disciplines`, in the rows' order. */
+     person without one), its disciplines listed in `disciplines` and each contact's in `discs`,
+     in the rows' order. */
   function mergeByOffice(rows) {
     const byOwner = new Map();
     for (const r of rows || []) {
       const key = r.id.split('|')[0];
       const d = { discCode: r.discCode, discipline: r.discipline, color: r.color, registerDiscipline: r.registerDiscipline };
-      const m = byOwner.get(key);
-      if (m) {
-        m.disciplines.push(d); m.discipline += ', ' + r.discipline;
-        r.contacts.forEach(c => { if (!m.contacts.some(x => x.personId === c.personId)) m.contacts.push(c); });
-      } else byOwner.set(key, Object.assign({}, r, { id: key, disciplines: [d], contacts: r.contacts.slice() }));
+      let m = byOwner.get(key);
+      if (m) { m.disciplines.push(d); m.discipline += ', ' + r.discipline; }
+      else byOwner.set(key, m = Object.assign({}, r, { id: key, disciplines: [d], contacts: [] }));
+      // each person once, with the disciplines they are listed under (`discs`), shown on their own line
+      for (const c of r.contacts) {
+        let x = m.contacts.find(y => y.personId === c.personId);
+        if (!x) m.contacts.push(x = Object.assign({}, c, { discs: [] }));
+        x.discs.push(d);
+      }
     }
     return [...byOwner.values()];
   }
