@@ -389,16 +389,18 @@
   function AddExternalRow({ open, onClose, exclude, onAdd, colSpan, canEdit, defaultKind }) {
     const s = useDirectory();
     const [draft, setDraft] = useState(null);
-    const [pk, setPk] = useState({});
-    const [qs, setQs] = useState({});
-    const refs = { person: useRef(null), firm: useRef(null), kind: useRef(null), save: useRef(null) };
+    // the section's own kind is picked from the start, so Contractor lists contractors; clearing it lists everyone
     const d = s.directory;
     const ok = !!(d && d.state === 'ok');
+    const start = () => (ok && defaultKind && d.data.tags.some(t => t.typeCode === 'kind' && t.code === defaultKind) ? { kind: defaultKind } : {});
+    const [pk, setPk] = useState(start);
+    const [qs, setQs] = useState({});
+    const refs = { person: useRef(null), firm: useRef(null), kind: useRef(null), save: useRef(null) };
     const ex = (exclude || []).join();
     const optionsFor = q => RL.contactRowOptions(d.data.persons, d.data.firms, d.data.tags, exclude, pk, q);
     const base = useMemo(() => (open && ok ? optionsFor({}) : null), [open, ok, d, ex, pk]);
     const opts = useMemo(() => (open && ok ? optionsFor(qs) : null), [open, ok, d, ex, pk, qs]);
-    useEffect(() => { if (!open) { setPk({}); setQs({}); } }, [open]);
+    useEffect(() => { setPk(start()); setQs({}); }, [open, ok, defaultKind]);
     useEffect(() => { if (open && ok && refs.person.current) refs.person.current.focus(); }, [open, ok]);
     if (!open) return null;
     const cols = colSpan || 6;
@@ -421,7 +423,7 @@
     const add = () => {
       if (!person) return;
       onAdd(person);
-      setPk({}); setQs({});
+      setPk(start()); setQs({});
       focusEl(refs.person.current);
     };
     const skip = { 'data-i18n-skip': '' };
@@ -459,6 +461,7 @@
       })),
       h('td', null, h('div', Object.assign({ className: 'ov-con-sub' }, skip), person && (person.mobile || person.phone) ? person.mobile || person.phone : '—')),
       h('td', null, h('div', Object.assign({ className: 'ov-con-sub' }, skip), person && person.email ? person.email : '—')),
+      h('td', null, h('div', Object.assign({ className: 'ov-con-sub' }, skip), person && person.address ? person.address : '—')),
       h('td', { className: 'ov-row-actions' },
         h('button', {
           ref: refs.save, type: 'button', className: 'ov-row-save-btn', disabled: !person,
@@ -787,6 +790,7 @@
         })),
         h('td', null, h('div', Object.assign({ className: 'ov-con-sub' }, skip), person && person.mobile ? person.mobile : '—')),
         h('td', null, h('div', Object.assign({ className: 'ov-con-sub' }, skip), person && person.email ? person.email : '—')),
+        h('td', null),
         h('td', { className: 'ov-row-actions' },
           h('button', {
             ref: refs.save, type: 'button', className: 'ov-row-save-btn', disabled: !person || busy,

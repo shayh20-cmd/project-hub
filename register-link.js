@@ -61,8 +61,8 @@
   }
 
   /* The consultants table's rows (spec §4): the project's non-staff members, one row per
-     (firm, discipline), in the hub's row shape. The firm's disciplines decide; a person's own
-     count only when the firm has none, or there is no firm. */
+     (firm, discipline), in the hub's row shape. A person's own disciplines decide; their firm's
+     count only when they have none (Daniel, 2026-12-20: a person shows their own tags). */
   function buildConsultantRows(members, persons, firms, tags, hubDisciplines) {
     const personById = new Map((persons || []).map(p => [p.id, p]));
     const firmById = new Map((firms || []).map(f => [f.id, f]));
@@ -75,7 +75,7 @@
       const person = personById.get(m.personId) || {};
       const firm = person.firmId ? firmById.get(person.firmId) || null : null;
       const owner = firm ? 'f:' + firm.id : 'p:' + m.personId;
-      const own = disciplinesOf(firm).length ? disciplinesOf(firm) : disciplinesOf(person);
+      const own = disciplinesOf(person).length ? disciplinesOf(person) : disciplinesOf(firm);
       const contact = {
         personId: m.personId,
         name: person.nameHe || person.name || m.name || '',
@@ -96,6 +96,7 @@
             color: (tag && tag.color) || null,
             firm: firm ? firm.nameHe || firm.name || '' : m.firmName || '',
             firmId: firm ? firm.id : null,
+            address: (firm ? firm.address : person.address) || '',
             registerDiscipline: reg,
             contacts: [],
             rank: discCode ? hubOrder.get(discCode) : reg ? 1000 + (tag ? tag.sortOrder : 99999) : 1e9,
@@ -108,6 +109,27 @@
     return [...rows.values()]
       .sort((a, b) => a.rank - b.rank || a.firm.localeCompare(b.firm, 'he'))
       .map(({ rank, ...row }) => row);
+  }
+
+  /* The contacts table's rows: buildConsultantRows' rows folded into one per office (or per
+     person without one), its disciplines listed in `disciplines` and each contact's in `discs`,
+     in the rows' order. */
+  function mergeByOffice(rows) {
+    const byOwner = new Map();
+    for (const r of rows || []) {
+      const key = r.id.split('|')[0];
+      const d = { discCode: r.discCode, discipline: r.discipline, color: r.color, registerDiscipline: r.registerDiscipline };
+      let m = byOwner.get(key);
+      if (m) { m.disciplines.push(d); m.discipline += ', ' + r.discipline; }
+      else byOwner.set(key, m = Object.assign({}, r, { id: key, disciplines: [d], contacts: [] }));
+      // each person once, with the disciplines they are listed under (`discs`), shown on their own line
+      for (const c of r.contacts) {
+        let x = m.contacts.find(y => y.personId === c.personId);
+        if (!x) m.contacts.push(x = Object.assign({}, c, { discs: [] }));
+        x.discs.push(d);
+      }
+    }
+    return [...byOwner.values()];
   }
 
   /* A discipline the hub has no code for is shown by its register name, in a chip coloured like
@@ -341,6 +363,7 @@
         firm: c.firm ? nameIn(c.firm, 'he') : String(c.p.firmName || '').trim(), firmId: c.firm ? c.firm.id : null,
         kinds: c.kinds.slice(), role: c.kinds.map(kindLabel).join(', '),
         mobile: c.p.mobile || '', phone: c.p.phone || '', email: c.p.email || '',
+        address: (c.firm ? c.firm.address : c.p.address) || '',
       }))
       .sort((a, b) => a.name.localeCompare(b.name, 'he'));
 
@@ -364,7 +387,7 @@
   /* The consultants table's add row: a discipline, an office and a name, each a list narrowed by
      what is picked in the other two and by its own search. `pick` = { discipline (register code),
      firmId, personId }; `qs` = the three searches. Only contacts addableContacts would offer count.
-     A contact's disciplines are its firm's, its own when the firm has none — as in the table. The
+     A contact's disciplines are its own, its firm's when it has none — as in the table. The
      disciplines come in the table's order: the hub's codes in the hub's order, then the rest in
      the register's. Names are Hebrew first, as in the table; searches find either language.
      `local` adds the office's own people, kept by the hub rather than the register:
@@ -384,7 +407,7 @@
       .filter(p => p.isContact !== false && !tagsOf(p, 'kind').includes('internal') && !onProject.has(p.id) && nameIn(p, 'he'))
       .map(p => {
         const firm = (p.firmId && firmById.get(p.firmId)) || null;
-        return { p, firm, discs: tagsOf(firm, 'discipline').length ? tagsOf(firm, 'discipline') : tagsOf(p, 'discipline') };
+        return { p, firm, discs: tagsOf(p, 'discipline').length ? tagsOf(p, 'discipline') : tagsOf(firm, 'discipline') };
       })
       .filter(c => !isLocalFirm(c.firm))
       .concat(localName ? (local.people || []).filter(x => x && x.id && String(x.name || '').trim()).map(x => ({
@@ -688,7 +711,7 @@
 
   const api = {
     REGISTER_DISCIPLINE, NO_DISCIPLINE, STATUS_HE,
-    matchProjects, registerCodeOf, hubDisciplineFor, disciplineMatchRows, buildConsultantRows, paletteFor, projectFacts, subjectOf, tidyReturnAddress,
+    matchProjects, registerCodeOf, hubDisciplineFor, disciplineMatchRows, buildConsultantRows, mergeByOffice, paletteFor, projectFacts, subjectOf, tidyReturnAddress,
     nextEntry, hasConsultants, createRegisterClient,
     isConsultant, consultantFirms, nameIn, tagLabel, canEditRegister, editablePerson, disciplineChoices,
     firmChoices, firmConsultantCount, filterConsultants, filterFirms, addableContacts, addRowOptions, contactRowOptions, removalOf,

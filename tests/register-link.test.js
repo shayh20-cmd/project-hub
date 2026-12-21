@@ -119,7 +119,7 @@ test('buildConsultantRows: one row per firm and discipline, in the hub\'s order'
 
   const [strc, elec, fire, cyber, client, ghost] = rows;
   assert.deepStrictEqual(strc, {
-    id: 'f:f1|structural', discCode: 'STRC', discipline: 'קונסטרוקציה', color: null, firm: 'קונס בע״מ', firmId: 'f1', registerDiscipline: 'structural',
+    id: 'f:f1|structural', discCode: 'STRC', discipline: 'קונסטרוקציה', color: null, firm: 'קונס בע״מ', firmId: 'f1', address: '', registerDiscipline: 'structural',
     contacts: [
       { personId: 'p1', name: 'אבי', mobile: '050', phone: '03', email: 'avi@x' },
       { personId: 'p2', name: 'Beni', mobile: '', phone: '', email: 'b@x' },
@@ -148,6 +148,27 @@ test('buildConsultantRows: a person\'s own discipline when their firm has none',
   const ps = [{ id: 'p9', name: 'Fire guy', firmId: 'f3', tags: { discipline: ['fire'] } }];
   const rows = RL.buildConsultantRows([{ personId: 'p9', name: 'Fire guy', firmName: 'Client Inc', isStaff: false }], ps, firms, tags, hubDiscs);
   assert.deepStrictEqual(rows.map(r => [r.id, r.discCode, r.firm]), [['f:f3|fire', 'FIRE', 'הלקוח']]);
+});
+
+test('mergeByOffice: one row per office, its disciplines in order; the address is the office\'s', () => {
+  const fs = firms.map(f => (f.id === 'f1' ? Object.assign({}, f, { address: 'Herzl 1' }) : f));
+  const rows = RL.mergeByOffice(RL.buildConsultantRows(members, persons, fs, tags, hubDiscs));
+  assert.deepStrictEqual(rows.map(r => r.id), ['f:f1', 'p:p4', 'f:f2', 'f:f3', 'p:p7']);
+  const [f1] = rows;
+  assert.deepStrictEqual(f1.disciplines.map(d => d.discCode), ['STRC', 'ELEC']);
+  assert.strictEqual(f1.discipline, 'קונסטרוקציה, חשמל');
+  assert.deepStrictEqual(f1.contacts.map(c => c.personId), ['p1', 'p2'], 'each person once');
+  assert.strictEqual(f1.address, 'Herzl 1');
+  assert.deepStrictEqual(RL.mergeByOffice(undefined), []);
+});
+
+test('buildConsultantRows: a person\'s own disciplines win over the firm\'s; the office row lists each person once', () => {
+  const ps = [Object.assign({}, persons[0], { tags: { discipline: ['electrical'] } }), persons[1]];
+  const rows = RL.buildConsultantRows(members.slice(0, 2), ps, firms, tags, hubDiscs);
+  assert.deepStrictEqual(rows.map(r => [r.id, r.contacts.map(c => c.personId).join()]), [['f:f1|structural', 'p2'], ['f:f1|electrical', 'p1,p2']]);
+  const [office] = RL.mergeByOffice(rows);
+  assert.deepStrictEqual(office.contacts.map(c => c.personId), ['p2', 'p1']);
+  assert.deepStrictEqual(office.contacts.map(c => c.discs.map(d => d.discCode).join()), ['STRC,ELEC', 'ELEC'], "each person's own disciplines, for their line");
 });
 
 test('buildConsultantRows: nothing in, nothing out', () => {
@@ -665,11 +686,11 @@ test('addRowOptions: each list is narrowed by the picks in the other two and by 
   assert.strictEqual(all.disciplines[2].hubCode, null);
   assert.deepStrictEqual(all.firms, [{ id: 'f1', name: 'סטודיו קשת' }, { id: 'f2', name: 'קורות' }, { id: 'f3', name: 'Quiet' }].sort((x, y) => x.name.localeCompare(y.name, 'he')));
   assert.deepStrictEqual(ids(all.people), ['a', 'b', 'c'], 'on the project and staff left out');
-  assert.deepStrictEqual(all.people[0], { id: 'a', name: 'אבי', firm: 'סטודיו קשת', firmId: 'f1', disciplines: ['architecture'], mobile: '050', email: 'avi@arc.co' }, "the firm's disciplines win over the person's");
+  assert.deepStrictEqual(all.people[0], { id: 'a', name: 'אבי', firm: 'סטודיו קשת', firmId: 'f1', disciplines: ['acoustics'], mobile: '050', email: 'avi@arc.co' }, "the person's own disciplines win over the firm's");
 
   const arch = opts({ discipline: 'architecture' });
-  assert.deepStrictEqual(ids(arch.firms), ['f1', 'f2'].sort((x, y) => (x === 'f1' ? 'סטודיו קשת' : 'קורות').localeCompare(y === 'f1' ? 'סטודיו קשת' : 'קורות', 'he')), 'only offices with the discipline');
-  assert.deepStrictEqual(ids(arch.people), ['a', 'b']);
+  assert.deepStrictEqual(ids(arch.firms), ['f2'], "only offices with someone of the discipline: Avi's own acoustics hides his firm's architecture");
+  assert.deepStrictEqual(ids(arch.people), ['b']);
   assert.deepStrictEqual(ids(arch.disciplines), ['structural', 'architecture', 'acoustics'], 'its own pick does not narrow its own list');
 
   assert.deepStrictEqual(ids(opts({ firmId: 'f2' }).disciplines), ['structural', 'architecture'], 'an office narrows the disciplines to its own');
@@ -748,7 +769,7 @@ test('contactRowOptions: kinds, organizations and names narrow each other; staff
   const all = o();
   assert.deepStrictEqual(ids(all.kinds), ['consultant', 'contractor', 'municipality'], 'in the register\'s order, never Internal');
   assert.deepStrictEqual(ids(all.people).sort(), ['b1', 'm1', 'm2', 'n'], 'the office, the section\'s own and sign-ins left out');
-  assert.deepStrictEqual(all.people.find(p => p.id === 'm2'), { id: 'm2', name: 'סגן', firm: 'עיריית לוד', firmId: 'lod', kinds: ['consultant', 'municipality'], role: 'יועץ, עירייה', mobile: '', phone: '', email: '' }, "a person's kinds are their own and their firm's");
+  assert.deepStrictEqual(all.people.find(p => p.id === 'm2'), { id: 'm2', name: 'סגן', firm: 'עיריית לוד', firmId: 'lod', kinds: ['consultant', 'municipality'], role: 'יועץ, עירייה', mobile: '', phone: '', email: '', address: '' }, "a person's kinds are their own and their firm's");
   assert.deepStrictEqual(ids(o({ kind: 'municipality' }).firms), ['lod']);
   assert.deepStrictEqual(ids(o({ kind: 'municipality' }).people), ['m2', 'm1'].sort((a, b) => (a === 'm1' ? 'מהנדסת העיר' : 'סגן').localeCompare(b === 'm1' ? 'מהנדסת העיר' : 'סגן', 'he')));
   assert.deepStrictEqual(ids(o({ firmId: 'bld' }).kinds), ['contractor']);
