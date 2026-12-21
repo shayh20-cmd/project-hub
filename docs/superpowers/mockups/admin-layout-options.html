@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>חלופות עיצוב – פרויקט ניהול</title><style>
+:root{color-scheme:light;--text-primary:#1f2328;--text-secondary:#5c6370;--text-muted:#6b7280;--text-accent:#185fa5;--text-danger:#a32d2d;--surface-2:#fff;--bg-neutral:#f1f2f4;--bg-accent:#e6f1fb;--border:#e3e5e8;--border-strong:#c9cdd3;--border-accent:#85b7eb;--radius:8px}
+body{margin:0;background:#fafbfc;font-family:"Segoe UI",Arial,sans-serif}
+button{font:inherit;color:inherit;border:1px solid var(--border-strong);background:none;border-radius:8px;padding:5px 12px;cursor:pointer}
+button:focus-visible{outline:2px solid #378add;outline-offset:1px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#w{max-width:1000px;margin:0 auto;padding:24px!important}
+.ti{font-style:normal;display:inline-block;width:16px;text-align:center}
+.ti-chevron-down::before,.ti-chevron-left::before{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 0 1.5px 1.5px}
+.ti-chevron-down::before{transform:translateY(-3px) rotate(-45deg)}.ti-chevron-left::before{transform:rotate(45deg)}
+.ti-plus::before{content:"+"}
+</style></head><body>
+<h2 class="sr-only">שלוש חלופות עיצוב לרשימת פרויקט ניהול: רשימה שקטה, ניווט בצד וכרטיסים</h2>
+<style>
+#w{direction:rtl;font-size:13px;color:var(--text-primary);padding:1rem 0}
+#w .opt{font-size:16px;font-weight:500;margin:2rem 0 10px}
+#w .frame{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:6px 16px 14px}
+#w .soft{background:var(--bg-neutral);border-radius:12px;padding:12px}
+#w .card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:4px 14px 8px;margin-bottom:10px}
+#w .card:last-child{margin-bottom:0}
+#w .sec{display:flex;align-items:center;gap:8px;padding-top:14px;padding-bottom:6px}
+#w .card .sec{padding-top:8px}
+#w .tg{display:flex;align-items:center;gap:6px;border:none;background:none;padding:0;height:28px;font-size:15px;font-weight:500;color:var(--text-primary);cursor:pointer}
+#w .sub .tg{font-size:13px}
+#w .sub{padding-top:6px;padding-bottom:2px}
+#w .cnt{color:var(--text-muted);font-size:12px}
+#w .add{border:none;background:none;width:28px;height:28px;padding:0;color:var(--text-muted);cursor:pointer;font-size:16px}
+#w .row{display:grid;grid-template-columns:minmax(0,1fr) 84px 62px 34px;gap:8px;align-items:center;min-height:34px;border-top:0.5px solid var(--border)}
+#w .row>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#w .in{padding-inline-start:20px}
+#w .grp{font-size:12px;color:var(--text-secondary);padding:8px 0 4px}
+#w .m{color:var(--text-secondary);font-size:12px}
+#w .hi{color:var(--text-danger);font-weight:500}
+#w .who{width:24px;height:24px;border-radius:50%;background:var(--bg-accent);color:var(--text-accent);font-size:11px;display:flex;align-items:center;justify-content:center}
+#w .side{display:grid;grid-template-columns:168px minmax(0,1fr);gap:18px}
+#w .nav{border-inline-end:0.5px solid var(--border);padding:8px 0;padding-inline-end:10px}
+#w .nav button{display:flex;justify-content:space-between;width:100%;border:none;background:none;height:32px;padding:0 10px;font-size:13px;color:var(--text-primary);cursor:pointer;border-radius:var(--radius)}
+#w .nav button.s{padding-inline-start:24px;color:var(--text-secondary)}
+#w .nav button.on{background:var(--bg-accent);color:var(--text-accent);font-weight:500}
+#w .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#w .bar button[aria-pressed=true]{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+</style>
+<div id="w">
+<div class="bar"><span class="m">קיבוץ לפי</span><button data-g="" aria-pressed="true">ללא</button><button data-g="p" aria-pressed="false">עדיפות</button><button data-g="s" aria-pressed="false">סטטוס</button></div>
+<div class="opt">א. רשימה שקטה</div><div class="frame" id="a"></div>
+<div class="opt">ב. ניווט בצד</div><div class="frame" id="b"></div>
+<div class="opt">ג. כרטיסים</div><div class="soft" id="c"></div>
+</div>
+<script>
+const S=[
+{n:'TOPOGRAPHY',t:[['תצוגת קווי גובה','בפיתוח','גבוהה','שה'],['קריסה בקובץ גדול','מתוכנן','גבוהה',''],['טופוגרפיה מלוויין','רעיון','נמוכה','']],u:[{n:'ייבוא קווי גובה',t:[['קריאת קובץ DWG','מתוכנן','בינונית','שה'],['בדיקת יחידות','בבדיקה','בינונית','']]}]},
+{n:'Families',t:[['ספריית דלתות','מתוכנן','בינונית','שה'],['שמות אחידים','רעיון','נמוכה','']],u:[]},
+{n:'AUTO DIM',t:[],u:[]}];
+let g='',sel='0';const shut={};
+const ORD={p:['גבוהה','בינונית','נמוכה'],s:['בפיתוח','בבדיקה','מתוכנן','רעיון']};
+const row=(t,i)=>`<div class="row ${i?'in':''}"><span>${t[0]}</span><span class="m">${t[1]}</span><span class="m ${t[2]==='גבוהה'?'hi':''}">${t[2]}</span><span>${t[3]?`<span class="who">${t[3]}</span>`:''}</span></div>`;
+const rows=(ts,i)=>!g?ts.map(t=>row(t,i)).join(''):ORD[g].map(k=>{const x=ts.filter(t=>t[g==='p'?2:1]===k);return x.length?`<div class="grp ${i?'in':''}">${k} · ${x.length}</div>`+x.map(t=>row(t,i)).join(''):'';}).join('');
+const tot=s=>s.t.length+s.u.reduce((a,x)=>a+x.t.length,0);
+const head=(n,c,id,sub)=>`<div class="sec ${sub?'sub in':''}"><button class="tg" data-t="${id}" aria-expanded="${!shut[id]}"><i class="ti ti-chevron-${shut[id]?'left':'down'}" aria-hidden="true" style="font-size:16px;color:var(--text-muted)"></i>${n}</button><span class="cnt">${c||''}</span><button class="add" aria-label="הוסף משימה ל-${n}"><i class="ti ti-plus" aria-hidden="true"></i></button></div>`;
+const block=(s,i,p)=>head(s.n,tot(s),p+i)+(shut[p+i]?'':rows(s.t)+s.u.map((x,j)=>head(x.n,x.t.length,p+i+'_'+j,1)+(shut[p+i+'_'+j]?'':rows(x.t,1))).join(''));
+function draw(){
+a.innerHTML=S.map((s,i)=>block(s,i,'a')).join('');
+c.innerHTML=S.map((s,i)=>`<div class="card">${block(s,i,'c')}</div>`).join('');
+const [i,j]=sel.split('_'),cur=j!=null?S[i].u[j]:S[i];
+b.innerHTML=`<div class="side"><div class="nav">${S.map((s,i)=>`<button data-s="${i}" class="${sel==i?'on':''}"><span>${s.n}</span><span>${tot(s)||''}</span></button>`+s.u.map((x,j)=>`<button data-s="${i}_${j}" class="s ${sel==i+'_'+j?'on':''}"><span>${x.n}</span><span>${x.t.length}</span></button>`).join('')).join('')}</div><div><div class="sec"><span style="font-size:15px;font-weight:500">${cur.n}</span><button class="add" aria-label="הוסף משימה"><i class="ti ti-plus" aria-hidden="true"></i></button></div>${cur.t.length?rows(cur.t):'<div class="m" style="padding:10px 0">אין כאן משימות. הוסיפו את הראשונה עם +</div>'}${(cur.u||[]).map(x=>`<div class="grp" style="font-weight:500;color:var(--text-primary);padding-top:16px">${x.n}</div>`+rows(x.t)).join('')}</div></div>`;
+}
+const w=document.getElementById('w'),a=document.getElementById('a'),b=document.getElementById('b'),c=document.getElementById('c');
+w.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const d=x.dataset;
+if(d.g!=null){g=d.g;w.querySelectorAll('[data-g]').forEach(y=>y.setAttribute('aria-pressed',y===x));draw();}
+else if(d.t){shut[d.t]=!shut[d.t];draw();}else if(d.s){sel=d.s;draw();}else if(d.q)sendPrompt(d.q);});
+draw();
+</script>
+</body></html>

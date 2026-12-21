@@ -385,7 +385,7 @@ test('review #4: the trash hides log tasks outside the trial and restores a log 
 const fnBody = name => { const i = html.indexOf('function ' + name + '('); assert.ok(i >= 0, name + ' not found'); const j = html.indexOf('\nfunction ', i + 10); return html.slice(i, j < 0 ? i + 200000 : Math.min(j, i + 200000)); };
 
 test('migrateData runs the execution migration with the project disciplines', () => {
-  assert.match(fnBody('migrateData'), /return execMigrateDoc\(.*,execDiscsOf\(d\)\);\}/);
+  assert.match(fnBody('migrateData'), /return adminToSections\(execMigrateDoc\(.*,execDiscsOf\(d\)\)\);\}/);
   assert.match(html, /'disc-CONT':'#[0-9A-F]{6}'/);
   assert.match(html, /const EXEC_CONT_DISC=\{id:'CONT'/);
 });
