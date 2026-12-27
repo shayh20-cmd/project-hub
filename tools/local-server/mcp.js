@@ -149,9 +149,13 @@ module.exports = function createMcp(ctx) {
   }
 
   /* ── stages: the track › stage lists a task can live in ── */
+  /* a פרויקט ניהול is Section › תת-Section › משימה: its lists are Sections, with no tracks over them and no default.
+     A תת-Section is a group; the group marked direct holds the Section's own tasks and is never named. */
+  const inSections = doc => ((doc && doc.projectMeta) || {}).layout === 'sections';
   function stagesOf(doc) {
     const sheets = doc.sheets || [];
     const out = [];
+    if (inSections(doc)) return sheets.filter(s => s.type === 'list').map(s => ({ id: s.id, name: s.name, track: '', groups: (s.groups || []).filter(g => !g.direct).map(g => g.name), default: false }));
     const home = sheets.find(s => s.type === 'list' && s.track == null);
     for (const t of doc.tracks || []) {
       for (const id of t.stageOrder || []) {
@@ -171,6 +175,7 @@ module.exports = function createMcp(ctx) {
     }
     const byId = all.find(s => s.id === ref);
     if (byId) return byId;
+    if (inSections(doc)) return findSection(all, ref);
     const parts = String(ref).split(/\s*[›>/|]\s*/).filter(Boolean);
     const stageRef = parts[parts.length - 1];
     const trackRef = parts.length > 1 ? parts[0] : null;
@@ -180,6 +185,17 @@ module.exports = function createMcp(ctx) {
     const list = all.map(s => s.track + ' › ' + s.name).join(' | ');
     if (hits.length > 1) throw new ToolError(`Stage "${ref}" is ambiguous; give it as "track › stage". Stages: ` + list);
     throw new ToolError(`No stage "${ref}". Stages: ` + list);
+  }
+
+  // "REVIT" or "REVIT › משפחות"; the group comes back as groupRef. A Section's whole name wins, so one with a "/" in it is found too.
+  function findSection(all, ref) {
+    const exact = all.find(s => bare(s.name) === bare(ref));
+    if (exact) return exact;
+    const [name, ...rest] = String(ref).split(/\s*[›>|]\s*/).filter(Boolean);
+    let hits = all.filter(s => bare(s.name) === bare(name));
+    if (!hits.length) hits = all.filter(s => bare(s.name).includes(bare(name)));
+    if (hits.length === 1) return rest.length ? { ...hits[0], groupRef: rest.join(' › ') } : hits[0];
+    throw new ToolError(`${hits.length ? 'More than one' : 'No'} Section "${ref}". Sections: ` + all.map(s => s.name).join(' | '));
   }
 
   /* ── people on the project's team ── */
@@ -309,7 +325,7 @@ module.exports = function createMcp(ctx) {
   const linkOf = (base, projId, sheetId, taskId) => `${base}/project_hub_01?project=${encodeURIComponent(projId)}&sheet=${encodeURIComponent(sheetId)}&task=${encodeURIComponent(taskId)}`;
   /* ── building blocks shared by the task tools and the meeting tools ── */
   const checkDates = (...ds) => { for (const d of ds) if (d && !ISO_DATE.test(d)) throw new ToolError(`Dates are YYYY-MM-DD, not "${d}"`); };
-  const pathOf = (st, s) => st ? st.track + ' › ' + st.name : s.name;
+  const pathOf = (st, s) => st && st.track ? st.track + ' › ' + st.name : (st || s).name;
   // a new task, the way the page's quick-add builds one; `extra` carries links such as sourceMeetingId
   function buildTask(doc, x, c, extra) {
     const discs = projList(doc, 'disciplines', c.reg), pris = projList(doc, 'priorities', c.reg);
@@ -318,8 +334,9 @@ module.exports = function createMcp(ctx) {
     const st = findStage(doc, x.stage);
     const sheet = doc.sheets.find(s => s.id === st.id);
     const groups = sheet.groups || [];
-    const group = x.group ? groups.find(g => bare(g.name) === bare(x.group)) || groups.find(g => bare(g.name).includes(bare(x.group))) : groups[0];
-    if (x.group && !group) throw new ToolError(`No group "${x.group}" in ${st.name}. Groups: ` + groups.map(g => g.name).join(', '));
+    const groupRef = x.group || st.groupRef;
+    const group = groupRef ? groups.find(g => bare(g.name) === bare(groupRef)) || groups.find(g => bare(g.name).includes(bare(groupRef))) : groups.find(g => g.direct) || groups[0];
+    if (groupRef && !group) throw new ToolError(`No group "${groupRef}" in ${st.name}. Groups: ` + groups.map(g => g.name).join(', '));
     checkDates(x.start_date, x.due_date);
     const start = x.start_date || todayISO();
     let due = x.due_date || plusDays(start, 14);
@@ -337,7 +354,7 @@ module.exports = function createMcp(ctx) {
       ...(extra || {}),
       activityLog: [logEntry(c.me, (extra && extra.sourceMeetingId) ? 'נוצרה מישיבה דרך Claude' : 'נוצרה דרך Claude')]
     };
-    return { sheetId: st.id, path: st.track + ' › ' + st.name, task };
+    return { sheetId: st.id, path: pathOf(st) + (inSections(doc) && group && !group.direct ? ' › ' + group.name : ''), task };
   }
   function addTasks(doc, plan) {
     doc.sheets = doc.sheets.map(s => {
@@ -361,7 +378,14 @@ module.exports = function createMcp(ctx) {
     if (args.note != null) { n.comment = String(args.note); log.push('הערה עודכנה'); }
     if (args.assignees) { n.assigneeIds = pickPeople(doc, args.assignees); log.push('אחראים עודכנו'); }
     if (args.add_mail_url) n.mails = [...(t.mails || (t.mail ? [t.mail] : [])), { url: String(args.add_mail_url), added: todayISO() }];
-    if (args.add_update) {
+    if (args.add_update && inSections(doc)) {
+      // these tasks have no updates on screen: the text goes into the description, dated
+      const u = args.add_update;
+      const line = esc((u.date || todayISO()) + ' — ' + String(u.text).trim()).replace(/\n/g, '<br>');
+      n.description = (t.description ? t.description + '<br>' : '') + line;
+      if (u.mail_url) n.mails = [...(n.mails || t.mails || (t.mail ? [t.mail] : [])), { url: String(u.mail_url), added: todayISO() }];
+      log.push('התיאור עודכן');
+    } else if (args.add_update) {
       const u = args.add_update;
       const evs = Object.keys(EV_STATUSES);
       const ust = u.update_status ? (evs.find(k => k === u.update_status) || evs.find(k => norm(EV_STATUSES[k]) === norm(u.update_status))) : 'update';
@@ -711,15 +735,16 @@ module.exports = function createMcp(ctx) {
         return {
           project: { id: p.id, code: p.code, name: p.name },
           today: todayISO(),
-          stages: stages.map(s => ({ id: s.id, path: s.track + ' › ' + s.name, groups: s.groups, default_for_new_tasks: s.default || undefined })),
-          disciplines: vis(projList(doc, 'disciplines', c.reg)),
+          stages: stages.map(s => ({ id: s.id, path: pathOf(s), groups: s.groups, default_for_new_tasks: s.default || undefined })),
+          ...(inSections(doc) ? { layout: 'Section › sub-section (group) › task: the stages here are its Sections, with no tracks, disciplines or updates' } : {}),
+          disciplines: inSections(doc) ? [] : vis(projList(doc, 'disciplines', c.reg)),
           priorities: vis(projList(doc, 'priorities', c.reg)),
           statuses: vis(projList(doc, 'statuses', c.reg)),
           update_statuses: Object.entries(EV_STATUSES).map(([id, label]) => ({ id, label })),
           team: teamOf(doc),
           contacts: contactsOf(doc),
           known_participants: [...pastParticipantTags(doc).values()].slice(-150).map(x => ({ as_written: x.as_written, tag: x.tag.label })),
-          defaults: { stage: (stages.find(s => s.default) || stages[0] || {}).name, start_date: todayISO(), due_date: plusDays(todayISO(), 14) }
+          defaults: { stage: (stages.find(s => s.default) || (inSections(doc) && stages.length > 1 ? null : stages[0]) || {}).name, start_date: todayISO(), due_date: plusDays(todayISO(), 14) }
         };
       }
     },
@@ -764,7 +789,7 @@ module.exports = function createMcp(ctx) {
               if (!words.every(w => hay.includes(w))) return;
             }
             out.push({
-              id: t.id, project: p.code, stage: st ? st.track + ' › ' + st.name : s.name, title: t.title,
+              id: t.id, project: p.code, stage: pathOf(st, s), title: t.title,
               status: (sts.find(x => x.id === status) || {}).label || status,
               discipline: (discs.find(x => x.id === t.discipline) || {}).label || t.discipline || undefined,
               due: t.dueDate || undefined,
@@ -791,7 +816,7 @@ module.exports = function createMcp(ctx) {
         const lbl = (l, id) => id ? ((l.find(x => x.id === id) || {}).label || id) : undefined;
         const team = teamOf(doc);
         return {
-          id: t.id, project: p.code, stage: st ? st.track + ' › ' + st.name : s.name, title: t.title,
+          id: t.id, project: p.code, stage: pathOf(st, s), title: t.title,
           status: lbl(sts, statusOf(t)), priority: lbl(pris, t.priority), discipline: lbl(discs, t.discipline),
           start: t.startDate || undefined, due: t.dueDate || undefined,
           assignees: (t.assigneeIds || []).map(id => (team.find(m => m.id === id) || {}).name || id),
@@ -818,7 +843,7 @@ module.exports = function createMcp(ctx) {
               type: 'object',
               properties: {
                 title: { type: 'string' },
-                stage: { type: 'string', description: '"track › stage" or stage name or id; omit for the default stage' },
+                stage: { type: 'string', description: '"track › stage" or stage name or id; omit for the default stage. In a project divided into Sections: the Section, or "Section › sub-section" — required' },
                 group: { type: 'string', description: 'Group (section) inside the stage; omit for the first' },
                 discipline: { type: 'string' },
                 priority: { type: 'string' },
@@ -840,6 +865,8 @@ module.exports = function createMcp(ctx) {
         canWrite(c.me);
         const p = findProject(c.me, c.reg, args.project);
         const made = writeProject(p, c.me, doc => {
+          // Claude names the Section; the hub's own forms (runToolAs) fall to the first one
+          if (inSections(doc) && !c.internal && stagesOf(doc).length > 1 && args.tasks.some(x => !x.stage)) throw new ToolError('This project is divided into Sections: give every task a stage. Sections: ' + stagesOf(doc).map(s => s.name).join(' | '));
           const plan = args.tasks.map(x => buildTask(doc, x, c));
           addTasks(doc, plan);
           return plan;
@@ -962,7 +989,7 @@ module.exports = function createMcp(ctx) {
           const sts = projList(doc, 'statuses', c.reg);
           const n = changeTask(doc, t, args, c);
           putTask(doc, s.id, n);
-          return { id: t.id, title: n.title, stage: st ? st.track + ' › ' + st.name : s.name, status: (sts.find(x => x.id === statusOf(n)) || {}).label, sheetId: s.id };
+          return { id: t.id, title: n.title, stage: pathOf(st, s), status: (sts.find(x => x.id === statusOf(n)) || {}).label, sheetId: s.id };
         });
         return { project: p.code + ' ' + p.name, updated: { ...res, sheetId: undefined, link: linkOf(c.base, p.id, res.sheetId, res.id) } };
       }
@@ -1577,6 +1604,7 @@ module.exports = function createMcp(ctx) {
   const INSTRUCTIONS = [
     'Project Hub is the task manager of KKARC, an architecture office. Talk with the user in Hebrew.',
     'A project has tracks (מסלולים) with stages (שלבים); each stage is a task list. New tasks go to the project\'s default stage ("ניהול תכנון › משימות שוטפות") unless the user names another.',
+    'An internal management project (get_project returns layout) has no tracks, disciplines or updates: it is Section › sub-section (group) › task › subtask. Give each new task its Section and, when one fits, its sub-section; a task can also sit in the Section itself; ask when it is unclear. Progress there is the task\'s status and subtasks; add_update writes a dated line into the description.',
     'Before adding or changing anything, call get_project for the project, map what the user said onto its real stages, disciplines (תחום), priorities and team, and show a short table of exactly what you will write. Write only after the user confirms. Never invent a project, stage, discipline or person — ask.',
     'Meeting minutes (a PDF or text the user shares): work out the project (list_projects, get_project) and record the minutes word for word in Project Hub\'s meeting format with one create_meeting call (add_meeting_items for a meeting already there). Copy every item exactly as written; fix only what text extraction broke (reversed parentheses, dropped characters), never reword or summarise. Keep the document\'s structure in item numbers: each heading is an item numbered "1", "2"… whose topic is the heading, items under it "1.1", "1.2", sub-items "1.1.1". Header: subject as title, the date, recorded_by and distribution as written; participants as_written "name (role)" exactly as in the minutes, each with a tag for who it is in the project — the tag known_participants (get_project) gave the same person in earlier meetings (tags the user made; follow them, also for spelling variants), else the matching team member or contact from get_project (spelling variants and the role help), otherwise the discipline when only the profession is clear; leave the tag out when unsure, the user tags those in the page (the result lists them as participants_untagged; tell the user). Responsible (for): the project discipline closest to what is written — a profession maps directly, a name through that participant\'s role in the minutes; omit when nothing fits. Due: a date goes in due_date; anything else (מיידי, ל.ר) stays in the item text. The user decides which items become a task, a milestone (אבן דרך) or a planning principle (עקרון תכנון), usually in the same message as the file ("4 ו־7 משימות, 1 אבן דרך"); every other item is minutes only (action none). Do not propose conversions yourself; if the user did not say, ask once which items, listing the numbers. Tasks go to the default stage unless the user names another, with the due date the user gives (task_due_date), otherwise the default; the minutes keep their own date and responsible. Before writing, show the numbered table (number, item as written, responsible, due, what it becomes) and write after the user confirms. Updates or subtasks on existing tasks only when the user asks for them.',
     'Before a meeting ("תכין לי בריף לישיבה השבועית", "מה על השולחן לישיבה מחר"): call meeting_brief for the project (days = the time since the last meeting, 7 for a weekly one) and write the brief in Hebrew, in the chat, without writing anything to Project Hub. Order: two or three lines on where the project stands; the previous meeting\'s items that are still open, grouped by discipline / responsible, each with what happened since (the linked task\'s latest update) or "no progress recorded"; what moved this week; late or stuck tasks and decisions needed; what is due before the next meeting, milestones included; then a short proposed agenda. Quote item numbers from the minutes and give task links. Say plainly when there is no previous meeting or nothing changed; do not invent progress.',
@@ -2013,7 +2041,7 @@ document.querySelectorAll('input[type=file]').forEach(function(inp){inp.onchange
   function runToolAs(email, name, base, toolName, args) {
     const reg = readJson(REGISTRY);
     const tool = TOOLS.find(t => t.name === toolName);
-    return tool.run(args, { me: identify({ email, name }, reg), who: { email, name }, reg, base });
+    return tool.run(args, { me: identify({ email, name }, reg), who: { email, name }, reg, base, internal: true });
   }
 
   async function handleRpc(msg, c) {

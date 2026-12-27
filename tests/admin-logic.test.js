@@ -12,21 +12,49 @@ let n = 0;
 const uid = () => 'id' + ++n;
 const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
 const CURRENT_USER = { id: 'st07', name: 'שי' };
-const todayISO = () => '2026-10-11';
-const build = taskStatusEff => new Function('uid', 'clone', 'CURRENT_USER', 'todayISO', 'taskStatusEff',
-  m[1] + '\nreturn {ADMIN_STATUSES,ADMIN_SECTIONS,isAdminProject,parseCategories,makeAdminStage,addAdminStage,buildAdminProject,adminSummary,convertToAdmin};'
-)(uid, clone, CURRENT_USER, todayISO, taskStatusEff);
-const L = build(undefined);
+const todayISO = () => '2026-12-16';
+const L = new Function('uid', 'clone', 'CURRENT_USER', 'todayISO',
+  m[1] + '\nreturn {ADMIN_STATUSES,ADMIN_KIND_FIELD,isAdminProject,parseCategories,buildAdminProject,adminToSections,adminSectionsOf,adminNameTaken,adminListOf,adminApplyList,adminAddSection,adminAddGroup,adminSubTaken,adminRenameGroup,adminRenameSection,adminDeleteSection,adminMoveSection,adminMoveGroup,adminDeleteGroup};'
+)(uid, clone, CURRENT_USER, todayISO);
 
 const src = {
   staff: [{ id: 'st07', name: 'שי', role: 'אדריכל', email: 's@x', phone: '1' }],
   priorities: [{ id: 'high', label: 'גבוהה' }],
-  projectInfoFields: [{ id: 'f1', label: 'לקוח', type: 'text' }],
+  projectInfoFields: [],
   tracks: [{ id: 'licensing', label: 'מסלול רישוי', trackValue: 'licensing', stageOrder: ['x'] }],
-  sheets: [{ id: 'x', name: 'תיק מידע', type: 'list', track: 'licensing', groups: [], tasks: [] }],
-  disciplines: [{ id: 'ARCH', label: 'ARCH' }]
+  sheets: [{ id: 'x', name: 'תיק מידע', type: 'list', track: 'licensing', groups: [], tasks: [] }]
 };
-const meta = { id: 'p1', name: 'הטמעת AI', code: 'AI', color: '#2563EB', visibility: 'shared' };
+const meta = { id: 'p1', name: 'AI R&D', code: 'AIRD', color: '#2563EB', visibility: 'shared' };
+
+/* the earlier shape: categories as tracks, small projects as lists of משימות / באגים / רעיונות */
+const T = (id, groupId, x) => ({ id, groupId, title: id, statusId: 'N', subtasks: [], fieldValues: {}, ...x });
+const oldList = (id, name, track, tasks) => ({
+  id, name, type: 'list', track,
+  groups: [{ id: id + 't', name: 'משימות', adminKey: 'tasks' }, { id: id + 'b', name: 'באגים', adminKey: 'bugs' }, { id: id + 'i', name: 'רעיונות', adminKey: 'ideas' }],
+  tasks
+});
+const oldDoc = home => ({
+  projectName: 'AI R&D',
+  projectMeta: { id: 'p1', kind: 'admin' },
+  tracks: [
+    { id: 'ongoing', label: 'ניהול תכנון', trackValue: null, stageOrder: [] },
+    { id: 'c1', label: 'REVIT', trackValue: 'c1', stageOrder: ['fam', 'topo'] },
+    { id: 'c2', label: 'DB', trackValue: 'c2', stageOrder: [] }
+  ],
+  sheets: [
+    oldList('home', 'משימות שוטפות', null, home || []),
+    { id: 'd1', name: 'דאשבורד', type: 'dashboard', track: 'c1', groups: [], tasks: [] },
+    oldList('topo', 'TOPOGRAPHY', 'c1', [
+      T('a', 'topot', { subtasks: [{ id: 's1' }, { id: 's2' }], events: [{ id: 'e1' }] }),
+      T('bug', 'topob'), T('idea', 'topoi'), T('ideaDev', 'topoi', { statusId: 'I' }),
+      T('ideaDone', 'topoi', { statusId: 'N', done: true }), T('lost', 'nowhere')
+    ]),
+    oldList('fam', 'Families', 'c1', [])
+  ],
+  fields: [{ id: 'f9', title: 'שלי', type: 'text' }]
+});
+const allTasks = d => d.sheets.flatMap(s => s.tasks || []);
+const newDoc = () => L.adminToSections(oldDoc());
 
 test('parseCategories splits on commas, trims, drops empties and repeats', () => {
   assert.deepStrictEqual(L.parseCategories(' רוויט, DB ,,רוויט,עזרי תכנון '), ['רוויט', 'DB', 'עזרי תכנון']);
@@ -35,178 +63,147 @@ test('parseCategories splits on commas, trims, drops empties and repeats', () =>
 
 test('statuses keep the shared ids and add IDEA', () => {
   assert.deepStrictEqual(L.ADMIN_STATUSES.map(s => s.id), ['IDEA', 'N', 'I', 'R', 'C', 'S']);
-  assert.strictEqual(L.ADMIN_STATUSES.find(s => s.id === 'I').label, 'בפיתוח');
 });
 
-test('makeAdminStage has the three sections and hides תחום and עדכונים', () => {
-  const s = L.makeAdminStage('בוט סיכומים', 'cat-1');
-  assert.strictEqual(s.type, 'list');
-  assert.strictEqual(s.track, 'cat-1');
-  assert.deepStrictEqual(s.groups.map(g => [g.name, g.adminKey]), [['משימות', 'tasks'], ['באגים', 'bugs'], ['רעיונות', 'ideas']]);
-  assert.deepStrictEqual(s.hiddenCols, { __discipline: true, __owner_status: true });
+test('a new admin project has a Section per name and nothing of architecture', () => {
+  const doc = L.buildAdminProject(src, meta, ['REVIT', 'DB']);
+  assert.ok(L.isAdminProject(doc));
+  assert.strictEqual(doc.projectMeta.layout, 'sections');
+  assert.deepStrictEqual(doc.sheets.map(s => [s.name, s.type, s.track, s.groups.map(g => g.name)]),
+    [['REVIT', 'list', null, ['כללי']], ['DB', 'list', null, ['כללי']]]);
+  assert.deepStrictEqual(doc.tracks.map(t => t.id), ['ongoing']);
+  assert.ok(doc.combinedView.hiddenCols[L.ADMIN_KIND_FIELD]);
+  assert.strictEqual(L.adminToSections(doc), doc);
 });
 
-test('buildAdminProject: a track and a board per category, no architecture tracks', () => {
-  const doc = L.buildAdminProject(src, meta, ['רוויט', 'DB']);
-  assert.strictEqual(doc.projectMeta.kind, 'admin');
-  assert.strictEqual(doc.projectName, 'הטמעת AI');
-  assert.deepStrictEqual(doc.tracks.map(t => t.label), ['ניהול תכנון', 'רוויט', 'DB']);
-  assert.ok(!doc.tracks.some(t => t.trackValue === 'licensing'));
-  const cats = doc.tracks.filter(t => t.trackValue);
-  cats.forEach(t => {
-    const boards = doc.sheets.filter(s => s.track === t.trackValue && s.type === 'dashboard');
-    assert.strictEqual(boards.length, 1);
-  });
-  assert.strictEqual(doc.sheets.filter(s => s.type === 'list' && s.track == null).length, 1);
-  assert.deepStrictEqual(doc.statuses.map(s => s.id), ['IDEA', 'N', 'I', 'R', 'C', 'S']);
-  assert.strictEqual(doc.team.length, 1);
-  assert.strictEqual(doc.team[0].access, 'manager');
-  assert.strictEqual(doc.disciplines, undefined);
+test('no names gives one Section, כללי', () => {
+  assert.deepStrictEqual(L.buildAdminProject(src, meta, []).sheets.map(s => s.name), ['כללי']);
 });
 
-test('buildAdminProject with no categories makes one called כללי', () => {
-  const doc = L.buildAdminProject(src, meta, []);
-  assert.deepStrictEqual(doc.tracks.filter(t => t.trackValue).map(t => t.label), ['כללי']);
+test('conversion: categories become Sections, small projects sub-sections, in the saved order', () => {
+  const doc = newDoc();
+  assert.deepStrictEqual(doc.sheets.map(s => [s.name, s.track, s.groups.map(g => g.name)]),
+    [['REVIT', null, ['כללי', 'Families', 'TOPOGRAPHY']], ['DB', null, ['כללי']]]);
+  assert.deepStrictEqual(doc.tracks.map(t => t.id), ['ongoing']);
+  assert.deepStrictEqual(doc.fields.map(f => f.id), ['f9', L.ADMIN_KIND_FIELD]);
+  assert.ok(doc.sheets.every(s => s.groups.filter(g => g.direct).length === 1 && s.groups[0].direct));
 });
 
-test('addAdminStage appends the stage and its id to the track order', () => {
-  const doc = L.buildAdminProject(src, meta, ['רוויט']);
-  const track = doc.tracks.find(t => t.label === 'רוויט');
-  const { doc: next, id } = L.addAdminStage(doc, track, 'תוסף מספור');
-  const st = next.sheets.find(s => s.id === id);
-  assert.strictEqual(st.name, 'תוסף מספור');
-  assert.strictEqual(st.track, track.trackValue);
-  assert.ok(next.tracks.find(t => t.id === track.id).stageOrder.includes(id));
+test('conversion loses no task and no subtask, and every task sits in a real group', () => {
+  const before = oldDoc([T('h', 'homet')]);
+  const doc = L.adminToSections(before);
+  assert.deepStrictEqual(allTasks(doc).map(t => t.id).sort(), allTasks(before).map(t => t.id).sort());
+  const a = allTasks(doc).find(t => t.id === 'a');
+  assert.strictEqual(a.subtasks.length, 2);
+  assert.strictEqual(a.events.length, 1);
+  const groups = new Set(doc.sheets.flatMap(s => s.groups.map(g => g.id)));
+  assert.ok(allTasks(doc).every(t => groups.has(t.groupId)));
 });
 
-test('adminSummary counts per section and status, and finds the last change', () => {
-  let doc = L.buildAdminProject(src, meta, ['רוויט']);
-  const track = doc.tracks.find(t => t.label === 'רוויט');
-  const r = L.addAdminStage(doc, track, 'תוסף');
-  doc = r.doc;
-  const st = doc.sheets.find(s => s.id === r.id);
-  const [gT, gB, gI] = st.groups.map(g => g.id);
-  st.tasks = [
-    { id: 'a', groupId: gT, title: 'מסך הגדרות', statusId: 'I', activityLog: [{ at: 1000 }] },
-    { id: 'b', groupId: gT, title: 'ייצוא', statusId: 'R' },
-    { id: 'c', groupId: gT, title: 'גמור', statusId: 'C', done: true, activityLog: [{ at: 5000 }] },
-    { id: 'd', groupId: gB, title: 'קורס בפתיחה', statusId: 'S' },
-    { id: 'e', groupId: gI, title: 'תמיכה ב-IFC', statusId: 'IDEA' }
-  ];
-  const row = L.adminSummary(doc).find(x => x.sheetId === r.id);
-  assert.strictEqual(row.category, 'רוויט');
-  assert.strictEqual(row.trackId, track.id);
-  assert.strictEqual(row.openTasks, 2);
-  assert.strictEqual(row.bugs, 1);
-  assert.strictEqual(row.ideas, 1);
-  assert.strictEqual(row.dev, 1);
-  assert.strictEqual(row.review, 1);
-  assert.strictEqual(row.stuck, 1);
-  assert.deepStrictEqual(row.inDev, ['מסך הגדרות']);
-  assert.strictEqual(row.lastAt, 5000);
+test('conversion: a planned idea becomes רעיון, other statuses stay, a bug is marked', () => {
+  const by = Object.fromEntries(allTasks(newDoc()).map(t => [t.id, t]));
+  assert.strictEqual(by.idea.statusId, 'IDEA');
+  assert.strictEqual(by.ideaDev.statusId, 'I');
+  assert.strictEqual(by.ideaDone.statusId, 'N');
+  assert.strictEqual(by.a.statusId, 'N');
+  assert.strictEqual(by.bug.fieldValues[L.ADMIN_KIND_FIELD], 'באג');
+  assert.ok(!(L.ADMIN_KIND_FIELD in by.a.fieldValues));
 });
 
-test('isAdminProject reads projectMeta.kind', () => {
-  assert.strictEqual(L.isAdminProject({ projectMeta: { kind: 'admin' } }), true);
-  assert.strictEqual(L.isAdminProject({ projectMeta: {} }), false);
-  assert.strictEqual(L.isAdminProject(null), false);
+test('conversion: משימות שוטפות goes away empty and becomes כללי with tasks', () => {
+  assert.ok(!newDoc().sheets.some(s => s.name === 'כללי'));
+  const doc = L.adminToSections(oldDoc([T('h', 'homet')]));
+  assert.deepStrictEqual(doc.sheets.find(s => s.name === 'כללי').tasks.map(t => t.id), ['h']);
 });
 
-test('convertToAdmin moves sheets into categories, files tasks by section, keeps every task', () => {
-  const old = {
-    projectMeta: { id: 'ai', name: 'AI Integration' },
-    tracks: [{ id: 'ongoing', label: 'ניהול תכנון', trackValue: null, stageOrder: [] },
-             { id: 'design', label: 'מסלול תכנון', trackValue: 'design', stageOrder: ['s1', 's2'] }],
-    sheets: [
-      { id: 's1', name: 'Revit tools', type: 'list', track: 'design',
-        groups: [{ id: 'g1', name: 'כללי' }, { id: 'g2', name: 'Bugs' }],
-        tasks: [{ id: 't1', groupId: 'g1', title: 'A', statusId: 'N' }, { id: 't2', groupId: 'g2', title: 'B', statusId: 'S' }] },
-      { id: 's2', name: 'Skills', type: 'list', track: 'design', groups: [{ id: 'g3', name: 'כללי' }],
-        tasks: [{ id: 't3', groupId: 'g3', title: 'C', statusId: 'I' }] },
-      { id: 'home', name: 'משימות שוטפות', type: 'list', track: null, groups: [{ id: 'g4', name: 'כללי' }], tasks: [{ id: 't4', groupId: 'g4', title: 'D' }] }
-    ]
-  };
-  const plan = {
-    categories: [{ name: 'רוויט', sheetIds: ['s1'] }, { name: 'סקילים', sheetIds: ['s2'] }],
-    sectionOf: { g2: 'bugs' }
-  };
-  const doc = L.convertToAdmin(old, plan);
-  assert.strictEqual(doc.projectMeta.kind, 'admin');
-  const s1 = doc.sheets.find(s => s.id === 's1');
-  const revit = doc.tracks.find(t => t.label === 'רוויט');
-  assert.strictEqual(s1.track, revit.trackValue);
-  assert.deepStrictEqual(revit.stageOrder, ['s1']);
-  assert.deepStrictEqual(s1.groups.map(g => g.adminKey), ['tasks', 'bugs', 'ideas']);
-  const bugs = s1.groups.find(g => g.adminKey === 'bugs');
-  assert.strictEqual(s1.tasks.find(t => t.id === 't2').groupId, bugs.id);
-  const tasks = s1.groups.find(g => g.adminKey === 'tasks');
-  assert.strictEqual(s1.tasks.find(t => t.id === 't1').groupId, tasks.id);
-  assert.ok(!doc.tracks.some(t => t.trackValue === 'design'));
-  const all = doc.sheets.flatMap(s => s.tasks || []).map(t => t.id).sort();
-  assert.deepStrictEqual(all, ['t1', 't2', 't3', 't4']);
-  assert.strictEqual(doc.sheets.find(s => s.id === 'home').track, null);
-  assert.deepStrictEqual(doc.statuses.map(s => s.id), ['IDEA', 'N', 'I', 'R', 'C', 'S']);
+test('conversion gives the same result every time, and a second run changes nothing', () => {
+  const one = newDoc();
+  assert.deepStrictEqual(one, newDoc());
+  assert.strictEqual(L.adminToSections(one), one);
+  const arch = { projectMeta: {}, sheets: [] };
+  assert.strictEqual(L.adminToSections(arch), arch);
 });
 
-test('convertToAdmin puts a list sheet the plan does not name into כללי', () => {
-  const old = { projectMeta: {}, tracks: [{ id: 'design', label: 'x', trackValue: 'design', stageOrder: ['s1'] }],
-    sheets: [{ id: 's1', name: 'Misc', type: 'list', track: 'design', groups: [{ id: 'g', name: 'כללי' }], tasks: [{ id: 't', groupId: 'g' }] }] };
-  const doc = L.convertToAdmin(old, { categories: [], sectionOf: {} });
-  const general = doc.tracks.find(t => t.label === 'כללי');
-  assert.strictEqual(doc.sheets.find(s => s.id === 's1').track, general.trackValue);
+test('conversion keeps sheets of other kinds and tells repeated category names apart', () => {
+  const d = oldDoc();
+  d.sheets.push({ id: 'td', type: 'tender', track: 'c1', cells: {} });
+  d.tracks[2].label = 'revit';
+  const doc = L.adminToSections(d);
+  assert.ok(doc.sheets.some(s => s.id === 'td'));
+  assert.deepStrictEqual(L.adminSectionsOf(doc).map(s => s.name), ['REVIT', 'revit 2']);
 });
 
-test('buildAdminProject sets the migration flags and the home sheet has the three sections', () => {
-  const doc = L.buildAdminProject(src, meta, ['רוויט']);
-  assert.strictEqual(doc.singleStage, true);
-  assert.strictEqual(doc.ongoingHome, true);
-  assert.strictEqual(doc.tenderEv2, true);
-  const home = doc.sheets.find(s => s.type === 'list' && s.track == null);
-  assert.strictEqual(home.name, 'משימות שוטפות');
-  assert.deepStrictEqual(home.groups.map(g => g.adminKey), ['tasks', 'bugs', 'ideas']);
+test('the list edit goes back to its Section; a new group joins the one before it', () => {
+  const doc = newDoc();
+  const list = L.adminListOf(doc);
+  const at = list.groups.findIndex(g => g.name === 'Families');
+  const groups = [...list.groups];
+  groups.splice(at + 1, 0, { id: 'gx', name: 'חדש' });
+  const tasks = list.tasks.map(t => t.id === 'a' ? { ...t, groupId: 'gx' } : t);
+  const out = L.adminApplyList(doc, { groups, tasks });
+  assert.deepStrictEqual(out.sheets[0].groups.map(g => g.name), ['כללי', 'Families', 'חדש', 'TOPOGRAPHY']);
+  assert.strictEqual(allTasks(out).length, 6);
 });
 
-test('convertToAdmin keeps a non-list sheet on a removed track visible under כללי', () => {
-  const old = { projectMeta: {},
-    tracks: [{ id: 'ongoing', label: 'ניהול תכנון', trackValue: null, stageOrder: [] },
-             { id: 'tender', label: 'מסלול מכרז', trackValue: 'tender', stageOrder: [] }],
-    sheets: [{ id: 'dw', name: 'סטים', type: 'drawset', track: 'tender', tasks: [{ id: 'dz' }] }] };
-  const doc = L.convertToAdmin(old, { categories: [] });
-  const general = doc.tracks.find(t => t.label === 'כללי');
-  assert.ok(general);
-  const dw = doc.sheets.find(s => s.id === 'dw');
-  assert.strictEqual(dw.track, general.trackValue);
-  assert.ok(!general.stageOrder.includes('dw'));
-  assert.ok(doc.sheets.flatMap(s => s.tasks || []).some(t => t.id === 'dz'));
-  assert.strictEqual(doc.singleStage, true);
-  assert.strictEqual(doc.ongoingHome, true);
-  assert.strictEqual(doc.tenderEv2, true);
+test('a task moved to a group of another Section changes lists; a task with a lost group stays put', () => {
+  const doc = newDoc();
+  const db = doc.sheets[1];
+  const out = L.adminApplyList(doc, { tasks: L.adminListOf(doc).tasks.map(t => t.id === 'a' ? { ...t, groupId: db.groups[0].id } : t) });
+  assert.deepStrictEqual(out.sheets[1].tasks.map(t => t.id), ['a']);
+  const lost = L.adminApplyList(doc, { tasks: L.adminListOf(doc).tasks.map(t => t.id === 'a' ? { ...t, groupId: 'zzz' } : t) });
+  assert.ok(lost.sheets[0].tasks.some(t => t.id === 'a'));
 });
 
-test('convertToAdmin returns an admin project unchanged', () => {
-  const adminDoc = L.buildAdminProject(src, meta, ['רוויט']);
-  assert.strictEqual(L.convertToAdmin(adminDoc, { categories: [] }), adminDoc);
+test('an edit that changes nothing gives the same Sections back', () => {
+  const doc = newDoc();
+  assert.deepStrictEqual(L.adminApplyList(doc, L.adminListOf(doc)), doc);
 });
 
-test('adminSummary: activity entries without at give lastAt null', () => {
-  let doc = L.buildAdminProject(src, meta, ['רוויט']);
-  const track = doc.tracks.find(t => t.label === 'רוויט');
-  const r = L.addAdminStage(doc, track, 'תוסף');
-  doc = r.doc;
-  const st = doc.sheets.find(s => s.id === r.id);
-  st.tasks = [{ id: 'a', groupId: st.groups[0].id, activityLog: [{ text: 'x' }, {}] }];
-  assert.strictEqual(L.adminSummary(doc).find(x => x.sheetId === r.id).lastAt, null);
+test('collapsing is per person: it never reaches the document', () => {
+  const doc = newDoc();
+  const out = L.adminApplyList(doc, { groups: L.adminListOf(doc).groups.map(g => ({ ...g, collapsed: true })) });
+  assert.ok(out.sheets.every(s => s.groups.every(g => !g.collapsed)));
 });
 
-test('adminSummary uses the event-derived status when the app provides it', () => {
-  const E = build(t => t.__eff || t.statusId);
-  let doc = E.buildAdminProject(src, meta, ['רוויט']);
-  const track = doc.tracks.find(t => t.label === 'רוויט');
-  const r = E.addAdminStage(doc, track, 'תוסף');
-  doc = r.doc;
-  const st = doc.sheets.find(s => s.id === r.id);
-  st.tasks = [{ id: 'a', groupId: st.groups[0].id, title: 'תהליך', statusId: 'N', __eff: 'I' }];
-  const row = E.adminSummary(doc).find(x => x.sheetId === r.id);
-  assert.strictEqual(row.dev, 1);
-  assert.deepStrictEqual(row.inDev, ['תהליך']);
+test('a group moves between Sections with its tasks', () => {
+  const doc = newDoc();
+  const topo = doc.sheets[0].groups.find(g => g.name === 'TOPOGRAPHY').id;
+  const out = L.adminMoveGroup(doc, topo, doc.sheets[1].id, null);
+  assert.deepStrictEqual(out.sheets.map(s => [s.groups.map(g => g.name), s.tasks.length]), [[['כללי', 'Families'], 0], [['כללי', 'TOPOGRAPHY'], 6]]);
+  const back = L.adminMoveGroup(out, topo, doc.sheets[0].id, doc.sheets[0].groups[1].id);
+  assert.deepStrictEqual(back.sheets[0].groups.map(g => g.name), ['כללי', 'TOPOGRAPHY', 'Families']);
+  assert.strictEqual(back.sheets[0].tasks.length, 6);
+});
+
+test('deleting a sub-section takes its tasks, or leaves them in the Section itself', () => {
+  const doc = newDoc();
+  const topo = doc.sheets[0].groups.find(g => g.name === 'TOPOGRAPHY').id;
+  assert.strictEqual(allTasks(L.adminDeleteGroup(doc, topo, false)).length, 0);
+  const keep = L.adminDeleteGroup(doc, topo, true);
+  assert.ok(keep.sheets[0].tasks.length === 6 && keep.sheets[0].tasks.every(t => t.groupId === keep.sheets[0].groups[0].id));
+  assert.ok(keep.sheets[0].groups[0].direct);
+});
+
+test('Sections: add, rename, reorder, delete, and a name is used once', () => {
+  let doc = newDoc();
+  const r = L.adminAddSection(doc, 'ADMIN');
+  doc = L.adminMoveSection(r.doc, r.id, doc.sheets[0].id);
+  assert.deepStrictEqual(doc.sheets.map(s => s.name), ['ADMIN', 'REVIT', 'DB']);
+  assert.ok(L.adminNameTaken(doc, ' revit '));
+  assert.ok(!L.adminNameTaken(doc, 'REVIT', doc.sheets[1].id));
+  doc = L.adminRenameSection(doc, r.id, 'משרד');
+  const g = L.adminAddGroup(doc, r.id, 'טפסים');
+  doc = L.adminRenameGroup(g.doc, g.id, 'נהלים');
+  assert.ok(L.adminSubTaken(doc, r.id, 'נהלים ') && !L.adminSubTaken(doc, r.id, 'נהלים', g.id) && !L.adminSubTaken(doc, r.id, 'כללי'));
+  assert.deepStrictEqual(doc.sheets[0].groups.map(g => g.name), ['כללי', 'נהלים']);
+  assert.deepStrictEqual(L.adminDeleteSection(doc, r.id).sheets.map(s => s.name), ['REVIT', 'DB']);
+});
+
+test('a Section that came without a direct group gets one, with the same id each time', () => {
+  const sec = (id, groups) => ({ id, name: id, type: 'list', track: null, groups, tasks: [] });
+  const doc = { projectMeta: { kind: 'admin', layout: 'sections' }, sheets: [sec('a', [{ id: 'x', name: 'Families' }, { id: 'y', name: 'כללי' }]), sec('b', [{ id: 'z', name: 'TOPO' }])] };
+  const out = L.adminToSections(doc);
+  assert.deepStrictEqual(out.sheets.map(s => s.groups.map(g => [g.id, !!g.direct])), [[['y', true], ['x', false]], [['b-g', true], ['z', false]]]);
+  assert.deepStrictEqual(out, L.adminToSections(doc));
+  assert.strictEqual(L.adminToSections(out), out);
 });

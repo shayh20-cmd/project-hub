@@ -386,3 +386,41 @@ test('connector: attach_file gives a link where a photo or file is added to a ta
   await fetch(base + '/api/claude-connection/revoke', { method: 'POST', headers: { 'x-ms-client-principal': principal('dana@kkarc.com') } });
   assert.strictEqual((await fetch(api)).status, 410);
 });
+
+test('connector: a management project is Section › sub-section, with no tracks and no default list', async (t) => {
+  const port = 4001;
+  const base = 'http://127.0.0.1:' + port;
+  const { root, data } = makeSite();
+  const file = path.join(data, 'projects', 'pabc123.json');
+  fs.writeFileSync(file, JSON.stringify({
+    projectName: 'AI', projectMeta: { kind: 'admin', layout: 'sections' }, team: [{ staffId: 'st01' }],
+    tracks: [{ id: 'ongoing', label: 'ניהול תכנון', trackValue: null, stageOrder: [] }],
+    sheets: [
+      { id: 's1', name: 'REVIT', type: 'list', track: null, groups: [{ id: 'g1', name: 'כללי', direct: true }, { id: 'g2', name: 'משפחות' }], tasks: [{ id: 't1', groupId: 'g1', title: 'ייצוא', statusId: 'N', events: [], subtasks: [] }] },
+      { id: 's2', name: 'DB / SQL', type: 'list', track: null, groups: [{ id: 'g3', name: 'כללי', direct: true }], tasks: [] }
+    ]
+  }));
+  const proc = spawn('node', [SERVER, root, '--port', String(port)], { stdio: 'ignore', env: { ...process.env, SITE_MODE: 'cloud', WEBSITE_AUTH_ENABLED: 'true', DATA_DIR: data } });
+  t.after(() => proc.kill());
+  for (let i = 0; i < 50; i++) { try { await fetch(base + '/health'); break; } catch { await wait(100); } }
+  const doc = () => JSON.parse(fs.readFileSync(file, 'utf8'));
+  const dana = await signIn(base, 'dana@kkarc.com');
+
+  let r = await dana('get_project', { project: 'LDPB' });
+  assert.ifError(r.error);
+  assert.deepStrictEqual(r.out.stages.map(s => [s.path, s.groups]), [['REVIT', ['משפחות']], ['DB / SQL', []]]);
+  assert.ok(r.out.layout && !r.out.disciplines.length && !r.out.stages.some(s => s.default_for_new_tasks) && !r.out.defaults.stage);
+
+  assert.match((await dana('create_tasks', { project: 'LDPB', tasks: [{ title: 'x' }] })).error, /REVIT \| DB/);
+  assert.match((await dana('create_tasks', { project: 'LDPB', tasks: [{ title: 'x', stage: 'NOPE' }] })).error, /Sections: REVIT/);
+  r = await dana('create_tasks', { project: 'LDPB', tasks: [{ title: 'דלת', stage: 'REVIT › משפחות' }, { title: 'טבלה', stage: 'DB / SQL' }] });
+  assert.ifError(r.error);
+  assert.deepStrictEqual(r.out.created.map(x => x.stage), ['REVIT › משפחות', 'DB / SQL']);
+  assert.strictEqual(doc().sheets[0].tasks.find(x => x.title === 'דלת').groupId, 'g2');
+
+  // updates have no place on screen there, so the text is kept in the description
+  r = await dana('update_task', { project: 'LDPB', task: 't1', add_update: { text: 'עובד', date: '2026-01-02' } });
+  assert.ifError(r.error);
+  const t1 = doc().sheets[0].tasks.find(x => x.id === 't1');
+  assert.deepStrictEqual([t1.events.length, t1.description], [0, '2026-01-02 — עובד']);
+});
