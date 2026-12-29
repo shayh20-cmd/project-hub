@@ -381,12 +381,28 @@ test('connector: my plan is read by היום / השבוע / בהמשך and chang
   assert.deepStrictEqual([ids(r)['בהמשך'], r.out.hidden_on_screen.projects, r.out.hidden_on_screen.planned_tasks], [['m1'], ['LDPB'], 1]);
   assert.deepStrictEqual(ids(await dana('get_my_plan', { project: 'LDPB' }))['בהמשך'], ['t2']);
 
+  // list_my_plan: today then the week, by deadline, the hidden project included and בהמשך left out
+  const week = { b: 'week', d: day(5) }, today = { b: 'today', d: day(0) };
+  await save('dana@kkarc.com', { tasks: [{ id: 'm1', title: 'דרכון', statusId: 'N', priority: 'high', dueDate: day(2) }, { id: 'm3', title: 'אחר כך', statusId: 'N' }, { id: 'm4', title: 'בלי תאריך', statusId: 'N' }],
+    prefs: { mtHideProj: { pabc123: true }, plan: { 'me:m4': today, 'pabc123:t2': today, 'me:m1': today, 'pabc123:t1': week, 'me:m3': { b: 'later', d: day(0) } } } });
+  const saved = await personal('dana@kkarc.com');
+  r = await dana('list_my_plan', {});
+  assert.ifError(r.error);
+  assert.deepStrictEqual(r.out.items.map(x => [x.list, x.type, x.id, x.project_id]), [['היום', 'personal_task', 'm1', null], ['היום', 'task', 't2', 'pabc123'], ['היום', 'personal_task', 'm4', null], ['השבוע', 'task', 't1', 'pabc123']]);
+  const { link, ...first } = r.out.items[0];
+  assert.deepStrictEqual(first, { list: 'היום', type: 'personal_task', id: 'm1', project_id: null, title: 'דרכון', status: 'לא התחיל', priority: 'גבוהה', due: day(2) });
+  assert.match(r.out.items[3].link, /project=pabc123&sheet=home&task=t1$/);
+  assert.deepStrictEqual(await personal('dana@kkarc.com'), saved, 'reading changes nothing');
+  assert.deepStrictEqual((await dana('list_projects', {})).out.projects.map(p => [p.id, p.managed_by_me]), [['ph01', false], ['pabc123', true]]);
+
   // someone else sees only their own: a viewer reads and arranges their plan too
   const yoav = await signIn(base, 'yoav@kkarc.com');
   r = await yoav('get_my_plan', { include_attention: true });
   assert.deepStrictEqual([ids(r), r.out.attention.late.map(x => x.id)], [{ 'היום': [], 'השבוע': [], 'בהמשך': [] }, ['t1']]);
   assert.match((await yoav('set_my_plan', { items: [{ task: 'm1', when: 'today' }] })).error, /No open task/);
   assert.ifError((await yoav('set_my_plan', { items: [{ task: 't2', when: 'today' }] })).error);
+  assert.deepStrictEqual((await yoav('list_projects', {})).out.projects.map(p => [p.id, p.managed_by_me]), [['pabc123', false]]);
+  assert.deepStrictEqual((await yoav('list_my_plan', {})).out.items.map(x => x.id), ['t2']);
   assert.deepStrictEqual(ids(await yoav('get_my_plan', {}))['היום'], ['t2']);
 });
 

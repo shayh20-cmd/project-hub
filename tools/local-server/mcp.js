@@ -104,6 +104,8 @@ module.exports = function createMcp(ctx) {
       .filter(p => fs.existsSync(p.file))
       .filter(p => admin || (readJson(p.file).team || []).some(m => m.staffId === me.id));
   }
+  // the page's memberAccess: my own team row with no access set counts as manager
+  const managesProject = (doc, me) => (doc.team || []).some(m => m.staffId === me.id && (m.access || 'manager') === 'manager');
   function findProject(me, reg, ref) {
     const all = projectsFor(me, reg);
     if (!ref) throw new ToolError('Name the project (code, name or id). Available: ' + all.map(p => p.code + ' ' + p.name).join(' | '));
@@ -372,17 +374,10 @@ module.exports = function createMcp(ctx) {
         }
       });
     };
-    if (!only || only === 'me') {
-      const pris = personalPriorities(), sts = officeData().lists.statuses;
-      for (const t of personal.tasks || []) {
-        const status = statusOf(t);
-        if (isOpen(t)) add('me:' + t.id, t, { projId: 'me', code: 'אישי', pris, status, delay: null, mine: true, statusLabel: (sts.find(o => o.id === status) || {}).label, link: c.base + '/project_hub_01?go=mytasks' });
-      }
-    }
     for (const p of only === 'me' ? [] : only ? [only] : projectsFor(c.me, c.reg)) {
       const doc = migratedExec(readJson(p.file));
       const m = (doc.team || []).find(x => x.staffId === c.me.id);
-      const manager = !!m && (m.access || 'manager') === 'manager';
+      const manager = managesProject(doc, c.me);
       const pris = projList(doc, 'priorities', c.reg), sts = projList(doc, 'statuses', c.reg);
       const team = teamOf(doc);
       const conf = (doc.builtinConfig || {}).__owner_status || {};
@@ -403,6 +398,14 @@ module.exports = function createMcp(ctx) {
         add(key, t, { projId: p.id, code: p.code, pris, exec: true, mine, others: others(t), stage: ex.sheet.name, status: t.statusOverride ? t.statusId : '', delay: wait && wait >= (limit == null ? 5 : limit) ? wait : null, statusLabel: statusText(ex.L, t, today), link: execLinkOf(c.base, p.id, t.id) });
       }
     }
+    if (!only || only === 'me') {
+      const pris = personalPriorities(), sts = officeData().lists.statuses;
+      for (const t of personal.tasks || []) {
+        const status = statusOf(t);
+        if (isOpen(t)) add('me:' + t.id, t, { projId: 'me', code: 'אישי', pris, status, delay: null, mine: true, statusLabel: (sts.find(o => o.id === status) || {}).label, link: c.base + '/project_hub_01?go=mytasks' });
+      }
+    }
+    // as the screen lists a heading: execution items last, each part by deadline
     return rows.sort((a, b) => (a.exec ? 1 : 0) - (b.exec ? 1 : 0) || (a.due || '9').localeCompare(b.due || '9'));
   }
   /* one open task to place in the plan: { key, id, title, code } */
@@ -846,11 +849,11 @@ module.exports = function createMcp(ctx) {
     {
       name: 'list_projects',
       title: 'Projects',
-      description: 'The Project Hub projects the signed-in person can open: code, name and id. Start here when the user names a project loosely.',
+      description: 'The Project Hub projects the signed-in person can open: code, name and id, and which of them they manage (managed_by_me). Start here when the user names a project loosely.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       annotations: { readOnlyHint: true, openWorldHint: false },
       run(args, c) {
-        const list = projectsFor(c.me, c.reg).map(p => ({ id: p.id, code: p.code, name: p.name }));
+        const list = projectsFor(c.me, c.reg).map(p => ({ id: p.id, code: p.code, name: p.name, managed_by_me: managesProject(readJson(p.file), c.me) }));
         return { you: { name: c.me.name, role: c.me.role }, today: todayISO(), projects: list };
       }
     },
@@ -1189,6 +1192,23 @@ module.exports = function createMcp(ctx) {
           ...(hidden.length ? { hidden_on_screen: { projects: [...new Set(hidden.map(r => r.out.project))], planned_tasks: hidden.filter(r => r.section).length, note: 'The person hid these projects on the screen; pass project to read one.' } } : {}),
           link: c.base + '/project_hub_01?go=mytasks'
         };
+      }
+    },
+    {
+      name: 'list_my_plan',
+      title: 'My plan: today and this week',
+      description: 'The signed-in person\'s התכנון שלי from המשימות שלי as one flat list: what they placed under היום, then under השבוע, in the order the screen shows them. Always from all their projects, whatever is hidden or filtered on the screen. Each item: list, type (task, personal_task or exec_item), id, project_id (null for a personal task), title, status, priority, due and link. For בהמשך, for what needs attention or for one project, use get_my_plan.',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      run(args, c) {
+        const rows = plannerRows(c, personalDoc(c), null);
+        const items = ['today', 'week'].flatMap(id => rows.filter(r => r.section === id).map(r => ({
+          list: myPlan.SECTIONS[id],
+          type: r.projId === 'me' ? 'personal_task' : r.exec ? 'exec_item' : 'task',
+          id: r.out.id, project_id: r.projId === 'me' ? null : r.projId, title: r.out.title,
+          status: r.out.status || null, priority: r.out.priority || null, due: r.out.due || null, link: r.out.link
+        })));
+        return { today: todayISO(), count: items.length, items };
       }
     },
     {
@@ -1892,7 +1912,7 @@ module.exports = function createMcp(ctx) {
     'Meeting minutes (a PDF or text the user shares): work out the project (list_projects, get_project) and record the minutes word for word in Project Hub\'s meeting format with one create_meeting call (add_meeting_items for a meeting already there). Copy every item exactly as written; fix only what text extraction broke (reversed parentheses, dropped characters), never reword or summarise. Keep the document\'s structure in item numbers: each heading is an item numbered "1", "2"… whose topic is the heading, items under it "1.1", "1.2", sub-items "1.1.1". Header: subject as title, the date, recorded_by and distribution as written; participants as_written "name (role)" exactly as in the minutes, each with a tag for who it is in the project — the tag known_participants (get_project) gave the same person in earlier meetings (tags the user made; follow them, also for spelling variants), else the matching team member or contact from get_project (spelling variants and the role help), otherwise the discipline when only the profession is clear; leave the tag out when unsure, the user tags those in the page (the result lists them as participants_untagged; tell the user). Responsible (for): the project discipline closest to what is written — a profession maps directly, a name through that participant\'s role in the minutes; omit when nothing fits. Due: a date goes in due_date; anything else (מיידי, ל.ר) stays in the item text. The user decides which items become a task, a milestone (אבן דרך) or a planning principle (עקרון תכנון), usually in the same message as the file ("4 ו־7 משימות, 1 אבן דרך"); every other item is minutes only (action none). Do not propose conversions yourself; if the user did not say, ask once which items, listing the numbers. Tasks go to the default stage unless the user names another, with the due date the user gives (task_due_date), otherwise the default; the minutes keep their own date and responsible. Before writing, show the numbered table (number, item as written, responsible, due, what it becomes) and write after the user confirms. Updates or subtasks on existing tasks only when the user asks for them.',
     'Before a meeting ("תכין לי בריף לישיבה השבועית", "מה על השולחן לישיבה מחר"): call meeting_brief for the project (days = the time since the last meeting, 7 for a weekly one) and write the brief in Hebrew, in the chat, without writing anything to Project Hub. Order: two or three lines on where the project stands; the previous meeting\'s items that are still open, grouped by discipline / responsible, each with what happened since (the linked task\'s latest update) or "no progress recorded"; what moved this week; late or stuck tasks and decisions needed; what is due before the next meeting, milestones included; then a short proposed agenda. Quote item numbers from the minutes and give task links. Say plainly when there is no previous meeting or nothing changed; do not invent progress.',
     'Personal tasks (משימות אישיות) are the person\'s own private list, shown with their project tasks in המשימות שלי. When they ask for a task of their own ("תוסיף לי משימה אישית", "add to my personal tasks", "תזכיר לי…") or name no project for it, use create_personal_tasks — no project and no get_project needed — after showing what you will add; list_personal_tasks reads them, update_personal_task changes or closes one, delete_personal_task removes one. If it is unclear whether a task belongs to a project or to them, ask.',
-    'The person\'s own plan (התכנון שלי, the planning screen of המשימות שלי) holds the tasks they mean to work on under היום / השבוע / בהמשך, project tasks and personal ones together. For "מה יש לי היום / השבוע", "מה בתכנון שלי" call get_my_plan and answer under those same three headings, in that order, each task with its project (אישי for a personal one) and its deadline; mark what is late and what rolled over from an earlier day. For "תעביר להיום", "תדחה לשבוע", "תוציא מהתכנון" use set_my_plan — it moves the task in their plan only; a change of deadline is update_task (or update_personal_task). When asked to help plan the day or week, read with include_attention, propose a division, and write after a yes. A project task in the plan is finished with update_task (status בוצע); when shared_with names others, or not_assigned_to_me is set, say so and ask before closing it.',
+    'The person\'s own plan (התכנון שלי, the planning screen of המשימות שלי) holds the tasks they mean to work on under היום / השבוע / בהמשך, project tasks and personal ones together. list_my_plan is the plain list of היום and השבוע from every project. For "מה יש לי היום / השבוע", "מה בתכנון שלי" call get_my_plan and answer under those same three headings, in that order, each task with its project (אישי for a personal one) and its deadline; mark what is late and what rolled over from an earlier day. For "תעביר להיום", "תדחה לשבוע", "תוציא מהתכנון" use set_my_plan — it moves the task in their plan only; a change of deadline is update_task (or update_personal_task). When asked to help plan the day or week, read with include_attention, propose a division, and write after a yes. A project task in the plan is finished with update_task (status בוצע); when shared_with names others, or not_assigned_to_me is set, say so and ask before closing it.',
     'Progress on an existing task is recorded as an update (update_task.add_update), not by editing the title. An update\'s owner is a discipline — who holds the ball after this step.',
     'Delete only when the user asked to delete: name the exact task (title, stage, id), get an explicit yes, then call delete_task with the id. Never delete to "clean up" on your own.',
     'Dates are YYYY-MM-DD. Defaults: start today, due in 14 days. After writing, give the user the task links.',
@@ -2339,7 +2359,7 @@ document.querySelectorAll('input[type=file]').forEach(function(inp){inp.onchange
         return reply({
           protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'project-hub', title: 'Project Hub', version: '1.5.0' },
+          serverInfo: { name: 'project-hub', title: 'Project Hub', version: '1.6.0' },
           instructions: INSTRUCTIONS
         });
       }
