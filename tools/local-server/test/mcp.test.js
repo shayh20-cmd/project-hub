@@ -304,6 +304,92 @@ test('connector: personal tasks go to the person\'s own /api/personal list', asy
   assert.deepStrictEqual((await dana('list_personal_tasks', { query: 'דרכון' })).out.tasks.map(x => x.title), ['לחדש דרכון']);
 });
 
+test('connector: my plan is read by היום / השבוע / בהמשך and changed, personal tasks included', async (t) => {
+  const port = 3974;
+  const base = 'http://127.0.0.1:' + port;
+  const { root, data } = makeSite();
+  const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const projFile = path.join(data, 'projects', 'pabc123.json');
+  const proj = JSON.parse(fs.readFileSync(projFile, 'utf8'));
+  proj.team[1].access = 'editor';
+  proj.sheets[0].tasks = [
+    { id: 't1', title: 'תיאום חשמל', statusId: 'N', dueDate: day(-3), assigneeIds: ['st01', 'st02'], events: [], subtasks: [] },
+    { id: 't2', title: 'תכנית גגות', statusId: 'N', assigneeIds: ['st02'], events: [], subtasks: [] },
+    { id: 't3', title: 'סגורה', statusId: 'C', done: true, assigneeIds: ['st01'], events: [], subtasks: [] }
+  ];
+  fs.writeFileSync(projFile, JSON.stringify(proj));
+  const proc = spawn('node', [SERVER, root, '--port', String(port)], { stdio: 'ignore', env: { ...process.env, SITE_MODE: 'cloud', WEBSITE_AUTH_ENABLED: 'true', DATA_DIR: data } });
+  t.after(() => proc.kill());
+  for (let i = 0; i < 50; i++) { try { await fetch(base + '/health'); break; } catch { await wait(100); } }
+  const headers = email => ({ 'x-ms-client-principal': principal(email), 'Content-Type': 'application/json' });
+  const personal = async email => (await fetch(base + '/api/personal', { headers: headers(email) })).json();
+  const save = (email, doc) => fetch(base + '/api/personal', { method: 'POST', headers: headers(email), body: JSON.stringify(doc) });
+  await save('dana@kkarc.com', {
+    tasks: [{ id: 'm1', title: 'לחדש דרכון', statusId: 'N', priority: 'urgent', subtasks: [{ id: 'sb', title: 'לצלם תמונה', done: false }] }, { id: 'm2', title: 'רואה חשבון', statusId: 'N' }],
+    prefs: { colLayout: { a: 1 }, plan: { 'pabc123:t1': { b: 'today', d: day(-1) }, 'me:m1': { b: 'later', d: day(-9) }, 'pabc123:t3': { b: 'today', d: day(0) } } }
+  });
+  const ids = r => Object.fromEntries(r.out.plan.map(s => [s.label, s.tasks.map(x => x.id)]));
+  const dana = await signIn(base, 'dana@kkarc.com');
+
+  let r = await dana('get_my_plan', {});
+  assert.ifError(r.error);
+  assert.deepStrictEqual(ids(r), { 'היום': ['t1'], 'השבוע': [], 'בהמשך': ['m1'] }, 'a day that passed rolls into today; a finished task is out');
+  const [t1] = r.out.plan[0].tasks;
+  assert.deepStrictEqual([t1.project, t1.days_late, t1.rolled_from, t1.shared_with], ['LDPB', 3, day(-1), ['יואב']]);
+  assert.strictEqual(r.out.plan[2].tasks[0].project, 'אישי');
+  assert.deepStrictEqual(r.out.attention_counts, { late: 1, near: 0, stuck: 0, urgent: 1 });
+  assert.strictEqual(r.out.attention, undefined);
+  r = await dana('get_my_plan', { section: 'later', project: 'אישי', include_attention: true, include_rest: true });
+  assert.deepStrictEqual(ids(r), { 'בהמשך': ['m1'] });
+  assert.deepStrictEqual([r.out.attention.urgent[0].planned, r.out.rest.map(x => x.id)], ['בהמשך', ['m2']]);
+
+  // moves: by id alone, by title in a project, a personal task by title, and out of the plan
+  r = await dana('set_my_plan', { items: [{ task: 'm1', when: 'today' }, { task: 'גגות', project: 'LDPB', when: 'later' }, { task: 'חשבון', project: 'אישי', when: 'later' }, { task: 't1', when: 'none' }] });
+  assert.ifError(r.error);
+  assert.deepStrictEqual(r.out.changed.map(x => [x.id, x.was, x.now]), [['m1', 'בהמשך', 'היום'], ['t2', 'לא מתוכנן', 'בהמשך'], ['m2', 'לא מתוכנן', 'בהמשך'], ['t1', 'היום', 'לא מתוכנן']]);
+  let mine = await personal('dana@kkarc.com');
+  assert.deepStrictEqual(mine.prefs, { colLayout: { a: 1 }, plan: { 'me:m1': { b: 'today', d: day(0) }, 'pabc123:t2': { b: 'later', d: day(0) }, 'me:m2': { b: 'later', d: day(0) }, 'pabc123:t3': { b: 'today', d: day(0) } } });
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(projFile, 'utf8')), proj, 'the project itself is untouched');
+
+  // one bad item: nothing is written
+  assert.match((await dana('set_my_plan', { items: [{ task: 'm1', when: 'later' }, { task: 'nope', when: 'today' }] })).error, /No open task/);
+  assert.match((await dana('set_my_plan', { items: [{ task: 't3', when: 'today' }] })).error, /already done/);
+  assert.match((await dana('set_my_plan', { items: [{ task: 'm1', when: 'someday' }] })).error, /Unknown when/);
+  assert.deepStrictEqual((await personal('dana@kkarc.com')).prefs, mine.prefs);
+
+  // personal tasks: change, close, create in the plan, delete
+  r = await dana('update_personal_task', { task: 'דרכון', title: 'לחדש דרכון לילדים', priority: 'גבוהה', due_date: '2031-01-05', note: 'לפני הטיסה', description: 'שורה\n<b>', add_subtasks: ['לקבוע תור'], complete_subtasks: ['לצלם'], plan: 'later' });
+  assert.ifError(r.error);
+  assert.deepStrictEqual([r.out.updated.title, r.out.updated.planned, r.out.updated.subtasks.map(x => x.done)], ['לחדש דרכון לילדים', 'בהמשך', [true, false]]);
+  mine = await personal('dana@kkarc.com');
+  const m1 = mine.tasks.find(x => x.id === 'm1');
+  assert.deepStrictEqual([m1.priority, m1.dueDate, m1.comment, m1.description, mine.prefs.plan['me:m1'].b], ['high', '2031-01-05', 'לפני הטיסה', 'שורה<br>&lt;b&gt;', 'later']);
+  assert.strictEqual((await dana('update_personal_task', { task: 'm1', due_date: '' })).out.updated.due, undefined);
+  assert.ifError((await dana('update_personal_task', { task: 'm2', status: 'בוצע' })).error);
+  assert.deepStrictEqual((await dana('list_personal_tasks', {})).out.tasks.map(x => [x.id, x.planned]), [['m1', 'בהמשך']]);
+  r = await dana('create_personal_tasks', { tasks: [{ title: 'חדשה', plan: 'today' }] });
+  assert.strictEqual(r.out.created[0].planned, 'היום');
+  assert.deepStrictEqual(ids(await dana('get_my_plan', { section: 'today' }))['היום'], [r.out.created[0].id]);
+  assert.match((await dana('delete_personal_task', { task: 'חדשה' })).error, /No personal task with id/);
+  assert.ifError((await dana('delete_personal_task', { task: r.out.created[0].id })).error);
+  mine = await personal('dana@kkarc.com');
+  assert.ok(!mine.tasks.some(x => x.title === 'חדשה') && !mine.prefs.plan['me:' + r.out.created[0].id]);
+
+  // a project hidden on the screen is left out, and said so
+  await save('dana@kkarc.com', { ...mine, prefs: { ...mine.prefs, mtHideProj: { pabc123: true } } });
+  r = await dana('get_my_plan', {});
+  assert.deepStrictEqual([ids(r)['בהמשך'], r.out.hidden_on_screen.projects, r.out.hidden_on_screen.planned_tasks], [['m1'], ['LDPB'], 1]);
+  assert.deepStrictEqual(ids(await dana('get_my_plan', { project: 'LDPB' }))['בהמשך'], ['t2']);
+
+  // someone else sees only their own: a viewer reads and arranges their plan too
+  const yoav = await signIn(base, 'yoav@kkarc.com');
+  r = await yoav('get_my_plan', { include_attention: true });
+  assert.deepStrictEqual([ids(r), r.out.attention.late.map(x => x.id)], [{ 'היום': [], 'השבוע': [], 'בהמשך': [] }, ['t1']]);
+  assert.match((await yoav('set_my_plan', { items: [{ task: 'm1', when: 'today' }] })).error, /No open task/);
+  assert.ifError((await yoav('set_my_plan', { items: [{ task: 't2', when: 'today' }] })).error);
+  assert.deepStrictEqual(ids(await yoav('get_my_plan', {}))['היום'], ['t2']);
+});
+
 test('connector: a person sees their own connection and can disconnect it', async (t) => {
   const port = 3998;
   const base = 'http://127.0.0.1:' + port;
