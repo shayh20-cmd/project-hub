@@ -15597,21 +15597,54 @@ async function readPersonal() {
 }
 /* read, change, write — and tell every open view (המשימות שלי) that the list changed */
 async function updatePersonal(mutate) {
-  const cur = await readPersonal();
-  const next = {
-    ...mutate({
-      tasks: [],
-      prefs: {},
-      ...cur
-    }),
-    _ts: Date.now()
-  };
-  await postJson(PERSONAL_ENDPOINT, next);
-  window.dispatchEvent(new CustomEvent('pm-personal', {
-    detail: next
-  }));
-  return next;
+  personalSync.writing++;
+  try {
+    const cur = await readPersonal();
+    const next = {
+      ...mutate({
+        tasks: [],
+        prefs: {},
+        ...cur
+      }),
+      _ts: Date.now()
+    };
+    await postJson(PERSONAL_ENDPOINT, next);
+    personalSync.ts = next._ts;
+    window.dispatchEvent(new CustomEvent('pm-personal', {
+      detail: next
+    }));
+    return next;
+  } finally {
+    personalSync.writing--;
+    personalSync.gen++;
+  }
 }
+/* the list also changes from outside this tab (Claude, another tab): while a view shows it, look again every
+   30 seconds and on focus. Not while a change of ours is being saved or a field is being typed in. */
+const personalSync = {
+  ts: undefined,
+  writing: 0,
+  gen: 0,
+  views: 0
+};
+async function checkPersonal() {
+  const typing = () => {
+    const el = document.activeElement;
+    return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !/^(checkbox|radio|button)$/.test(el.type));
+  };
+  if (!personalSync.views || personalSync.ts === undefined || personalSync.writing || document.hidden || typing()) return;
+  const gen = personalSync.gen;
+  try {
+    const d = await readPersonal();
+    if (personalSync.writing || gen !== personalSync.gen || typing() || (d._ts || 0) === personalSync.ts) return;
+    personalSync.ts = d._ts || 0;
+    window.dispatchEvent(new CustomEvent('pm-personal', {
+      detail: d
+    }));
+  } catch {}
+}
+setInterval(checkPersonal, 30000);
+window.addEventListener('focus', checkPersonal);
 /* a personal task has the same shape as a project task, so the list view can edit it */
 function newPersonalTask(fields) {
   return {
@@ -15636,11 +15669,15 @@ function usePersonal() {
   const [err, setErr] = useState('');
   useEffect(() => {
     let alive = true;
-    readPersonal().then(d => alive && setDoc({
-      tasks: [],
-      prefs: {},
-      ...d
-    })).catch(() => alive && setErr('לא ניתן לטעון את המשימות האישיות'));
+    personalSync.views++;
+    readPersonal().then(d => {
+      if (personalSync.ts === undefined) personalSync.ts = d._ts || 0;
+      if (alive) setDoc({
+        tasks: [],
+        prefs: {},
+        ...d
+      });
+    }).catch(() => alive && setErr('לא ניתן לטעון את המשימות האישיות'));
     const on = e => setDoc({
       tasks: [],
       prefs: {},
@@ -15649,6 +15686,7 @@ function usePersonal() {
     window.addEventListener('pm-personal', on);
     return () => {
       alive = false;
+      personalSync.views--;
       window.removeEventListener('pm-personal', on);
     };
   }, []);

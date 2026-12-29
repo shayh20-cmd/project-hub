@@ -13,6 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const myPlan = require('./my-plan');
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const ACCESS_TTL = 12 * 3600 * 1000;
@@ -318,6 +319,138 @@ module.exports = function createMcp(ctx) {
   }
   // the page's PERSONAL_PRIORITIES: דחוף, then the built-in priorities
   const personalPriorities = () => [{ id: 'urgent', label: 'דחוף' }, ...officeData().lists.priorities.map(o => ({ id: o.id, label: o.label }))];
+  /* ── התכנון שלי: the person's planning screen (המשימות שלי › מסך תכנון) ── */
+  const personalDoc = c => ({ tasks: [], prefs: {}, ...readJson(personalFileOf(c.who)) });
+  const planOf = doc => (doc.prefs && doc.prefs.plan) || {};
+  function setPlanKeys(doc, entries) {
+    const plan = { ...planOf(doc) };
+    for (const [key, entry] of entries) { if (entry) plan[key] = entry; else delete plan[key]; }
+    doc.prefs = { ...(doc.prefs || {}), plan };
+  }
+  const isOpen = t => statusOf(t) !== 'C';
+  const PERSONAL_REFS = ['me', 'personal', 'אישי', 'משימות אישיות'].map(bare);
+  const isPersonalRef = ref => PERSONAL_REFS.includes(bare(ref));
+  const idsOf = x => x.assigneeIds || (x.assigneeId ? [x.assigneeId] : []);
+  function findPersonal(doc, ref) {
+    const list = doc.tasks || [];
+    const byId = list.find(t => t.id === ref);
+    if (byId) return byId;
+    const hits = bare(ref) ? list.filter(t => isOpen(t) && bare(t.title).includes(bare(ref))) : [];
+    if (hits.length === 1) return hits[0];
+    if (hits.length > 1) throw new ToolError(`"${ref}" matches ${hits.length} personal tasks; pass the id. ` + hits.slice(0, 8).map(t => t.id + ' ' + t.title).join(' | '));
+    throw new ToolError(`No personal task "${ref}". Use list_personal_tasks to find its id.`);
+  }
+  // the execution log's open items join the planning screen, for whoever sees the execution track
+  function execItemsOf(doc, c, today) {
+    if (!canExec(c.me)) return null;
+    const L = execLogic().L;
+    if (!L.execLogSheet || !L.execTaskClosed) return null;
+    const sheet = L.execLogSheet(doc);
+    return sheet ? { L, sheet, open: (sheet.tasks || []).filter(t => !L.execTaskClosed(t, today)) } : null;
+  }
+  /* Every open task the screen draws from: the personal ones, and in each project of mine the tasks I am on
+     (or on an open subtask of), all of them where I am the manager, and any I put in my plan. */
+  function plannerRows(c, personal, only) {
+    const today = todayISO(), plan = planOf(personal), rows = [];
+    const add = (key, t, x) => {
+      const p = plan[key], late = t.dueDate && t.dueDate < today;
+      rows.push({
+        ...x, due: t.dueDate || '', section: myPlan.sectionOf(p, today),
+        level: myPlan.priorityLevel(t.priority, x.pris),
+        pressure: myPlan.pressureOf({ due: t.dueDate, status: x.status, delay: x.delay }, today),
+        out: {
+          id: t.id, project: x.code, title: (t.exNo ? t.exNo + ' ' : '') + (t.title || ''), stage: x.stage,
+          status: x.statusLabel, priority: (x.pris.find(o => o.id === t.priority) || {}).label || undefined,
+          due: t.dueDate || undefined, days_late: late ? myPlan.daysBetween(t.dueDate, today) : undefined,
+          planned: p ? myPlan.SECTIONS[myPlan.sectionOf(p, today)] : undefined,
+          planned_for: p && p.b === 'tomorrow' && p.d > today ? p.d : undefined,
+          rolled_from: myPlan.rolledOf(p, today) || undefined,
+          update_waiting_days: x.delay != null ? x.delay : undefined,
+          shared_with: x.others && x.others.length ? x.others : undefined,
+          not_assigned_to_me: x.mine ? undefined : true,
+          link: x.link
+        }
+      });
+    };
+    if (!only || only === 'me') {
+      const pris = personalPriorities(), sts = officeData().lists.statuses;
+      for (const t of personal.tasks || []) {
+        const status = statusOf(t);
+        if (isOpen(t)) add('me:' + t.id, t, { projId: 'me', code: 'אישי', pris, status, delay: null, mine: true, statusLabel: (sts.find(o => o.id === status) || {}).label, link: c.base + '/project_hub_01?go=mytasks' });
+      }
+    }
+    for (const p of only === 'me' ? [] : only ? [only] : projectsFor(c.me, c.reg)) {
+      const doc = migratedExec(readJson(p.file));
+      const m = (doc.team || []).find(x => x.staffId === c.me.id);
+      const manager = !!m && (m.access || 'manager') === 'manager';
+      const pris = projList(doc, 'priorities', c.reg), sts = projList(doc, 'statuses', c.reg);
+      const team = teamOf(doc);
+      const conf = (doc.builtinConfig || {}).__owner_status || {};
+      const limit = conf.delayThreshold == null ? null : conf.delayThreshold;
+      const others = t => idsOf(t).filter(id => id !== c.me.id).map(id => (team.find(x => x.id === id) || {}).name || id);
+      eachTask(doc, (t, s, st) => {
+        const status = statusOf(t), key = p.id + ':' + t.id;
+        if (status === 'C') return;
+        const mine = !!m && (idsOf(t).includes(c.me.id) || (t.subtasks || []).some(x => !x.done && idsOf(x).includes(c.me.id)));
+        if (!mine && !manager && !plan[key]) return;
+        add(key, t, { projId: p.id, code: p.code, pris, status, mine, others: others(t), stage: pathOf(st, s), delay: myPlan.updateDelay(t.events, limit, today), statusLabel: (sts.find(o => o.id === status) || {}).label, link: linkOf(c.base, p.id, s.id, t.id) });
+      });
+      const ex = execItemsOf(doc, c, today);
+      for (const t of ex ? ex.open : []) {
+        const mine = !!m && idsOf(t).includes(c.me.id), key = p.id + ':' + t.id;
+        if (!mine && !manager && !plan[key]) continue;
+        const wait = ex.L.execBall(t, today) === 'ARCH' ? ex.L.execWaitingT(t, today) : 0;
+        add(key, t, { projId: p.id, code: p.code, pris, exec: true, mine, others: others(t), stage: ex.sheet.name, status: t.statusOverride ? t.statusId : '', delay: wait && wait >= (limit == null ? 5 : limit) ? wait : null, statusLabel: statusText(ex.L, t, today), link: execLinkOf(c.base, p.id, t.id) });
+      }
+    }
+    return rows.sort((a, b) => (a.exec ? 1 : 0) - (b.exec ? 1 : 0) || (a.due || '9').localeCompare(b.due || '9'));
+  }
+  /* one open task to place in the plan: { key, id, title, code } */
+  function planTarget(c, personal, x) {
+    const ref = String(x.task || '').trim();
+    if (!ref) throw new ToolError('Every item needs a task');
+    const asPersonal = t => {
+      if (!isOpen(t)) throw new ToolError(`"${t.title}" is already done`);
+      return { key: 'me:' + t.id, id: t.id, title: t.title, project: 'אישי' };
+    };
+    if (x.project && isPersonalRef(x.project)) return asPersonal(findPersonal(personal, ref));
+    const today = todayISO();
+    const inProject = (p, byIdOnly) => {
+      const doc = migratedExec(readJson(p.file));
+      const as = t => ({ key: p.id + ':' + t.id, id: t.id, title: t.title, project: p.code });
+      let hit = null;
+      eachTask(doc, t => { if (t.id === ref) hit = t; });
+      if (!hit) {
+        const ex = execItemsOf(doc, c, today);
+        const e = ex && (ex.sheet.tasks || []).find(t => t.id === ref || t.exNo && t.exNo === ref.toUpperCase() && !byIdOnly);
+        if (e && ex.L.execTaskClosed(e, today)) throw new ToolError(`"${e.title}" is already closed`);
+        if (e) return as(e);
+      }
+      if (!hit && byIdOnly) return null;
+      if (!hit) hit = findTask(doc, ref).t;
+      if (statusOf(hit) === 'C') throw new ToolError(`"${hit.title}" is already done`);
+      return as(hit);
+    };
+    if (x.project) return inProject(findProject(c.me, c.reg, x.project));
+    const own = (personal.tasks || []).find(t => t.id === ref);
+    const hits = [...(own ? [asPersonal(own)] : []), ...projectsFor(c.me, c.reg).map(p => inProject(p, true)).filter(Boolean)];
+    if (hits.length === 1) return hits[0];
+    if (hits.length) throw new ToolError(`Task id "${ref}" is in more than one place (${hits.map(h => h.project).join(', ')}); say which project.`);
+    throw new ToolError(`No open task with id "${ref}". Without a project, pass the id from get_my_plan; with one ("אישי" for a personal task), part of the title is enough.`);
+  }
+  const WHEN_ARG = { type: 'string', enum: Object.keys(myPlan.WHEN), description: 'today (היום), tomorrow (מחר; the screen shows it under השבוע until that day), week (השבוע), later (בהמשך), none (take it out of the plan)' };
+  // a personal task as the tools show it
+  function personalBrief(t, plan) {
+    const pris = personalPriorities(), sts = officeData().lists.statuses, today = todayISO();
+    return {
+      id: t.id, title: t.title, status: (sts.find(x => x.id === statusOf(t)) || {}).label || statusOf(t),
+      priority: (pris.find(p => p.id === t.priority) || {}).label || undefined,
+      planned: myPlan.SECTIONS[myPlan.sectionOf(plan['me:' + t.id], today)],
+      start: t.startDate || undefined, due: t.dueDate || undefined, comment: t.comment || undefined,
+      description: textOf(t.description) || undefined,
+      subtasks: (t.subtasks || []).length ? t.subtasks.map(x => ({ id: x.id, title: x.title, done: !!x.done })) : undefined
+    };
+  }
   const logEntry = (me, text) =>({ id: uid(), at: Date.now(), user: me.name + ' (Claude)', text });
   function canWrite(me) { if (ROLE_RANK[me.role] < ROLE_RANK.editor) throw new ToolError('Your role in Project Hub is viewer: you can read, not change.'); }
 
@@ -880,7 +1013,7 @@ module.exports = function createMcp(ctx) {
     {
       name: 'create_personal_tasks',
       title: 'Add personal tasks',
-      description: 'Add one or more tasks to the signed-in person\'s own personal tasks (משימות אישיות, shown in המשימות שלי) — not to a project. Use when the user says "add to my personal tasks", "תוסיף לי משימה אישית", "תזכיר לי…" or names no project for something of their own. Show the list you are about to add (title, priority, due) and add only after they confirm. Defaults: start today, due in 14 days, priority בינונית.',
+      description: 'Add one or more tasks to the signed-in person\'s own personal tasks (משימות אישיות, shown in המשימות שלי) — not to a project. Use when the user says "add to my personal tasks", "תוסיף לי משימה אישית", "תזכיר לי…" or names no project for something of their own. Show the list you are about to add (title, priority, due) and add only after they confirm. Defaults: start today, due in 14 days, priority בינונית, not placed in the plan (התכנון שלי) unless plan is given.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -891,6 +1024,7 @@ module.exports = function createMcp(ctx) {
               properties: {
                 title: { type: 'string' },
                 priority: { type: 'string', description: 'דחוף | גבוהה | בינונית | נמוכה (or the id)' },
+                plan: WHEN_ARG,
                 start_date: { type: 'string', description: 'YYYY-MM-DD' },
                 due_date: { type: 'string', description: 'YYYY-MM-DD' },
                 note: { type: 'string', description: 'Short comment shown in the task row' },
@@ -923,27 +1057,176 @@ module.exports = function createMcp(ctx) {
             activityLog: [logEntry(c.me, 'נוצרה דרך Claude')]
           };
         });
-        writePersonal(c, doc => { doc.tasks = [...doc.tasks, ...made]; });
+        const placed = args.tasks.map((x, i) => ['me:' + made[i].id, myPlan.entryFor(x.plan, todayISO())]).filter(([, e]) => e);
+        writePersonal(c, doc => { doc.tasks = [...doc.tasks, ...made]; if (placed.length) setPlanKeys(doc, placed); });
+        const plan = Object.fromEntries(placed);
         const link = c.base + '/project_hub_01?go=mytasks';
-        return { list: 'משימות אישיות', created: made.map(t => ({ id: t.id, title: t.title, priority: (pris.find(p => p.id === t.priority) || {}).label, due: t.dueDate, link })) };
+        return { list: 'משימות אישיות', created: made.map(t => ({ id: t.id, title: t.title, priority: (pris.find(p => p.id === t.priority) || {}).label, planned: myPlan.SECTIONS[myPlan.sectionOf(plan['me:' + t.id], todayISO())], due: t.dueDate, link })) };
       }
     },
     {
       name: 'list_personal_tasks',
       title: 'Personal tasks',
-      description: 'The signed-in person\'s own personal tasks (משימות אישיות), open ones only unless include_done; due date first.',
+      description: 'The signed-in person\'s own personal tasks (משימות אישיות), open ones only unless include_done; due date first. Each shows where it stands in התכנון שלי (planned) and its subtasks.',
       inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'Words in the title or comment' }, include_done: { type: 'boolean' } }, additionalProperties: false },
       annotations: { readOnlyHint: true, openWorldHint: false },
       run(args, c) {
-        const doc = readJson(personalFileOf(c.who));
-        const pris = personalPriorities(), sts = officeData().lists.statuses;
+        const doc = personalDoc(c);
         const words = bare(args.query || '').split(' ').filter(Boolean);
         const tasks = (doc.tasks || [])
           .filter(t => args.include_done || !(t.done || statusOf(t) === 'C'))
           .filter(t => !words.length || words.every(w => bare([t.title, t.comment].join(' ')).includes(w)))
           .sort((a, b) => (a.dueDate || '9999') < (b.dueDate || '9999') ? -1 : (a.dueDate || '9999') > (b.dueDate || '9999') ? 1 : 0)
-          .map(t => ({ id: t.id, title: t.title, status: (sts.find(x => x.id === statusOf(t)) || {}).label || statusOf(t), priority: (pris.find(p => p.id === t.priority) || {}).label || undefined, due: t.dueDate || undefined, comment: t.comment || undefined }));
+          .map(t => personalBrief(t, planOf(doc)));
         return { count: tasks.length, tasks, link: c.base + '/project_hub_01?go=mytasks' };
+      }
+    },
+    {
+      name: 'update_personal_task',
+      title: 'Update a personal task',
+      description: 'Change one of the signed-in person\'s own personal tasks (משימות אישיות): title, status (בוצע closes it), priority, dates, comment, description, subtasks, or its place in התכנון שלי. Only what you pass changes. Confirm with the user before calling, unless they already said exactly what to change.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          task: { type: 'string', description: 'Task id (from get_my_plan or list_personal_tasks) or a unique part of its title' },
+          title: { type: 'string' },
+          status: { type: 'string', description: 'Status (id or label), e.g. בוצע' },
+          priority: { type: 'string', description: 'דחוף | גבוהה | בינונית | נמוכה (or the id)' },
+          start_date: { type: 'string', description: 'YYYY-MM-DD, or "" to clear it' },
+          due_date: { type: 'string', description: 'YYYY-MM-DD, or "" to clear it' },
+          note: { type: 'string', description: 'Replaces the row comment' },
+          description: { type: 'string', description: 'Replaces the longer description' },
+          add_subtasks: { type: 'array', items: { type: 'string' }, description: 'Titles of subtasks to add' },
+          complete_subtasks: { type: 'array', items: { type: 'string' }, description: 'Subtask ids or titles to mark done' },
+          add_mail_url: { type: 'string' },
+          plan: WHEN_ARG
+        },
+        required: ['task'], additionalProperties: false
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      run(args, c) {
+        const { task: ref, plan, description, add_subtasks: subs, ...rest } = args;
+        if (rest.title != null && !rest.title.trim()) throw new ToolError('A task needs a title');
+        if ((subs || []).some(x => !String(x).trim())) throw new ToolError('Every subtask needs a title');
+        const lists = { statuses: officeData().lists.statuses, priorities: personalPriorities(), disciplines: officeData().lists.disciplines };
+        const updated = writePersonal(c, doc => {
+          const t = findPersonal(doc, ref);
+          let n = changeTask(lists, t, { ...rest, ...(subs ? { add_subtasks: subs.map(title => ({ title })) } : {}) }, c);
+          if (args.start_date === '') n.startDate = '';
+          if (args.due_date === '') n.dueDate = '';
+          if (description != null) n = { ...n, description: esc(description).replace(/\n/g, '<br>'), activityLog: [...(n.activityLog || []), logEntry(c.me, 'התיאור עודכן')] };
+          doc.tasks = doc.tasks.map(x => x.id === t.id ? n : x);
+          if (plan) setPlanKeys(doc, [['me:' + t.id, myPlan.entryFor(plan, todayISO())]]);
+          return personalBrief(n, planOf(doc));
+        });
+        return { list: 'משימות אישיות', updated, link: c.base + '/project_hub_01?go=mytasks' };
+      }
+    },
+    {
+      name: 'delete_personal_task',
+      title: 'Delete a personal task',
+      description: 'Delete one of the signed-in person\'s own personal tasks. Only when they asked for a deletion: name the exact task (title, id) and get an explicit yes. A finished task is marked בוצע with update_personal_task, not deleted. A copy is kept on the server.',
+      inputSchema: { type: 'object', properties: { task: { type: 'string', description: 'Task id — use the id, not a title, so the right task goes' } }, required: ['task'], additionalProperties: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+      run(args, c) {
+        const deleted = writePersonal(c, doc => {
+          const t = doc.tasks.find(x => x.id === args.task);
+          if (!t) throw new ToolError(`No personal task with id "${args.task}". Find it with list_personal_tasks and pass its id.`);
+          const at = new Date().toISOString();
+          const dir = path.join(DATA_DIR, 'deleted', 'personal', path.basename(personalFileOf(c.who), '.json'));
+          fs.mkdirSync(dir, { recursive: true });
+          writeJsonAtomic(path.join(dir, at.replace(/[:.]/g, '-') + '-' + t.id + '.json'), { deletedBy: c.me.name + ' (Claude)', at, plan: planOf(doc)['me:' + t.id] || null, task: t });
+          doc.tasks = doc.tasks.filter(x => x.id !== t.id);
+          setPlanKeys(doc, [['me:' + t.id, null]]);
+          return { id: t.id, title: t.title };
+        });
+        return { list: 'משימות אישיות', deleted, kept_copy: true };
+      }
+    },
+    {
+      name: 'get_my_plan',
+      title: 'My plan',
+      description: 'The signed-in person\'s own planning screen (התכנון שלי, in המשימות שלי): the tasks they placed under היום / השבוע / בהמשך, from all their projects and their personal tasks (project "אישי") together. Use for "מה יש לי היום", "מה התכנון שלי השבוע", "מה על השולחן שלי". The heading is where they placed the task, not its deadline: due and days_late are separate, and rolled_from is an earlier day it was planned for and not finished. attention_counts says how many tasks press on the other side of the screen (דורש תשומת לב); pass include_attention to list them.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          section: { type: 'string', enum: Object.keys(myPlan.SECTIONS), description: 'Only one heading: today (היום), week (השבוע), later (בהמשך)' },
+          project: { type: 'string', description: 'Only one project (code, name or id), or "אישי" for the personal tasks' },
+          include_attention: { type: 'boolean', description: 'Also list דורש תשומת לב: late (באיחור), near (יעד קרוב), stuck (עדכון מתעכב), urgent (דחוף). A task already in the plan carries planned' },
+          include_rest: { type: 'boolean', description: 'Also list the open tasks that are neither planned nor pressing (שאר המשימות)' }
+        },
+        additionalProperties: false
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      run(args, c) {
+        const personal = personalDoc(c), prefs = personal.prefs || {};
+        const only = !args.project ? null : isPersonalRef(args.project) ? 'me' : findProject(c.me, c.reg, args.project);
+        const all = plannerRows(c, personal, only);
+        // the screen's own choices: hidden projects, "כולל משימות הצוות", "כולל עדיפות גבוהה"
+        const hide = only ? {} : prefs.mtHideProj || {};
+        const rows = all.filter(r => !hide[r.projId === 'me' ? '__me' : r.projId]);
+        const hidden = all.filter(r => hide[r.projId === 'me' ? '__me' : r.projId]);
+        const pressable = rows.filter(r => r.mine || prefs.mtTeamToo !== false);
+        const attention = {
+          late: pressable.filter(r => r.pressure === 'late'),
+          near: pressable.filter(r => r.pressure === 'near'),
+          stuck: pressable.filter(r => r.pressure === 'stuck'),
+          urgent: pressable.filter(r => r.level === 'urgent' || r.level === 'high' && !prefs.mtUrgentOnly)
+        };
+        const rest = pressable.filter(r => !r.section && !r.pressure && !Object.values(attention).some(l => l.includes(r)));
+        const LIMIT = 60;
+        const cut = {};
+        const list = (name, l) => { if (l.length > LIMIT) cut[name] = l.length; return l.slice(0, LIMIT).map(r => r.out); };
+        return {
+          today: todayISO(),
+          plan: Object.entries(myPlan.SECTIONS).filter(([id]) => !args.section || args.section === id)
+            .map(([id, label]) => { const l = rows.filter(r => r.section === id); return { section: id, label, count: l.length, tasks: l.map(r => r.out) }; }),
+          attention_counts: Object.fromEntries(Object.entries(attention).map(([k, l]) => [k, l.length])),
+          ...(args.include_attention ? { attention: Object.fromEntries(Object.entries(attention).map(([k, l]) => [k, list(k, l)])) } : {}),
+          rest_count: rest.length,
+          ...(args.include_rest ? { rest: list('rest', rest) } : {}),
+          ...(Object.keys(cut).length ? { cut_to_first: LIMIT, full_counts: cut } : {}),
+          ...(hidden.length ? { hidden_on_screen: { projects: [...new Set(hidden.map(r => r.out.project))], planned_tasks: hidden.filter(r => r.section).length, note: 'The person hid these projects on the screen; pass project to read one.' } } : {}),
+          link: c.base + '/project_hub_01?go=mytasks'
+        };
+      }
+    },
+    {
+      name: 'set_my_plan',
+      title: 'Change my plan',
+      description: 'Place tasks in the signed-in person\'s own plan (התכנון שלי), move them between היום / מחר / השבוע / בהמשך, or take them out. Works for project tasks, execution items and personal tasks, several in one call. Private: it changes no date, status or owner, and nobody else sees it. When the user said which tasks go where, just do it; when the division is your suggestion, show it first and write after a yes.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          items: {
+            type: 'array', minItems: 1, maxItems: 100,
+            items: {
+              type: 'object',
+              properties: {
+                task: { type: 'string', description: 'Task id (from get_my_plan, search_tasks…); with project, a unique part of the title also works' },
+                project: { type: 'string', description: 'The task\'s project (code, name or id), or "אישי" for a personal task' },
+                when: WHEN_ARG
+              },
+              required: ['task', 'when'], additionalProperties: false
+            }
+          }
+        },
+        required: ['items'], additionalProperties: false
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      run(args, c) {
+        const today = todayISO();
+        const changed = writePersonal(c, doc => {
+          const out = args.items.map(x => {
+            if (!Object.prototype.hasOwnProperty.call(myPlan.WHEN, x.when)) throw new ToolError(`Unknown when "${x.when}". Options: ` + Object.keys(myPlan.WHEN).join(', '));
+            return { ...planTarget(c, doc, x), was: null, entry: myPlan.entryFor(x.when, today) };
+          });
+          for (const o of out) o.was = planOf(doc)[o.key];
+          setPlanKeys(doc, out.map(o => [o.key, o.entry]));
+          return out;
+        });
+        const label = p => p ? myPlan.SECTIONS[myPlan.sectionOf(p, today)] : myPlan.WHEN.none;
+        return { changed: changed.map(o => ({ id: o.id, project: o.project, title: o.title, was: label(o.was), now: label(o.entry), planned_for: o.entry && o.entry.b === 'tomorrow' ? o.entry.d : undefined })), link: c.base + '/project_hub_01?go=mytasks' };
       }
     },
     {
@@ -1608,7 +1891,8 @@ module.exports = function createMcp(ctx) {
     'Before adding or changing anything, call get_project for the project, map what the user said onto its real stages, disciplines (תחום), priorities and team, and show a short table of exactly what you will write. Write only after the user confirms. Never invent a project, stage, discipline or person — ask.',
     'Meeting minutes (a PDF or text the user shares): work out the project (list_projects, get_project) and record the minutes word for word in Project Hub\'s meeting format with one create_meeting call (add_meeting_items for a meeting already there). Copy every item exactly as written; fix only what text extraction broke (reversed parentheses, dropped characters), never reword or summarise. Keep the document\'s structure in item numbers: each heading is an item numbered "1", "2"… whose topic is the heading, items under it "1.1", "1.2", sub-items "1.1.1". Header: subject as title, the date, recorded_by and distribution as written; participants as_written "name (role)" exactly as in the minutes, each with a tag for who it is in the project — the tag known_participants (get_project) gave the same person in earlier meetings (tags the user made; follow them, also for spelling variants), else the matching team member or contact from get_project (spelling variants and the role help), otherwise the discipline when only the profession is clear; leave the tag out when unsure, the user tags those in the page (the result lists them as participants_untagged; tell the user). Responsible (for): the project discipline closest to what is written — a profession maps directly, a name through that participant\'s role in the minutes; omit when nothing fits. Due: a date goes in due_date; anything else (מיידי, ל.ר) stays in the item text. The user decides which items become a task, a milestone (אבן דרך) or a planning principle (עקרון תכנון), usually in the same message as the file ("4 ו־7 משימות, 1 אבן דרך"); every other item is minutes only (action none). Do not propose conversions yourself; if the user did not say, ask once which items, listing the numbers. Tasks go to the default stage unless the user names another, with the due date the user gives (task_due_date), otherwise the default; the minutes keep their own date and responsible. Before writing, show the numbered table (number, item as written, responsible, due, what it becomes) and write after the user confirms. Updates or subtasks on existing tasks only when the user asks for them.',
     'Before a meeting ("תכין לי בריף לישיבה השבועית", "מה על השולחן לישיבה מחר"): call meeting_brief for the project (days = the time since the last meeting, 7 for a weekly one) and write the brief in Hebrew, in the chat, without writing anything to Project Hub. Order: two or three lines on where the project stands; the previous meeting\'s items that are still open, grouped by discipline / responsible, each with what happened since (the linked task\'s latest update) or "no progress recorded"; what moved this week; late or stuck tasks and decisions needed; what is due before the next meeting, milestones included; then a short proposed agenda. Quote item numbers from the minutes and give task links. Say plainly when there is no previous meeting or nothing changed; do not invent progress.',
-    'Personal tasks (משימות אישיות) are the person\'s own private list, shown with their project tasks in המשימות שלי. When they ask for a task of their own ("תוסיף לי משימה אישית", "add to my personal tasks", "תזכיר לי…") or name no project for it, use create_personal_tasks — no project and no get_project needed — after showing what you will add; list_personal_tasks reads them. If it is unclear whether a task belongs to a project or to them, ask.',
+    'Personal tasks (משימות אישיות) are the person\'s own private list, shown with their project tasks in המשימות שלי. When they ask for a task of their own ("תוסיף לי משימה אישית", "add to my personal tasks", "תזכיר לי…") or name no project for it, use create_personal_tasks — no project and no get_project needed — after showing what you will add; list_personal_tasks reads them, update_personal_task changes or closes one, delete_personal_task removes one. If it is unclear whether a task belongs to a project or to them, ask.',
+    'The person\'s own plan (התכנון שלי, the planning screen of המשימות שלי) holds the tasks they mean to work on under היום / השבוע / בהמשך, project tasks and personal ones together. For "מה יש לי היום / השבוע", "מה בתכנון שלי" call get_my_plan and answer under those same three headings, in that order, each task with its project (אישי for a personal one) and its deadline; mark what is late and what rolled over from an earlier day. For "תעביר להיום", "תדחה לשבוע", "תוציא מהתכנון" use set_my_plan — it moves the task in their plan only; a change of deadline is update_task (or update_personal_task). When asked to help plan the day or week, read with include_attention, propose a division, and write after a yes. A project task in the plan is finished with update_task (status בוצע); when shared_with names others, or not_assigned_to_me is set, say so and ask before closing it.',
     'Progress on an existing task is recorded as an update (update_task.add_update), not by editing the title. An update\'s owner is a discipline — who holds the ball after this step.',
     'Delete only when the user asked to delete: name the exact task (title, stage, id), get an explicit yes, then call delete_task with the id. Never delete to "clean up" on your own.',
     'Dates are YYYY-MM-DD. Defaults: start today, due in 14 days. After writing, give the user the task links.',
@@ -2055,7 +2339,7 @@ document.querySelectorAll('input[type=file]').forEach(function(inp){inp.onchange
         return reply({
           protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'project-hub', title: 'Project Hub', version: '1.4.0' },
+          serverInfo: { name: 'project-hub', title: 'Project Hub', version: '1.5.0' },
           instructions: INSTRUCTIONS
         });
       }
