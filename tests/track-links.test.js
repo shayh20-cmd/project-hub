@@ -81,7 +81,7 @@ const reqAfter = (tasks, req) => {
 
 test('a submission keeps the matter open even when the task was ticked done', () => {
   const s = summaryOf([task('a', { trackLinks: [link('r1')], statusId: 'C', statusOverride: true, events: [sent(12)] })]);
-  assert.strictEqual(s.text, 'ממתינים לתשובה 12 ימים: מכון הבקרה');
+  assert.strictEqual(s.text, '12 ימים אצל מכון הבקרה: משימה a');
 });
 
 test('a reminder does not restart the wait; comments end it; a resubmission starts a new one', () => {
@@ -89,6 +89,7 @@ test('a reminder does not restart the wait; comments end it; a resubmission star
   assert.strictEqual(of([sent(12), sent(3)]).days, 12);
   assert.strictEqual(of([sent(12), { status: 'comments', assignee: '', date: ago(5) }]).state, 'comments');
   assert.strictEqual(of([sent(12), { status: 'comments', assignee: '', date: ago(5) }, sent(2)]).days, 2);
+  assert.strictEqual(of([sent(12), sent(3, 'SAFE')]).state, 'comments', 'passed on to a consultant');
   assert.strictEqual(of([{ status: 'sent', assignee: 'SAFE', date: ago(2) }]), null);
 });
 
