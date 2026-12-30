@@ -1,0 +1,79 @@
+/* קשור לרישוי / סטטוס אישור — runs the page's own functions (cut out of
+   project_hub_01.html by name), not a copy of them. */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+const page = fs.readFileSync(path.join(__dirname, '..', 'project_hub_01.html'), 'utf8');
+const between = (a, b) => {
+  const i = page.indexOf(a);
+  const j = page.indexOf(b, i);
+  assert.ok(i > 0 && j > i, 'not found in the page: ' + a);
+  return page.slice(i, j);
+};
+const DAY = 86400000;
+const ago = n => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
+
+const api = new Function(`
+  const COL_ORDER_DEFAULT=['__name','__status','__priority','__discipline','__owner_status','__assignee','__dates','__comment'];
+  const React={createContext:()=>null};
+  const tx=(s,v)=>s.replace(/\\{(\\w+)\\}/g,(m,k)=>v&&k in v?v[k]:m);
+  const asTyped=s=>s,nameIn=s=>s;
+  const DISCIPLINE_FULL_NAMES={SAFE:'בטיחות'};
+  const EV_STATUSES={missing:{label:'חסר'},progress:{label:'בעבודה'},comments:{label:'יש הערות'},approved:{label:'מאושר'}};
+  const getTaskProcessEvents=t=>t.events||[];
+  const latestUpdateOf=ev=>[...ev].sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const evCountStart=latestUpdateOf,evCountEnd=()=>new Date().toISOString().slice(0,10);
+  const daysLessHolds=(id,a,b)=>Math.round((new Date(b)-new Date(a))/${DAY});
+  const taskStatusEff=t=>t.statusOverride||!(t.events||[]).length?t.statusId:latestUpdateOf(t.events).status==='approved'?'C':'I';
+  ${between("const LINK_TRACK='licensing';", 'const openTaskElsewhere')}
+  ${between('function linkedState(task)', '/* ניהול תכנון → קשור לרישוי */')}
+  ${between('function deepEq(a,b)', 'function mergeDocs(')}
+  return{buildTrackLinkCtx,approvalSummary,colOrderWithLinks,mergeValue};`)();
+
+const DISC = [{ id: 'SAFE', label: 'SAFE' }];
+const task = (id, extra) => ({ id, title: 'משימה ' + id, statusId: 'N', ...extra });
+const docOf = tasks => ({ sheets: [
+  { id: 'on', type: 'list', track: null, name: 'שוטפות', tasks },
+  { id: 'l1', type: 'list', track: 'licensing', name: 'תיק מידע', tasks: [task('r1'), task('r2')] }
+] });
+const link = id => ({ id, track: 'licensing' });
+const summaryOf = (tasks, req) => {
+  const c = api.buildTrackLinkCtx(docOf(tasks), 'target');
+  return api.approvalSummary(req || task('r1'), c.linkedTo('r1'), DISC);
+};
+
+test('the summary names the linked task that has waited longest', () => {
+  const s = summaryOf([
+    task('a', { trackLinks: [link('r1')], events: [{ status: 'progress', date: ago(2), title: 'קצר' }] }),
+    task('b', { trackLinks: [link('r1'), link('r2')], events: [{ status: 'comments', assignee: 'SAFE', date: ago(12), title: 'לתקן' }] })
+  ]);
+  assert.strictEqual(s.kind, 'wait');
+  assert.strictEqual(s.open, 2);
+  assert.strictEqual(s.text, '12 ימים אצל בטיחות: לתקן');
+});
+
+test('no link, all done and approved each say so', () => {
+  assert.strictEqual(summaryOf([task('a')]).kind, 'none');
+  assert.strictEqual(summaryOf([task('a', { statusId: 'C', trackLinks: [link('r1')] })]).kind, 'ask');
+  assert.strictEqual(summaryOf([task('a', { trackLinks: [link('r1')] })], task('r1', { statusId: 'C' })).kind, 'approved');
+});
+
+test('a link to a deleted licensing task is ignored', () => {
+  const t = task('a', { trackLinks: [link('gone'), link('r2')] });
+  const c = api.buildTrackLinkCtx(docOf([t]), 'source');
+  assert.deepStrictEqual(c.reqsOf(t).map(r => r.id), ['r2']);
+});
+
+test('the columns appear only on their own screens', () => {
+  assert.ok(!api.colOrderWithLinks(null).some(c => c === '__links' || c === '__approval'));
+  assert.ok(api.colOrderWithLinks({ mode: 'source' }).includes('__links'));
+  assert.ok(api.colOrderWithLinks({ mode: 'target' }).includes('__approval'));
+  assert.strictEqual(api.buildTrackLinkCtx({ sheets: [] }, 'source'), null);
+});
+
+test('two people linking the same task at once keep both links', () => {
+  const m = api.mergeValue(task('a'), task('a', { trackLinks: [link('r1')] }), task('a', { trackLinks: [link('r2')] }));
+  assert.deepStrictEqual(m.trackLinks.map(l => l.id).sort(), ['r1', 'r2']);
+});
