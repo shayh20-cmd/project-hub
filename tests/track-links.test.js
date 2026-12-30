@@ -33,7 +33,7 @@ const api = new Function(`
   const daysLessHolds=(id,a,b)=>Math.round((new Date(b)-new Date(a))/${DAY});
   const taskStatusEff=t=>t.statusOverride||!(t.events||[]).length?t.statusId:({approved:'C',comments:'R'})[latestUpdateOf(t.events).status]||'I';
   ${between("const LINK_TRACK='licensing';", 'const openTaskElsewhere')}
-  ${between('function linkedState(task)', '/* ניהול תכנון → קשור לרישוי */')}
+  ${between('function linkedState(task)', '/* ניהול תכנון → 🔗 רישוי')}
   let n=0;const uid=()=>'u'+(++n);
   const designStageOf=d=>d.sheets.find(s=>s.type==='list'&&s.track==null);
   ${between('const HANDOVER_KEYS=', '/* רישוי → סטטוס אישור */')}
@@ -134,7 +134,7 @@ test('a link to a deleted licensing task is ignored', () => {
 
 test('the columns appear only on their own screens', () => {
   assert.ok(!api.colOrderWithLinks(null).some(c => c === '__links' || c === '__approval'));
-  assert.ok(api.colOrderWithLinks({ mode: 'source' }).includes('__links'));
+  assert.ok(!api.colOrderWithLinks({ mode: 'source' }).includes('__links'), 'the link is a tag beside the name');
   assert.ok(api.colOrderWithLinks({ mode: 'target' }).includes('__approval'));
   assert.ok(!api.colOrderWithLinks({ mode: 'target' }).includes('__owner_status'));
   assert.strictEqual(api.buildTrackLinkCtx({ sheets: [] }, 'source'), null);

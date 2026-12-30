@@ -4328,6 +4328,9 @@ Object.assign(HE_EN, {
 "קישור בין ניהול תכנון לרישוי": "Link design management to licensing",
 "פעיל בפרויקט הזה, לכל הצוות": "On in this project, for the whole team",
 "מעדכנים רק בניהול תכנון, ובמסלול הרישוי רואים מה מעכב כל אישור. כיבוי מסתיר את הקישורים ולא מוחק אותם.": "Updates are written only in design management, and the licensing track shows what holds each approval up. Turning it off hides the links and doesn't delete them.",
+"קישור לרישוי": "Link to licensing",
+"מקושרות לרישוי": "Linked to licensing",
+"לא מקושרות לרישוי": "Not linked to licensing",
 });
 
 window.I18N_HE_EN = HE_EN;
