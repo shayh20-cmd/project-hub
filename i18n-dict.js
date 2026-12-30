@@ -4297,6 +4297,8 @@ Object.assign(HE_EN, {
 "כל המשימות הסתיימו. האישור התקבל?": "All tasks are done. Was the approval received?",
 "כן, התקבל": "Yes, received",
 "{open} פתוחות": "{open} open",
+"עדכונים קודמים": "Earlier updates",
+"עדכונים קודמים שנרשמו ברישוי": "Earlier updates recorded in licensing",
 "{open} פתוחות מתוך {total}": "{open} open of {total}",
 "עוד לא נרשמו עדכונים במשימה הזו": "No updates recorded on this task yet",
 });

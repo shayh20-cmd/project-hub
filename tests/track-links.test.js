@@ -21,6 +21,8 @@ const api = new Function(`
   const tx=(s,v)=>s.replace(/\\{(\\w+)\\}/g,(m,k)=>v&&k in v?v[k]:m);
   const asTyped=s=>s,nameIn=s=>s;
   const DISCIPLINE_FULL_NAMES={SAFE:'בטיחות'};
+  const STATUSES=[{id:'N',label:'לא התחיל'},{id:'I',label:'בעבודה'},{id:'S',label:'תקוע'},{id:'C',label:'בוצע'}];
+  const getMostRecentEventStatus=t=>(t.events||[]).length?'I':t.statusId;
   const EV_STATUSES={missing:{label:'חסר'},progress:{label:'בעבודה'},comments:{label:'יש הערות'},approved:{label:'מאושר'}};
   const getTaskProcessEvents=t=>t.events||[];
   const latestUpdateOf=ev=>[...ev].sort((a,b)=>b.date.localeCompare(a.date))[0];
@@ -54,6 +56,13 @@ test('the summary names the linked task that has waited longest', () => {
   assert.strictEqual(s.text, '12 ימים אצל בטיחות: לתקן');
 });
 
+test('a status set by hand shows even when no update was written', () => {
+  const at = extra => summaryOf([task('a', { trackLinks: [link('r1')], ...extra })]).text;
+  assert.strictEqual(at({}), 'משימה a: עוד לא התחילה');
+  assert.strictEqual(at({ statusId: 'I', statusOverride: true }), 'בעבודה: משימה a');
+  assert.strictEqual(at({ statusId: 'S', statusOverride: true, events: [{ status: 'progress', date: ago(3), title: 'לתקן' }] }), 'תקוע · 3 ימים: לתקן');
+});
+
 test('no link, all done and approved each say so', () => {
   assert.strictEqual(summaryOf([task('a')]).kind, 'none');
   assert.strictEqual(summaryOf([task('a', { statusId: 'C', trackLinks: [link('r1')] })]).kind, 'ask');
@@ -70,6 +79,7 @@ test('the columns appear only on their own screens', () => {
   assert.ok(!api.colOrderWithLinks(null).some(c => c === '__links' || c === '__approval'));
   assert.ok(api.colOrderWithLinks({ mode: 'source' }).includes('__links'));
   assert.ok(api.colOrderWithLinks({ mode: 'target' }).includes('__approval'));
+  assert.ok(!api.colOrderWithLinks({ mode: 'target' }).includes('__owner_status'));
   assert.strictEqual(api.buildTrackLinkCtx({ sheets: [] }, 'source'), null);
 });
 
