@@ -4541,6 +4541,13 @@ function buildTrackLinkCtx(data,mode){
     reqsOf:t=>(t.trackLinks||[]).map(l=>l&&reqById.get(l.id)).filter(Boolean),
     linkedTo:id=>byReq.get(id)||[]};
 }
+/* Lists that gather tasks from everywhere (המשימות שלי, Home) show a matter once: an open licensing task is left out
+   while a planning task linked to it is still open. With none, or once they are all done, it is the only reminder
+   left (waiting for the body, or to be marked approved), so it shows. */
+function coveredByLinks(doc){
+  const ctx=buildTrackLinkCtx(doc,'target');if(!ctx)return new Set();
+  return new Set(ctx.reqs.filter(r=>!r.done&&ctx.linkedTo(r.id).some(l=>taskStatusEff(l.task)!=='C')).map(r=>r.id));
+}
 const openTaskElsewhere=(sheetId,taskId)=>window.dispatchEvent(new CustomEvent('ph:open-task',{detail:{sheetId,taskId}}));
 /* where a linked task stands: done, or its current update and the days it has been waiting */
 function linkedState(task){
@@ -9385,8 +9392,9 @@ const hpStats = (doc, today) => {
   let open = 0,
     overdue = 0,
     urgent = 0;
+  const covered = coveredByLinks(doc);
   (doc.sheets || []).filter(s => s.type === 'list').forEach(s => (s.tasks || []).forEach(t => {
-    if (taskStatusEff(t) === 'C') return;
+    if (taskStatusEff(t) === 'C' || covered.has(t.id)) return;
     open++;
     if (hpTaskLate(t, today)) overdue++;
     if (urgentSet.has(t.priority)) urgent++;
@@ -10206,8 +10214,10 @@ function HomeView({
       doc
     }) => {
       const discs = projList(doc, 'disciplines');
+      const covered = coveredByLinks(doc);
       (doc.sheets || []).filter(s => s.type === 'list').forEach(s => {
         (s.tasks || []).forEach(t => {
+          if (covered.has(t.id)) return;
           own.push({
             ...t,
             _status: taskStatusEff(t),
@@ -17553,8 +17563,10 @@ function MyTasksTable({
     const threshold = doc.builtinConfig?.__owner_status?.delayThreshold ?? null;
     /* the project's limit marks a delay (30 days in a new project); the one-click question comes sooner */
     const askAfter = canAnswerStuck() ? Math.min(threshold ?? STUCK_ASK_DAYS, STUCK_ASK_DAYS) : threshold;
+    const covered = coveredByLinks(doc);
     (doc.sheets || []).filter(s => s.type === 'list').forEach(s => {
       (s.tasks || []).forEach(t => {
+        if (covered.has(t.id)) return;
         const ids = t.assigneeIds || (t.assigneeId ? [t.assigneeId] : []);
         const mine = ids.includes(CURRENT_USER.id) || subtaskMine(t, CURRENT_USER.id);
         if (!mine && !iManageIt && !projectOnly) return;
