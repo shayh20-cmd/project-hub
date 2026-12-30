@@ -19,7 +19,7 @@ const api = new Function(`
   const COL_ORDER_DEFAULT=['__name','__status','__priority','__discipline','__owner_status','__assignee','__dates','__comment'];
   const React={createContext:()=>null};
   const tx=(s,v)=>s.replace(/\\{(\\w+)\\}/g,(m,k)=>v&&k in v?v[k]:m);
-  const IS_LTR=()=>false,nameForLang=s=>s,projList=()=>STATUSES,todayISO=()=>new Date().toISOString().slice(0,10),fmtDateNumeric=s=>s;
+  const IS_LTR=()=>false,nameForLang=s=>s,projList=(d,k)=>k==='disciplines'?[{id:'REF',label:'ref'},{id:'SAFE',label:'SAFE'},{id:'REF',label:'REF'}]:STATUSES,todayISO=()=>new Date().toISOString().slice(0,10),fmtDateNumeric=s=>s;
   const HOLD_INDEX={byTask:new Map()};
   const asTyped=s=>s,nameIn=s=>s;
   const DISCIPLINE_FULL_NAMES={SAFE:'בטיחות'};
@@ -37,7 +37,7 @@ const api = new Function(`
   ${between('function deepEq(a,b)', 'function mergeDocs(')}
   return{HOLD_INDEX,submissionOf,syncLinkedStatuses,buildTrackLinkCtx,approvalSummary,colOrderWithLinks,mergeValue};`)();
 
-const DISC = [{ id: 'SAFE', label: 'SAFE' }];
+const DISC = [{id:'SAFE',label:'SAFE'},{id:'REF',label:'REF'}];
 const task = (id, extra) => ({ id, title: 'משימה ' + id, statusId: 'N', ...extra });
 const docOf = tasks => ({ sheets: [
   { id: 'on', type: 'list', track: null, name: 'שוטפות', tasks },
@@ -72,7 +72,7 @@ test('no link, all done and approved each say so', () => {
   assert.strictEqual(summaryOf([task('a', { trackLinks: [link('r1')] })], task('r1', { statusId: 'C' })).kind, 'approved');
 });
 
-const sent = (n, who = 'AU_CONTROL') => ({ status: 'sent', assignee: who, date: ago(n) });
+const sent = (n, who = 'REF') => ({ status: 'sent', assignee: who, date: ago(n) });
 const reqAfter = (tasks, req) => {
   const d = docOf(tasks);
   if (req) d.sheets[1].tasks[0] = req;
@@ -81,11 +81,11 @@ const reqAfter = (tasks, req) => {
 
 test('a submission keeps the matter open even when the task was ticked done', () => {
   const s = summaryOf([task('a', { trackLinks: [link('r1')], statusId: 'C', statusOverride: true, events: [sent(12)] })]);
-  assert.strictEqual(s.text, '12 ימים אצל מכון הבקרה: משימה a');
+  assert.strictEqual(s.text, '12 ימים אצל גורם מאשר: משימה a');
 });
 
 test('a reminder does not restart the wait; comments end it; a resubmission starts a new one', () => {
-  const of = events => api.submissionOf(task('a', { events }));
+  const of = events => api.submissionOf(task('a', { events }), new Set(['REF']));
   assert.strictEqual(of([sent(12), sent(3)]).days, 12);
   assert.strictEqual(of([sent(12), { status: 'comments', assignee: '', date: ago(5) }]).state, 'comments');
   assert.strictEqual(of([sent(12), { status: 'comments', assignee: '', date: ago(5) }, sent(2)]).days, 2);
@@ -100,7 +100,7 @@ test('the licensing status follows the tasks: stuck, comments, work, approval', 
   assert.strictEqual(at({ statusId: 'I' }, {}), 'I');
   assert.strictEqual(at({ statusId: 'S' }, { statusId: 'I' }), 'S');
   assert.strictEqual(at({ statusId: 'C' }), 'I', 'done work is not an approval');
-  assert.strictEqual(at({ statusId: 'C' }, { events: [sent(9), { status: 'approved', assignee: 'AU_CONTROL', date: ago(1) }] }), 'C');
+  assert.strictEqual(at({ statusId: 'C' }, { events: [sent(9), { status: 'approved', assignee: 'REF', date: ago(1) }] }), 'C');
 });
 
 test('a status set by hand on the licensing task is respected', () => {
