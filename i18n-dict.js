@@ -4280,6 +4280,7 @@ Object.assign(HE_EN, {
 "באיזה פרויקט?": "Which project?",
 "שם אבן הדרך": "Milestone name",
 "בפרויקט ניהול אין אבני דרך ועקרונות תכנון": "A management project has no milestones or design principles",
+"חיפוש": "Search",
 });
 
 window.I18N_HE_EN = HE_EN;
