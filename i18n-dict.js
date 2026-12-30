@@ -4323,6 +4323,11 @@ Object.assign(HE_EN, {
 "עבר אל {who}: {t}": "Passed to {who}: {t}",
 "בטל עדכון": "Undo",
 "נבדק ב־{date}, אין שינוי": "Checked {date}, no change",
+"העברה לניהול תכנון": "Move to design management",
+"נוצרת משימה מקושרת בניהול תכנון, עם העדכונים שנרשמו כאן. כאן לא נמחק דבר": "Creates a linked task in design management with the updates written here. Nothing is deleted here",
+"קישור בין ניהול תכנון לרישוי": "Link design management to licensing",
+"פעיל בפרויקט הזה, לכל הצוות": "On in this project, for the whole team",
+"מעדכנים רק בניהול תכנון, ובמסלול הרישוי רואים מה מעכב כל אישור. כיבוי מסתיר את הקישורים ולא מוחק אותם.": "Updates are written only in design management, and the licensing track shows what holds each approval up. Turning it off hides the links and doesn't delete them.",
 });
 
 window.I18N_HE_EN = HE_EN;
