@@ -19,20 +19,23 @@ const api = new Function(`
   const COL_ORDER_DEFAULT=['__name','__status','__priority','__discipline','__owner_status','__assignee','__dates','__comment'];
   const React={createContext:()=>null};
   const tx=(s,v)=>s.replace(/\\{(\\w+)\\}/g,(m,k)=>v&&k in v?v[k]:m);
+  const IS_LTR=()=>false,nameForLang=s=>s,projList=()=>STATUSES,todayISO=()=>new Date().toISOString().slice(0,10),fmtDateNumeric=s=>s;
+  const HOLD_INDEX={byTask:new Map()};
   const asTyped=s=>s,nameIn=s=>s;
   const DISCIPLINE_FULL_NAMES={SAFE:'בטיחות'};
-  const STATUSES=[{id:'N',label:'לא התחיל'},{id:'I',label:'בעבודה'},{id:'S',label:'תקוע'},{id:'C',label:'בוצע'}];
+  const STATUSES=[{id:'N',label:'לא התחיל'},{id:'I',label:'בעבודה'},{id:'S',label:'תקוע'},{id:'R',label:'התייחסות'},{id:'C',label:'בוצע'}];
   const getMostRecentEventStatus=t=>(t.events||[]).length?'I':t.statusId;
   const EV_STATUSES={missing:{label:'חסר'},progress:{label:'בעבודה'},comments:{label:'יש הערות'},approved:{label:'מאושר'}};
   const getTaskProcessEvents=t=>t.events||[];
-  const latestUpdateOf=ev=>[...ev].sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const evChrono=ev=>ev.map((e,i)=>({e,i})).sort((a,b)=>a.e.date.localeCompare(b.e.date)||a.i-b.i).map(x=>x.e);
+  const latestUpdateOf=ev=>evChrono(ev).slice(-1)[0];
   const evCountStart=latestUpdateOf,evCountEnd=()=>new Date().toISOString().slice(0,10);
   const daysLessHolds=(id,a,b)=>Math.round((new Date(b)-new Date(a))/${DAY});
-  const taskStatusEff=t=>t.statusOverride||!(t.events||[]).length?t.statusId:latestUpdateOf(t.events).status==='approved'?'C':'I';
+  const taskStatusEff=t=>t.statusOverride||!(t.events||[]).length?t.statusId:({approved:'C',comments:'R'})[latestUpdateOf(t.events).status]||'I';
   ${between("const LINK_TRACK='licensing';", 'const openTaskElsewhere')}
   ${between('function linkedState(task)', '/* ניהול תכנון → קשור לרישוי */')}
   ${between('function deepEq(a,b)', 'function mergeDocs(')}
-  return{buildTrackLinkCtx,approvalSummary,colOrderWithLinks,mergeValue};`)();
+  return{HOLD_INDEX,submissionOf,syncLinkedStatuses,buildTrackLinkCtx,approvalSummary,colOrderWithLinks,mergeValue};`)();
 
 const DISC = [{ id: 'SAFE', label: 'SAFE' }];
 const task = (id, extra) => ({ id, title: 'משימה ' + id, statusId: 'N', ...extra });
@@ -67,6 +70,56 @@ test('no link, all done and approved each say so', () => {
   assert.strictEqual(summaryOf([task('a')]).kind, 'none');
   assert.strictEqual(summaryOf([task('a', { statusId: 'C', trackLinks: [link('r1')] })]).kind, 'ask');
   assert.strictEqual(summaryOf([task('a', { trackLinks: [link('r1')] })], task('r1', { statusId: 'C' })).kind, 'approved');
+});
+
+const sent = (n, who = 'AU_CONTROL') => ({ status: 'sent', assignee: who, date: ago(n) });
+const reqAfter = (tasks, req) => {
+  const d = docOf(tasks);
+  if (req) d.sheets[1].tasks[0] = req;
+  return api.syncLinkedStatuses(d).sheets[1].tasks[0];
+};
+
+test('a submission keeps the matter open even when the task was ticked done', () => {
+  const s = summaryOf([task('a', { trackLinks: [link('r1')], statusId: 'C', statusOverride: true, events: [sent(12)] })]);
+  assert.strictEqual(s.text, 'ממתינים לתשובה 12 ימים: מכון הבקרה');
+});
+
+test('a reminder does not restart the wait; comments end it; a resubmission starts a new one', () => {
+  const of = events => api.submissionOf(task('a', { events }));
+  assert.strictEqual(of([sent(12), sent(3)]).days, 12);
+  assert.strictEqual(of([sent(12), { status: 'comments', assignee: '', date: ago(5) }]).state, 'comments');
+  assert.strictEqual(of([sent(12), { status: 'comments', assignee: '', date: ago(5) }, sent(2)]).days, 2);
+  assert.strictEqual(of([{ status: 'sent', assignee: 'SAFE', date: ago(2) }]), null);
+});
+
+test('the licensing status follows the tasks: stuck, comments, work, approval', () => {
+  const l = { trackLinks: [link('r1')] };
+  const at = (...ts) => reqAfter(ts.map((x, i) => task('t' + i, { ...l, ...x }))).statusId;
+  assert.strictEqual(at({}), 'N');
+  assert.strictEqual(at({ statusId: 'I' }, {}), 'I');
+  assert.strictEqual(at({ statusId: 'S' }, { statusId: 'I' }), 'S');
+  assert.strictEqual(at({ statusId: 'C' }), 'I', 'done work is not an approval');
+  assert.strictEqual(at({ statusId: 'C' }, { events: [sent(9), { status: 'approved', assignee: 'AU_CONTROL', date: ago(1) }] }), 'C');
+});
+
+test('a status set by hand on the licensing task is respected', () => {
+  const t = [task('a', { trackLinks: [link('r1')], statusId: 'I' })];
+  const closed = task('r1', { statusId: 'C', statusOverride: true });
+  assert.strictEqual(reqAfter(t, closed), closed);
+  const by = task('r1', { statusId: 'S', statusOverride: true, linkStatus: 'I' });
+  assert.strictEqual(reqAfter(t, by), by);
+});
+
+test('nothing changes in a document without links', () => {
+  const d = docOf([task('a')]);
+  assert.strictEqual(api.syncLinkedStatuses(d), d);
+});
+
+test('a frozen licensing task says so instead of counting a delay', () => {
+  api.HOLD_INDEX.byTask.set('r1', [{ kind: 'stop', from: '2026-12-12', title: 'היזם מחכה לתקציב' }]);
+  const s = summaryOf([task('a', { trackLinks: [link('r1')], statusId: 'I' })]);
+  api.HOLD_INDEX.byTask.clear();
+  assert.strictEqual(s.text, 'מוקפא מ־2026-12-12: היזם מחכה לתקציב');
 });
 
 test('a link to a deleted licensing task is ignored', () => {
