@@ -4276,6 +4276,10 @@ Object.assign(HE_EN, {
 "רשימה אחת: Sections, תתי Sections, משימות ותתי משימות": "One list: Sections, sub-sections, tasks and subtasks",
 "Sections — תחומים, מופרדים בפסיק": "Sections — separated by commas",
 "כתובת הארגון": "Address",
+"אבן דרך חדשה": "New milestone",
+"באיזה פרויקט?": "Which project?",
+"שם אבן הדרך": "Milestone name",
+"בפרויקט ניהול אין אבני דרך ועקרונות תכנון": "A management project has no milestones or design principles",
 });
 
 window.I18N_HE_EN = HE_EN;
