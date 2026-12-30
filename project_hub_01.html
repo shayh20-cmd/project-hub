@@ -1458,6 +1458,13 @@ html[data-appearance="dark"] .adm-err{color:#F87171;}
 .mtp-title{flex:1;min-width:0;text-align:start;border:none;background:none;padding:0;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--text);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .mtp-title:hover{color:var(--accent);text-decoration:underline;}
 .mtp-tag{font-size:11px;padding:1px 7px;border-radius:6px;white-space:nowrap;flex-shrink:0;color:var(--text-2);border:1px solid var(--border);}
+.mtp .mtp-row.mtp-ask{grid-template-columns:12px 40px minmax(0,1fr) auto;}
+.mtp-ask-t{display:flex;flex-direction:column;gap:1px;min-width:0;}.mtp-ask-t .mtp-title{flex:none;max-width:100%;}
+.mtp-ask-s{font-size:11px;color:#B45309;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.mtp-ask-s b{font-weight:600;color:#DC2626;}
+html[data-appearance="dark"] .mtp-ask-s{color:#FBBF24;}html[data-appearance="dark"] .mtp-ask-s b{color:#F87171;}
+.mtp-ask-b{display:flex;gap:4px;align-items:center;}.mtp-ask-b .mtp-pop-wrap{width:auto;}
+.mtp-ans{font:inherit;font-size:11.5px;font-weight:600;color:var(--accent);background:none;border:1px solid var(--border);border-radius:6px;padding:3px 7px;cursor:pointer;white-space:nowrap;}.mtp-ans:hover{border-color:var(--accent);background:rgba(37,99,235,.06);}
+.mtp-undo{display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);}.mtp-undo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.mtp-undo button{font:inherit;color:#93C5FD;background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;white-space:nowrap;}
 .mtp-tag.bad{background:rgba(220,38,38,.1);color:#DC2626;border-color:transparent;}
 .mtp-tag.warn{background:rgba(217,119,6,.12);color:#B45309;border-color:transparent;}
 .mtp-tag.info{background:rgba(37,99,235,.08);color:var(--accent);border-color:transparent;}
@@ -3278,7 +3285,7 @@ const[localExpanded,setLocalExpanded]=useState(false);const expanded=draft||(onS
 const toggleField=(f,e)=>{e.stopPropagation();setActiveField(v=>v===f?null:f);};// Support both old (statusId) and new (status) field names
 const statusKey=ev.status||(ev.statusId==='C'?'approved':ev.statusId==='N'?'missing':ev.statusId==='I'?'progress':'missing');const st=EV_STATUSES[statusKey]||EV_STATUSES.missing;const isPeriod=EV_PERIOD.has(statusKey);const isMilestone=EV_MILESTONE.has(statusKey);// Day count: allEvts sorted newest-first; newerEvt = event above this one
 const newerEvt=allEvts[evIdx-1];const _tdy=todayISO();/* dated after today = planned: no running day count yet */const isPlanned=(ev.date||'')>_tdy;/* the period runs to the next update that counts days — one with "ספירת ימים" off keeps this clock running */let endEvt=null;for(let k=evIdx-1;k>=0;k--)if(allEvts[k].countDays!==false){endEvt=allEvts[k];break;}/* "עד היום" off with nothing after it: the count stops at the update's own end date */const ownEnd=!newerEvt&&ev.endDate&&ev.endDate<_tdy&&ev.endDate>=(ev.date||'')?ev.endDate:null;const _stop=ownEnd||_tdy;const periodEnd=endEvt&&(endEvt.date||'')<=_stop?endEvt.date:_stop;const periodDays=isPeriod?daysBetween(ev.date,periodEnd):0;const isActive=isPeriod&&!isPlanned&&!ownEnd&&(currentId?ev.id===currentId:evIdx===0);const disc=disciplines.find(d=>d.id===ev.assignee);// Card identity = discipline; status is a secondary badge
-const cardColor=disc?disc.color:'#9CA3AF';const cardBg=disc?disc.bg:'var(--bg)';const[statusPickOpen,setStatusPickOpen]=useState(false);const statusPickRef=useRef(null);useEffect(()=>{if(!statusPickOpen)return;const h=e=>{if(statusPickRef.current&&!statusPickRef.current.contains(e.target))setStatusPickOpen(false);};document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h);},[statusPickOpen]);const cycleStatus=e=>{e.stopPropagation();setStatusPickOpen(v=>!v);};const pickStatus=(key,e)=>{e.stopPropagation();onUpdate({...ev,status:key,statusId:undefined});setStatusPickOpen(false);};/* ── Compact row — discipline-first design ── */const compactRow=(marker,clickHandler)=>/*#__PURE__*/React.createElement("div",{className:"ev-compact-row",style:{borderInlineStart:`3px solid ${cardColor}`,borderInlineEnd:'1px solid var(--border-faint)',borderTop:'1px solid var(--border-faint)',borderBottom:'1px solid var(--border-faint)',background:cardBg,opacity:isPlanned?.62:1,cursor:clickHandler?'pointer':'default'},onClick:clickHandler},/*#__PURE__*/React.createElement("div",{style:{display:'flex',alignItems:'center',gap:7,flex:1,minWidth:0}},disc?/*#__PURE__*/React.createElement("span",{style:{display:'inline-flex',alignItems:'center',justifyContent:'center',width:52,padding:'2px 0',borderRadius:12,fontSize:11,fontWeight:700,background:cardColor,color:'#fff',flexShrink:0,letterSpacing:.2}},disc.label):/*#__PURE__*/React.createElement("span",{style:{display:'inline-flex',alignItems:'center',justifyContent:'center',width:52,padding:'2px 0',borderRadius:12,fontSize:11,fontWeight:700,background:'#9CA3AF',color:'#fff',flexShrink:0}},"—"),/*#__PURE__*/React.createElement("div",{ref:statusPickRef,style:{position:'relative',flexShrink:1,minWidth:26,display:'flex'}},/*#__PURE__*/React.createElement("span",{onClick:cycleStatus,title:"לחץ לשינוי סטטוס",style:{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:4,width:83,maxWidth:'100%',boxSizing:'border-box',overflow:'hidden',padding:'2px 6px',borderRadius:12,flexShrink:0,cursor:'pointer',userSelect:'none',background:st.bg,border:`1px solid ${st.border}`,color:st.color,fontSize:11,fontWeight:700}},/*#__PURE__*/React.createElement("span",{style:{fontSize:12,lineHeight:1,flexShrink:0}},st.symbol),/*#__PURE__*/React.createElement("span",{style:{overflow:'hidden',textOverflow:'clip',whiteSpace:'nowrap'}},st.label)),statusPickOpen&&/*#__PURE__*/React.createElement("div",{className:"dp",onClick:e=>e.stopPropagation(),style:{minWidth:130,padding:'4px',top:'calc(100% + 4px)',insetInlineStart:0,insetInlineEnd:'auto'}},Object.values(EV_STATUSES).filter(s=>s.id!==statusKey).map(s=>/*#__PURE__*/React.createElement("div",{key:s.id,className:"dp-opt",onClick:e=>pickStatus(s.id,e),style:{gap:6,padding:'5px 8px',borderRadius:6}},/*#__PURE__*/React.createElement("span",{style:{display:'inline-flex',alignItems:'center',gap:4,padding:'1px 8px',borderRadius:10,fontSize:11,fontWeight:700,background:s.bg,border:`1px solid ${s.border}`,color:s.color}},/*#__PURE__*/React.createElement("span",{style:{fontSize:11}},s.symbol),s.label))))),showRound&&ev.round&&/*#__PURE__*/React.createElement("span",{style:{fontSize:10,fontWeight:700,border:'1px solid var(--border-strong)',borderRadius:4,padding:'0 4px',flexShrink:0,color:'var(--text-2)'}},"סבב "+ev.round),(ev.title||ev.note)&&/*#__PURE__*/React.createElement("span",{"data-i18n-skip":"",style:{fontSize:11,fontWeight:500,color:'var(--text)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',minWidth:0,flexShrink:100},title:ev.title||ev.note},ev.title||ev.note)),/*#__PURE__*/React.createElement("div",{style:{display:'flex',alignItems:'center',gap:7,flexShrink:0}},React.createElement(MailLink,{mail:ev.mail,size:11}),eventSubtasks.length>0&&/*#__PURE__*/React.createElement("span",{title:"תתי-משימות לעדכון",style:{fontSize:10,fontWeight:700,color:cardColor,background:'var(--lift-bg)',borderRadius:8,padding:'1px 6px',flexShrink:0}},"☑ ",eventSubtasks.filter(s=>s.done).length,"/",eventSubtasks.length),/*#__PURE__*/React.createElement("span",{style:{display:'inline-flex',alignItems:'center',gap:2,flexShrink:0,width:46,justifyContent:'flex-end',visibility:ev.countDays!==false&&!isPlanned&&statusKey!=='approved'?'visible':'hidden'}},/*#__PURE__*/React.createElement("span",{style:{display:'inline-flex',alignItems:'center',gap:2,padding:'1px 6px',borderRadius:10,background:'#E5E7EB',color:'#4B5563',fontSize:10,fontWeight:600}},"⏱ ",daysBetween(ev.date,periodEnd))),isPlanned&&/*#__PURE__*/React.createElement("span",{className:"ev-planned",title:"תאריך עתידי — העדכון עוד לא נכנס לתוקף"},"מתוכנן"),/*#__PURE__*/React.createElement("span",{style:{fontSize:11,color:'var(--text-2)',flexShrink:0,fontFamily:'monospace',width:74,textAlign:'end',display:'inline-block'}},fmtDateFull(ev.date)),/*#__PURE__*/React.createElement("button",{className:"ev-del",onClick:e=>{e.stopPropagation();onDelete();}},"×")));const diamond=/*#__PURE__*/React.createElement("div",{style:{position:'absolute',insetInlineStart:-20,top:'50%',transform:'translateY(-50%) rotate(45deg)',width:10,height:10,background:cardColor,borderRadius:2,border:'2px solid var(--surface)',boxShadow:`0 0 0 1.5px ${cardColor}`}});/* The update that ends this one: a draft keeps its pick in _next/_nextDate; a saved update's is simply the next one in the timeline, so the row edits exactly what the day count stops at. Only a follow-up this card created (followOf) can be unticked away. *//* a draft placed between existing updates already has its next: the one after it */const draftHasNext=draft&&!!newerEvt;const nextEv=draft?draftHasNext?newerEvt:ev._next?{status:ev._next,date:ev._nextDate||ev.date,assignee:ev._nextAssignee!==undefined?ev._nextAssignee:ev.assignee}:null:onNextChange?newerEvt||null:null;const nextLocked=draftHasNext||!draft&&!!nextEv&&nextEv.followOf!==ev.id;const clampNext=d=>d&&ev.date&&d<ev.date?ev.date:d;const setNextStatus=v=>draftHasNext?null:draft?onUpdate({...ev,_next:v,_nextTouched:true}):onNextChange.update({...nextEv,status:v});const setNextAssignee=v=>draftHasNext?null:draft?onUpdate({...ev,_nextAssignee:v}):onNextChange.update({...nextEv,assignee:v});const setNextDate=v=>draftHasNext?null:draft?onUpdate({...ev,_nextDate:clampNext(v)}):onNextChange.update({...nextEv,date:clampNext(v)});const canEnd=isPeriod&&(draft||!!onNextChange);const endShown=nextEv?nextEv.date||'':ev.endDate||'';const untilToday=canEnd&&!nextEv&&!ev.endDate;const defEnd=()=>(ev.date||'')<_tdy?_tdy:ev.date||_tdy;const toggleNext=on=>{const def=EV_AUTO_FOLLOW[statusKey]||EV_NEXT_ORDER[0];if(canEnd){const end=endShown||defEnd();if(draft)onUpdate({...ev,_next:on?def:null,_nextDate:end,endDate:end,_nextTouched:true});else if(on)onNextChange.add(def,end,{endDate:undefined});else if(nextEv)onNextChange.remove(nextEv.id,{endDate:nextEv.date||end});return;}if(draft)onUpdate({...ev,_next:on?def:null,_nextTouched:true});else if(on)onNextChange.add(def,ev.date);else if(nextEv)onNextChange.remove(nextEv.id);};const setUntilToday=on=>{if(on){if(draft)onUpdate({...ev,endDate:undefined,_next:null,_nextDate:undefined,_nextTouched:true});else if(nextEv)onNextChange.remove(nextEv.id,{endDate:undefined});else onUpdate({...ev,endDate:undefined});}else{const end=defEnd();onUpdate(draft?{...ev,endDate:end,_nextDate:end}:{...ev,endDate:end});}};const setEnd=v=>{const d=clampNext(v);if(!d)return;if(draft)onUpdate({...ev,endDate:d,_nextDate:d});else if(nextEv)onNextChange.update({...nextEv,date:d});else onUpdate({...ev,endDate:d});};/* A click on the open card's body closes it; its fields, pills and buttons keep their own clicks. */const closeOnCardClick=e=>{if(draft||e.target.closest('input,textarea,select,button,a,label,[title]'))return;setExpanded(false);setActiveField(null);};/* ── Shared edit-card contents (used by both milestone & period when expanded) ── */const editCard=/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("div",{style:{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}},/*#__PURE__*/React.createElement("div",{style:{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}},/*#__PURE__*/React.createElement("span",{onClick:e=>toggleField('disc',e),title:"שנה אחראי",style:{padding:'2px 9px',borderRadius:12,fontSize:11,fontWeight:700,cursor:'pointer',flexShrink:0,background:disc?cardColor:'#9CA3AF',color:'#fff',outline:activeField==='disc'?`2px solid ${disc?cardColor:'#9CA3AF'}`:'none',outlineOffset:1}},disc?disc.label:'— תחום'),/*#__PURE__*/React.createElement("span",{className:"ev-status-pill",onClick:e=>toggleField('status',e),title:"שנה סטטוס",style:{background:st.bg,color:st.color,border:`1px solid ${st.border}`,cursor:'pointer',outline:activeField==='status'?`2px solid ${st.border}`:'none',outlineOffset:1}},/*#__PURE__*/React.createElement("span",{style:{fontWeight:700}},st.symbol),st.label)),/*#__PURE__*/React.createElement("div",{style:{display:'flex',alignItems:'center',gap:4}},/*#__PURE__*/canEnd&&React.createElement("label",{onClick:e=>e.stopPropagation(),title:nextLocked?'העדכון מסתיים בעדכון שאחריו':'ספירת הימים רצה עד היום',style:{display:'inline-flex',alignItems:'center',gap:4,fontSize:11,color:'var(--text-2)',cursor:nextLocked?'default':'pointer',marginInlineEnd:2}},React.createElement("input",{type:"checkbox",checked:untilToday,disabled:nextLocked,onChange:e=>setUntilToday(e.target.checked),style:{cursor:nextLocked?'default':'pointer',width:13,height:13,accentColor:'var(--accent)'}}),React.createElement("span",null,"עד היום")),canEnd&&!untilToday&&React.createElement("span",{onClick:e=>e.stopPropagation(),style:{display:'inline-flex'}},React.createElement(DateField,{variant:'link',value:endShown,min:ev.date||'',disabled:draftHasNext,onChange:setEnd,title:"תאריך סיום העדכון"}),React.createElement("span",{"aria-hidden":"true",style:{margin:'0 4px',color:'var(--text-3)'}},"–")),React.createElement(DateField,{variant:'link',value:ev.date||'',onChange:v=>v&&onUpdate({...ev,date:v,...(ev.endDate&&ev.endDate<v?{endDate:v,...(draft?{_nextDate:v}:{})}:{})}),title:"שנה תאריך"}),!draft&&/*#__PURE__*/React.createElement("button",{className:"ev-del",style:{opacity:1},onClick:e=>{e.stopPropagation();onDelete();}},"×"))),activeField==='disc'&&/*#__PURE__*/React.createElement("div",{onClick:e=>e.stopPropagation(),style:{display:'flex',flexWrap:'wrap',gap:5,padding:'6px 0 2px'}},visOpts(disciplines).map(d=>/*#__PURE__*/React.createElement("span",{key:d.id,onClick:()=>{onUpdate({...ev,assignee:d.id});setActiveField(null);},style:{padding:'2px 10px',borderRadius:10,fontSize:11,fontWeight:700,cursor:'pointer',background:d.id===ev.assignee?d.color:d.bg,color:d.id===ev.assignee?'#fff':d.color,border:`1px solid ${d.color}`,transition:'all .1s'}},d.label)),ev.assignee&&/*#__PURE__*/React.createElement("span",{onClick:()=>{onUpdate({...ev,assignee:''});setActiveField(null);},style:{padding:'2px 10px',borderRadius:10,fontSize:11,cursor:'pointer',color:'var(--text-3)',border:'1px solid var(--border)'}},"ללא")),activeField==='status'&&/*#__PURE__*/React.createElement("div",{onClick:e=>e.stopPropagation(),style:{display:'flex',flexWrap:'wrap',gap:5,padding:'6px 0 2px'}},Object.values(EV_STATUSES).filter(s=>allowMissing||s.id!=='missing').map(s=>/*#__PURE__*/React.createElement("span",{key:s.id,onClick:()=>{onUpdate({...ev,status:s.id});setActiveField(null);},style:{display:'inline-flex',alignItems:'center',gap:3,padding:'2px 8px',borderRadius:10,fontSize:11,fontWeight:700,cursor:'pointer',background:s.id===statusKey?s.border:s.bg,color:s.id===statusKey?'#fff':s.color,border:`1px solid ${s.border}`,transition:'all .1s'}},s.symbol," ",s.label))),/*#__PURE__*/React.createElement("input",{className:"tl-ev-title",style:{marginTop:6},value:ev.title||'',placeholder:"הערה / כותרת...",onChange:e=>onUpdate({...ev,title:e.target.value})}),showRound&&/*#__PURE__*/React.createElement("label",{onClick:e=>e.stopPropagation(),style:{display:'flex',alignItems:'center',gap:6,fontSize:11,color:'var(--text-2)',marginTop:6}},"סבב",/*#__PURE__*/React.createElement("input",{type:'number',min:1,value:ev.round||'',placeholder:'—',onChange:e=>onUpdate({...ev,round:e.target.value?parseInt(e.target.value,10):undefined}),style:{width:56,fontSize:11,padding:'2px 6px',border:'1px solid var(--border)',borderRadius:6,background:'var(--bg)',color:'var(--text)',fontFamily:'inherit'}})),isPeriod&&/*#__PURE__*/React.createElement("div",{className:"ev-duration"},/*#__PURE__*/React.createElement("span",{className:"ev-dur-label"},isActive?'⏱ בתהליך':'⏱ משך:'),/*#__PURE__*/React.createElement("span",{className:"ev-dur-val"},periodDays," ימים")),/*#__PURE__*/React.createElement("div",{onClick:e=>e.stopPropagation(),style:{display:'flex',alignItems:'center',gap:6,fontSize:11,color:'var(--text-2)',marginTop:6,cursor:'pointer'}},/*#__PURE__*/React.createElement("input",{type:"checkbox",checked:ev.countDays!==false,onChange:e=>onUpdate({...ev,countDays:e.target.checked}),style:{cursor:'pointer',width:13,height:13,accentColor:'var(--accent)'}}),/*#__PURE__*/React.createElement("span",null,"ספירת ימים")),(draft||onNextChange)&&!untilToday&&/*#__PURE__*/React.createElement("div",{onClick:e=>e.stopPropagation(),style:{display:'flex',alignItems:'center',gap:6,fontSize:11,color:'var(--text-2)',marginTop:6,minHeight:22,flexWrap:'wrap'}},/*#__PURE__*/React.createElement("label",{title:draftHasNext?'העדכון נכנס בין עדכונים קיימים — העדכון שאחריו כבר ברצף':nextLocked?'העדכון הבא נוצר בנפרד — כדי להסיר אותו מחק אותו מהרצף':undefined,style:{display:'flex',alignItems:'center',gap:6,cursor:nextLocked?'default':'pointer'}},/*#__PURE__*/React.createElement("input",{type:"checkbox",checked:!!nextEv,disabled:nextLocked,onChange:e=>toggleNext(e.target.checked),style:{cursor:nextLocked?'default':'pointer',width:13,height:13,accentColor:'var(--accent)'}}),/*#__PURE__*/React.createElement("span",null,"מעבר לסטטוס הבא")),nextEv&&EV_STATUSES[nextEv.status]&&/*#__PURE__*/React.createElement("select",{value:nextEv.status,disabled:draftHasNext,onChange:e=>setNextStatus(e.target.value),style:{fontSize:11,fontFamily:'inherit',padding:'2px 6px',border:`1px solid ${EV_STATUSES[nextEv.status].border}`,borderRadius:10,background:EV_STATUSES[nextEv.status].bg,color:EV_STATUSES[nextEv.status].color,fontWeight:700,cursor:'pointer',outline:'none'}},EV_NEXT_ORDER.map(k=>/*#__PURE__*/React.createElement("option",{key:k,value:k,style:{color:'var(--option-text)'}},EV_STATUSES[k].symbol+' '+EV_STATUSES[k].label))),nextEv&&(()=>{const nd=visOpts(disciplines).find(d=>d.id===nextEv.assignee);return React.createElement("select",{value:nd?nd.id:'',disabled:draftHasNext,onChange:e=>setNextAssignee(e.target.value),title:"אחראי בסטטוס הבא","aria-label":"אחראי בסטטוס הבא",style:{fontSize:11,fontFamily:'inherit',padding:'2px 6px',border:`1px solid ${nd?nd.color:'var(--border)'}`,borderRadius:10,background:nd?nd.bg:'var(--surface)',color:nd?nd.color:'var(--text-3)',fontWeight:700,cursor:draftHasNext?'default':'pointer',outline:'none'}},React.createElement("option",{value:'',style:{color:'var(--option-text)'}},"— תחום"),visOpts(disciplines).map(d=>React.createElement("option",{key:d.id,value:d.id,style:{color:'var(--option-text)'}},d.label)));})(),nextEv&&canEnd&&React.createElement("span",null,"מתאריך הסיום"),nextEv&&!canEnd&&/*#__PURE__*/React.createElement("span",null,"בתאריך"),nextEv&&!canEnd&&/*#__PURE__*/React.createElement(DateField,{value:nextEv.date||'',min:ev.date||'',disabled:draftHasNext,onChange:v=>v&&setNextDate(v),style:{fontSize:11,minWidth:100}})),/*#__PURE__*/React.createElement("div",{className:"ev-meta-row"},/*#__PURE__*/React.createElement("input",{className:"ev-meta-input",placeholder:"הערה / פירוט...",value:ev.note||'',onChange:e=>onUpdate({...ev,note:e.target.value}),style:{flex:1,minWidth:60}})),React.createElement("div",{className:"ev-meta-row ev-mail-row"},React.createElement(MailLinksEditor,{mails:ev.mail&&(ev.mail.url||ev.mail.path)?[ev.mail]:[],single:true,onChange:arr=>onUpdate({...ev,mail:arr[0]||undefined}),placeholder:'קישור למייל (לא חובה)'})),!noSubtasks&&/*#__PURE__*/React.createElement(EventSubtasks,{subs:eventSubtasks,onAdd:onAddSub,onUpdate:onUpdateSub,onDelete:onDeleteSub,newSubId:newSubId,onAddToMain:onAddToMain}),draftFooter);/* ── מיילסטון: compact row with diamond marker (expandable to edit card) ── */if(isMilestone){if(!expanded){return/*#__PURE__*/React.createElement("div",{className:"ev-milestone",onClick:e=>e.stopPropagation()},diamond,compactRow(null,()=>setExpanded(true)));}return/*#__PURE__*/React.createElement("div",{className:"ev-milestone",onClick:e=>e.stopPropagation()},diamond,/*#__PURE__*/React.createElement("div",{className:"ev-card",style:{borderInlineStartColor:cardColor,cursor:draft?undefined:'pointer'},onClick:closeOnCardClick},editCard));}/* ── פרק זמן מכווץ: compact row with dot ── */if(!expanded){return/*#__PURE__*/React.createElement("div",{className:"ev-event"},/*#__PURE__*/React.createElement("div",{className:"ev-dot",style:{background:cardColor},onClick:e=>{e.stopPropagation();cycleStatus(e);},title:"לחץ לשינוי סטטוס"}),compactRow(null,e=>{e&&e.stopPropagation&&e.stopPropagation();setExpanded(true);}));}/* ── פרק זמן מורחב: כרטיס עריכה ── */return/*#__PURE__*/React.createElement("div",{className:"ev-event",onClick:e=>e.stopPropagation()},/*#__PURE__*/React.createElement("div",{className:"ev-dot",style:{background:cardColor},onClick:e=>{e.stopPropagation();cycleStatus(e);},title:"לחץ לשינוי סטטוס"}),/*#__PURE__*/React.createElement("div",{className:"ev-card",style:{borderInlineStartColor:cardColor,cursor:draft?undefined:'pointer'},onClick:closeOnCardClick},editCard));}/* Subtasks that belong to a single event (e.g. "פנייה למעבדות" → list of labs) */function EventSubtasks({subs=[],onAdd,onUpdate,onDelete,newSubId,onAddToMain}){return/*#__PURE__*/React.createElement("div",{style:{marginTop:8,paddingTop:8,borderTop:'1px dashed var(--border)'}},/*#__PURE__*/React.createElement("div",{style:{fontSize:10,fontWeight:700,color:'var(--text-3)',marginBottom:3,letterSpacing:'.04em'}},"תתי-משימות לעדכון",subs.length>0&&` · ${subs.filter(s=>s.done).length}/${subs.length}`),subs.map(s=>/*#__PURE__*/React.createElement(SubPanelRow,{key:s.id,sub:s,autoFocus:s.id===newSubId,onUpdate:onUpdate,onDelete:()=>onDelete(s.id),onAddToMain:onAddToMain?()=>onAddToMain(s):undefined})),/*#__PURE__*/React.createElement("button",{className:"tp-add-sub",style:{fontSize:11,padding:'2px 0'},onClick:onAdd},/*#__PURE__*/React.createElement("span",{style:{fontSize:14,color:'var(--accent)',lineHeight:1}},"+")," תת-משימה לעדכון"));}function CustomFieldCell({field,value,onChange}){const[editing,setEditing]=useState(false);const[draft,setDraft]=useState(value||'');useEffect(()=>setDraft(value||''),[value]);const commit=()=>{onChange(draft);setEditing(false);};if(field.type==='date')return/*#__PURE__*/React.createElement("td",{style:{padding:'0 10px',verticalAlign:'middle'}},/*#__PURE__*/React.createElement(DateField,{value:draft,clearable:true,onChange:v=>{setDraft(v);onChange(v);},style:{fontSize:11}}));if(field.type==='number')return/*#__PURE__*/React.createElement("td",{style:{padding:'0 10px',verticalAlign:'middle'}},editing?/*#__PURE__*/React.createElement("input",{autoFocus:true,type:"number",value:draft,onChange:e=>setDraft(e.target.value),onBlur:commit,onKeyDown:e=>{if(e.key==='Enter')commit();},style:{width:80,border:'1px solid var(--blue)',borderRadius:5,padding:'2px 6px',fontSize:12,fontFamily:'inherit',outline:'none'}}):/*#__PURE__*/React.createElement("span",{style:{fontSize:12,color:draft?'var(--text)':'var(--text-3)',cursor:'text'},onClick:()=>{setDraft(value||'');setEditing(true);}},draft||'—'));if(field.type==='progress'){const pct=draft===''||draft==null?null:parseInt(draft,10);return/*#__PURE__*/React.createElement("td",{style:{padding:'0 10px',verticalAlign:'middle'}},editing?/*#__PURE__*/React.createElement("select",{autoFocus:true,value:draft||'',onChange:e=>{setDraft(e.target.value);onChange(e.target.value);setEditing(false);},onBlur:()=>setEditing(false),style:{border:'1px solid var(--blue)',borderRadius:5,padding:'2px 6px',fontSize:12,fontFamily:'inherit',outline:'none',background:'var(--surface)',color:'var(--text)'}},/*#__PURE__*/React.createElement("option",{value:''},"—"),[0,25,50,75,100].map(p=>/*#__PURE__*/React.createElement("option",{key:p,value:p},p+'%'))):/*#__PURE__*/React.createElement("div",{onClick:()=>{setDraft(value||'');setEditing(true);},style:{display:'flex',alignItems:'center',gap:6,cursor:'pointer'}},/*#__PURE__*/React.createElement("div",{style:{flex:1,maxWidth:70,height:6,borderRadius:3,background:'var(--border)',overflow:'hidden'}},pct!=null&&/*#__PURE__*/React.createElement("div",{style:{width:pct+'%',height:'100%',background:'var(--accent)',borderRadius:3}})),/*#__PURE__*/React.createElement("span",{style:{fontSize:11,color:pct!=null?'var(--text)':'var(--text-3)',minWidth:28}},pct!=null?pct+'%':'—')));}
+const cardColor=disc?disc.color:'#9CA3AF';const cardBg=disc?disc.bg:'var(--bg)';const[statusPickOpen,setStatusPickOpen]=useState(false);const statusPickRef=useRef(null);useEffect(()=>{if(!statusPickOpen)return;const h=e=>{if(statusPickRef.current&&!statusPickRef.current.contains(e.target))setStatusPickOpen(false);};document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h);},[statusPickOpen]);const cycleStatus=e=>{e.stopPropagation();setStatusPickOpen(v=>!v);};const pickStatus=(key,e)=>{e.stopPropagation();onUpdate({...ev,status:key,statusId:undefined});setStatusPickOpen(false);};/* ── Compact row — discipline-first design ── */const compactRow=(marker,clickHandler)=>/*#__PURE__*/React.createElement("div",{className:"ev-compact-row",style:{borderInlineStart:`3px solid ${cardColor}`,borderInlineEnd:'1px solid var(--border-faint)',borderTop:'1px solid var(--border-faint)',borderBottom:'1px solid var(--border-faint)',background:cardBg,opacity:isPlanned?.62:1,cursor:clickHandler?'pointer':'default'},onClick:clickHandler},/*#__PURE__*/React.createElement("div",{style:{display:'flex',alignItems:'center',gap:7,flex:1,minWidth:0}},disc?/*#__PURE__*/React.createElement("span",{style:{display:'inline-flex',alignItems:'center',justifyContent:'center',width:52,padding:'2px 0',borderRadius:12,fontSize:11,fontWeight:700,background:cardColor,color:'#fff',flexShrink:0,letterSpacing:.2}},disc.label):/*#__PURE__*/React.createElement("span",{style:{display:'inline-flex',alignItems:'center',justifyContent:'center',width:52,padding:'2px 0',borderRadius:12,fontSize:11,fontWeight:700,background:'#9CA3AF',color:'#fff',flexShrink:0}},"—"),/*#__PURE__*/React.createElement("div",{ref:statusPickRef,style:{position:'relative',flexShrink:1,minWidth:26,display:'flex'}},/*#__PURE__*/React.createElement("span",{onClick:cycleStatus,title:"לחץ לשינוי סטטוס",style:{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:4,width:83,maxWidth:'100%',boxSizing:'border-box',overflow:'hidden',padding:'2px 6px',borderRadius:12,flexShrink:0,cursor:'pointer',userSelect:'none',background:st.bg,border:`1px solid ${st.border}`,color:st.color,fontSize:11,fontWeight:700}},/*#__PURE__*/React.createElement("span",{style:{fontSize:12,lineHeight:1,flexShrink:0}},st.symbol),/*#__PURE__*/React.createElement("span",{style:{overflow:'hidden',textOverflow:'clip',whiteSpace:'nowrap'}},st.label)),statusPickOpen&&/*#__PURE__*/React.createElement("div",{className:"dp",onClick:e=>e.stopPropagation(),style:{minWidth:130,padding:'4px',top:'calc(100% + 4px)',insetInlineStart:0,insetInlineEnd:'auto'}},Object.values(EV_STATUSES).filter(s=>s.id!==statusKey).map(s=>/*#__PURE__*/React.createElement("div",{key:s.id,className:"dp-opt",onClick:e=>pickStatus(s.id,e),style:{gap:6,padding:'5px 8px',borderRadius:6}},/*#__PURE__*/React.createElement("span",{style:{display:'inline-flex',alignItems:'center',gap:4,padding:'1px 8px',borderRadius:10,fontSize:11,fontWeight:700,background:s.bg,border:`1px solid ${s.border}`,color:s.color}},/*#__PURE__*/React.createElement("span",{style:{fontSize:11}},s.symbol),s.label))))),showRound&&ev.round&&/*#__PURE__*/React.createElement("span",{style:{fontSize:10,fontWeight:700,border:'1px solid var(--border-strong)',borderRadius:4,padding:'0 4px',flexShrink:0,color:'var(--text-2)'}},"סבב "+ev.round),(ev.title||ev.note)&&/*#__PURE__*/React.createElement("span",{"data-i18n-skip":"",style:{fontSize:11,fontWeight:500,color:'var(--text)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',minWidth:0,flexShrink:100},title:ev.title||ev.note},ev.title||ev.note)),/*#__PURE__*/React.createElement("div",{style:{display:'flex',alignItems:'center',gap:7,flexShrink:0}},React.createElement(MailLink,{mail:ev.mail,size:11}),eventSubtasks.length>0&&/*#__PURE__*/React.createElement("span",{title:"תתי-משימות לעדכון",style:{fontSize:10,fontWeight:700,color:cardColor,background:'var(--lift-bg)',borderRadius:8,padding:'1px 6px',flexShrink:0}},"☑ ",eventSubtasks.filter(s=>s.done).length,"/",eventSubtasks.length),/*#__PURE__*/React.createElement("span",{style:{display:'inline-flex',alignItems:'center',gap:2,flexShrink:0,width:46,justifyContent:'flex-end',visibility:ev.countDays!==false&&!isPlanned&&statusKey!=='approved'?'visible':'hidden'}},/*#__PURE__*/React.createElement("span",{style:{display:'inline-flex',alignItems:'center',gap:2,padding:'1px 6px',borderRadius:10,background:'#E5E7EB',color:'#4B5563',fontSize:10,fontWeight:600}},"⏱ ",daysBetween(ev.date,periodEnd))),isPlanned&&/*#__PURE__*/React.createElement("span",{className:"ev-planned",title:"תאריך עתידי — העדכון עוד לא נכנס לתוקף"},"מתוכנן"),/*#__PURE__*/React.createElement("span",{style:{fontSize:11,color:'var(--text-2)',flexShrink:0,fontFamily:'monospace',width:74,textAlign:'end',display:'inline-block'}},fmtDateFull(ev.date)),/*#__PURE__*/React.createElement("button",{className:"ev-del",onClick:e=>{e.stopPropagation();onDelete();}},"×")));const diamond=/*#__PURE__*/React.createElement("div",{style:{position:'absolute',insetInlineStart:-20,top:'50%',transform:'translateY(-50%) rotate(45deg)',width:10,height:10,background:cardColor,borderRadius:2,border:'2px solid var(--surface)',boxShadow:`0 0 0 1.5px ${cardColor}`}});/* The update that ends this one: a draft keeps its pick in _next/_nextDate; a saved update's is simply the next one in the timeline, so the row edits exactly what the day count stops at. Only a follow-up this card created (followOf) can be unticked away. *//* a draft placed between existing updates already has its next: the one after it */const draftHasNext=draft&&!!newerEvt;const nextEv=draft?draftHasNext?newerEvt:ev._next?{status:ev._next,date:ev._nextDate||ev.date,assignee:ev._nextAssignee!==undefined?ev._nextAssignee:ev.assignee}:null:onNextChange?newerEvt||null:null;const nextLocked=draftHasNext||!draft&&!!nextEv&&nextEv.followOf!==ev.id;const clampNext=d=>d&&ev.date&&d<ev.date?ev.date:d;const setNextStatus=v=>draftHasNext?null:draft?onUpdate({...ev,_next:v,_nextTouched:true}):onNextChange.update({...nextEv,status:v});const setNextAssignee=v=>draftHasNext?null:draft?onUpdate({...ev,_nextAssignee:v}):onNextChange.update({...nextEv,assignee:v});const setNextDate=v=>draftHasNext?null:draft?onUpdate({...ev,_nextDate:clampNext(v)}):onNextChange.update({...nextEv,date:clampNext(v)});const canEnd=isPeriod&&(draft||!!onNextChange);const endShown=nextEv?nextEv.date||'':ev.endDate||'';const untilToday=canEnd&&!nextEv&&!ev.endDate;const defEnd=()=>(ev.date||'')<_tdy?_tdy:ev.date||_tdy;const toggleNext=on=>{const def=EV_AUTO_FOLLOW[statusKey]||EV_NEXT_ORDER[0];if(canEnd){const end=endShown||defEnd();if(draft)onUpdate({...ev,_next:on?def:null,_nextDate:end,endDate:end,_nextTouched:true});else if(on)onNextChange.add(def,end,{endDate:undefined});else if(nextEv)onNextChange.remove(nextEv.id,{endDate:nextEv.date||end});return;}if(draft)onUpdate({...ev,_next:on?def:null,_nextTouched:true});else if(on)onNextChange.add(def,ev.date);else if(nextEv)onNextChange.remove(nextEv.id);};const setUntilToday=on=>{if(on){if(draft)onUpdate({...ev,endDate:undefined,_next:null,_nextDate:undefined,_nextTouched:true});else if(nextEv)onNextChange.remove(nextEv.id,{endDate:undefined});else onUpdate({...ev,endDate:undefined});}else{const end=defEnd();onUpdate(draft?{...ev,endDate:end,_nextDate:end}:{...ev,endDate:end});}};const setEnd=v=>{const d=clampNext(v);if(!d)return;if(draft)onUpdate({...ev,endDate:d,_nextDate:d});else if(nextEv)onNextChange.update({...nextEv,date:d});else onUpdate({...ev,endDate:d});};/* A click on the open card's body closes it; its fields, pills and buttons keep their own clicks. */const closeOnCardClick=e=>{if(draft||e.target.closest('input,textarea,select,button,a,label,[title]'))return;setExpanded(false);setActiveField(null);};/* ── Shared edit-card contents (used by both milestone & period when expanded) ── */const editCard=/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("div",{style:{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}},/*#__PURE__*/React.createElement("div",{style:{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}},/*#__PURE__*/React.createElement("span",{onClick:e=>toggleField('disc',e),title:"שנה אחראי",style:{padding:'2px 9px',borderRadius:12,fontSize:11,fontWeight:700,cursor:'pointer',flexShrink:0,background:disc?cardColor:'#9CA3AF',color:'#fff',outline:activeField==='disc'?`2px solid ${disc?cardColor:'#9CA3AF'}`:'none',outlineOffset:1}},disc?disc.label:'— תחום'),/*#__PURE__*/React.createElement("span",{className:"ev-status-pill",onClick:e=>toggleField('status',e),title:"שנה סטטוס",style:{background:st.bg,color:st.color,border:`1px solid ${st.border}`,cursor:'pointer',outline:activeField==='status'?`2px solid ${st.border}`:'none',outlineOffset:1}},/*#__PURE__*/React.createElement("span",{style:{fontWeight:700}},st.symbol),st.label)),/*#__PURE__*/React.createElement("div",{style:{display:'flex',alignItems:'center',gap:4}},/*#__PURE__*/canEnd&&React.createElement("label",{onClick:e=>e.stopPropagation(),title:nextLocked?'העדכון מסתיים בעדכון שאחריו':'ספירת הימים רצה עד היום',style:{display:'inline-flex',alignItems:'center',gap:4,fontSize:11,color:'var(--text-2)',cursor:nextLocked?'default':'pointer',marginInlineEnd:2}},React.createElement("input",{type:"checkbox",checked:untilToday,disabled:nextLocked,onChange:e=>setUntilToday(e.target.checked),style:{cursor:nextLocked?'default':'pointer',width:13,height:13,accentColor:'var(--accent)'}}),React.createElement("span",null,"עד היום")),canEnd&&!untilToday&&React.createElement("span",{onClick:e=>e.stopPropagation(),style:{display:'inline-flex'}},React.createElement(DateField,{variant:'link',value:endShown,min:ev.date||'',disabled:draftHasNext,onChange:setEnd,title:"תאריך סיום העדכון"}),React.createElement("span",{"aria-hidden":"true",style:{margin:'0 4px',color:'var(--text-3)'}},"–")),React.createElement(DateField,{variant:'link',value:ev.date||'',onChange:v=>v&&onUpdate({...ev,date:v,...(ev.endDate&&ev.endDate<v?{endDate:v,...(draft?{_nextDate:v}:{})}:{})}),title:"שנה תאריך"}),!draft&&/*#__PURE__*/React.createElement("button",{className:"ev-del",style:{opacity:1},onClick:e=>{e.stopPropagation();onDelete();}},"×"))),activeField==='disc'&&/*#__PURE__*/React.createElement("div",{onClick:e=>e.stopPropagation(),style:{display:'flex',flexWrap:'wrap',gap:5,padding:'6px 0 2px'}},visOpts(disciplines).map(d=>/*#__PURE__*/React.createElement("span",{key:d.id,onClick:()=>{onUpdate({...ev,assignee:d.id});setActiveField(null);},style:{padding:'2px 10px',borderRadius:10,fontSize:11,fontWeight:700,cursor:'pointer',background:d.id===ev.assignee?d.color:d.bg,color:d.id===ev.assignee?'#fff':d.color,border:`1px solid ${d.color}`,transition:'all .1s'}},d.label)),ev.assignee&&/*#__PURE__*/React.createElement("span",{onClick:()=>{onUpdate({...ev,assignee:''});setActiveField(null);},style:{padding:'2px 10px',borderRadius:10,fontSize:11,cursor:'pointer',color:'var(--text-3)',border:'1px solid var(--border)'}},"ללא")),activeField==='status'&&/*#__PURE__*/React.createElement("div",{onClick:e=>e.stopPropagation(),style:{display:'flex',flexWrap:'wrap',gap:5,padding:'6px 0 2px'}},Object.values(EV_STATUSES).filter(s=>allowMissing||s.id!=='missing').map(s=>/*#__PURE__*/React.createElement("span",{key:s.id,onClick:()=>{onUpdate({...ev,status:s.id});setActiveField(null);},style:{display:'inline-flex',alignItems:'center',gap:3,padding:'2px 8px',borderRadius:10,fontSize:11,fontWeight:700,cursor:'pointer',background:s.id===statusKey?s.border:s.bg,color:s.id===statusKey?'#fff':s.color,border:`1px solid ${s.border}`,transition:'all .1s'}},s.symbol," ",s.label))),/*#__PURE__*/React.createElement("input",{className:"tl-ev-title",style:{marginTop:6},value:ev.title||'',placeholder:"הערה / כותרת...",onChange:e=>onUpdate({...ev,title:e.target.value})}),showRound&&/*#__PURE__*/React.createElement("label",{onClick:e=>e.stopPropagation(),style:{display:'flex',alignItems:'center',gap:6,fontSize:11,color:'var(--text-2)',marginTop:6}},"סבב",/*#__PURE__*/React.createElement("input",{type:'number',min:1,value:ev.round||'',placeholder:'—',onChange:e=>onUpdate({...ev,round:e.target.value?parseInt(e.target.value,10):undefined}),style:{width:56,fontSize:11,padding:'2px 6px',border:'1px solid var(--border)',borderRadius:6,background:'var(--bg)',color:'var(--text)',fontFamily:'inherit'}})),isPeriod&&/*#__PURE__*/React.createElement("div",{className:"ev-duration"},/*#__PURE__*/React.createElement("span",{className:"ev-dur-label"},isActive?'⏱ בתהליך':'⏱ משך:'),/*#__PURE__*/React.createElement("span",{className:"ev-dur-val"},periodDays," ימים")),/*#__PURE__*/React.createElement("div",{onClick:e=>e.stopPropagation(),style:{display:'flex',alignItems:'center',gap:6,fontSize:11,color:'var(--text-2)',marginTop:6,cursor:'pointer'}},/*#__PURE__*/React.createElement("input",{type:"checkbox",checked:ev.countDays!==false,onChange:e=>onUpdate({...ev,countDays:e.target.checked}),style:{cursor:'pointer',width:13,height:13,accentColor:'var(--accent)'}}),/*#__PURE__*/React.createElement("span",null,"ספירת ימים")),ev.checkedAt&&React.createElement("div",{"data-i18n-skip":"",style:{fontSize:11,color:'var(--text-2)',marginTop:4}},checkedText(ev)),(draft||onNextChange)&&!untilToday&&/*#__PURE__*/React.createElement("div",{onClick:e=>e.stopPropagation(),style:{display:'flex',alignItems:'center',gap:6,fontSize:11,color:'var(--text-2)',marginTop:6,minHeight:22,flexWrap:'wrap'}},/*#__PURE__*/React.createElement("label",{title:draftHasNext?'העדכון נכנס בין עדכונים קיימים — העדכון שאחריו כבר ברצף':nextLocked?'העדכון הבא נוצר בנפרד — כדי להסיר אותו מחק אותו מהרצף':undefined,style:{display:'flex',alignItems:'center',gap:6,cursor:nextLocked?'default':'pointer'}},/*#__PURE__*/React.createElement("input",{type:"checkbox",checked:!!nextEv,disabled:nextLocked,onChange:e=>toggleNext(e.target.checked),style:{cursor:nextLocked?'default':'pointer',width:13,height:13,accentColor:'var(--accent)'}}),/*#__PURE__*/React.createElement("span",null,"מעבר לסטטוס הבא")),nextEv&&EV_STATUSES[nextEv.status]&&/*#__PURE__*/React.createElement("select",{value:nextEv.status,disabled:draftHasNext,onChange:e=>setNextStatus(e.target.value),style:{fontSize:11,fontFamily:'inherit',padding:'2px 6px',border:`1px solid ${EV_STATUSES[nextEv.status].border}`,borderRadius:10,background:EV_STATUSES[nextEv.status].bg,color:EV_STATUSES[nextEv.status].color,fontWeight:700,cursor:'pointer',outline:'none'}},EV_NEXT_ORDER.map(k=>/*#__PURE__*/React.createElement("option",{key:k,value:k,style:{color:'var(--option-text)'}},EV_STATUSES[k].symbol+' '+EV_STATUSES[k].label))),nextEv&&(()=>{const nd=visOpts(disciplines).find(d=>d.id===nextEv.assignee);return React.createElement("select",{value:nd?nd.id:'',disabled:draftHasNext,onChange:e=>setNextAssignee(e.target.value),title:"אחראי בסטטוס הבא","aria-label":"אחראי בסטטוס הבא",style:{fontSize:11,fontFamily:'inherit',padding:'2px 6px',border:`1px solid ${nd?nd.color:'var(--border)'}`,borderRadius:10,background:nd?nd.bg:'var(--surface)',color:nd?nd.color:'var(--text-3)',fontWeight:700,cursor:draftHasNext?'default':'pointer',outline:'none'}},React.createElement("option",{value:'',style:{color:'var(--option-text)'}},"— תחום"),visOpts(disciplines).map(d=>React.createElement("option",{key:d.id,value:d.id,style:{color:'var(--option-text)'}},d.label)));})(),nextEv&&canEnd&&React.createElement("span",null,"מתאריך הסיום"),nextEv&&!canEnd&&/*#__PURE__*/React.createElement("span",null,"בתאריך"),nextEv&&!canEnd&&/*#__PURE__*/React.createElement(DateField,{value:nextEv.date||'',min:ev.date||'',disabled:draftHasNext,onChange:v=>v&&setNextDate(v),style:{fontSize:11,minWidth:100}})),/*#__PURE__*/React.createElement("div",{className:"ev-meta-row"},/*#__PURE__*/React.createElement("input",{className:"ev-meta-input",placeholder:"הערה / פירוט...",value:ev.note||'',onChange:e=>onUpdate({...ev,note:e.target.value}),style:{flex:1,minWidth:60}})),React.createElement("div",{className:"ev-meta-row ev-mail-row"},React.createElement(MailLinksEditor,{mails:ev.mail&&(ev.mail.url||ev.mail.path)?[ev.mail]:[],single:true,onChange:arr=>onUpdate({...ev,mail:arr[0]||undefined}),placeholder:'קישור למייל (לא חובה)'})),!noSubtasks&&/*#__PURE__*/React.createElement(EventSubtasks,{subs:eventSubtasks,onAdd:onAddSub,onUpdate:onUpdateSub,onDelete:onDeleteSub,newSubId:newSubId,onAddToMain:onAddToMain}),draftFooter);/* ── מיילסטון: compact row with diamond marker (expandable to edit card) ── */if(isMilestone){if(!expanded){return/*#__PURE__*/React.createElement("div",{className:"ev-milestone",onClick:e=>e.stopPropagation()},diamond,compactRow(null,()=>setExpanded(true)));}return/*#__PURE__*/React.createElement("div",{className:"ev-milestone",onClick:e=>e.stopPropagation()},diamond,/*#__PURE__*/React.createElement("div",{className:"ev-card",style:{borderInlineStartColor:cardColor,cursor:draft?undefined:'pointer'},onClick:closeOnCardClick},editCard));}/* ── פרק זמן מכווץ: compact row with dot ── */if(!expanded){return/*#__PURE__*/React.createElement("div",{className:"ev-event"},/*#__PURE__*/React.createElement("div",{className:"ev-dot",style:{background:cardColor},onClick:e=>{e.stopPropagation();cycleStatus(e);},title:"לחץ לשינוי סטטוס"}),compactRow(null,e=>{e&&e.stopPropagation&&e.stopPropagation();setExpanded(true);}));}/* ── פרק זמן מורחב: כרטיס עריכה ── */return/*#__PURE__*/React.createElement("div",{className:"ev-event",onClick:e=>e.stopPropagation()},/*#__PURE__*/React.createElement("div",{className:"ev-dot",style:{background:cardColor},onClick:e=>{e.stopPropagation();cycleStatus(e);},title:"לחץ לשינוי סטטוס"}),/*#__PURE__*/React.createElement("div",{className:"ev-card",style:{borderInlineStartColor:cardColor,cursor:draft?undefined:'pointer'},onClick:closeOnCardClick},editCard));}/* Subtasks that belong to a single event (e.g. "פנייה למעבדות" → list of labs) */function EventSubtasks({subs=[],onAdd,onUpdate,onDelete,newSubId,onAddToMain}){return/*#__PURE__*/React.createElement("div",{style:{marginTop:8,paddingTop:8,borderTop:'1px dashed var(--border)'}},/*#__PURE__*/React.createElement("div",{style:{fontSize:10,fontWeight:700,color:'var(--text-3)',marginBottom:3,letterSpacing:'.04em'}},"תתי-משימות לעדכון",subs.length>0&&` · ${subs.filter(s=>s.done).length}/${subs.length}`),subs.map(s=>/*#__PURE__*/React.createElement(SubPanelRow,{key:s.id,sub:s,autoFocus:s.id===newSubId,onUpdate:onUpdate,onDelete:()=>onDelete(s.id),onAddToMain:onAddToMain?()=>onAddToMain(s):undefined})),/*#__PURE__*/React.createElement("button",{className:"tp-add-sub",style:{fontSize:11,padding:'2px 0'},onClick:onAdd},/*#__PURE__*/React.createElement("span",{style:{fontSize:14,color:'var(--accent)',lineHeight:1}},"+")," תת-משימה לעדכון"));}function CustomFieldCell({field,value,onChange}){const[editing,setEditing]=useState(false);const[draft,setDraft]=useState(value||'');useEffect(()=>setDraft(value||''),[value]);const commit=()=>{onChange(draft);setEditing(false);};if(field.type==='date')return/*#__PURE__*/React.createElement("td",{style:{padding:'0 10px',verticalAlign:'middle'}},/*#__PURE__*/React.createElement(DateField,{value:draft,clearable:true,onChange:v=>{setDraft(v);onChange(v);},style:{fontSize:11}}));if(field.type==='number')return/*#__PURE__*/React.createElement("td",{style:{padding:'0 10px',verticalAlign:'middle'}},editing?/*#__PURE__*/React.createElement("input",{autoFocus:true,type:"number",value:draft,onChange:e=>setDraft(e.target.value),onBlur:commit,onKeyDown:e=>{if(e.key==='Enter')commit();},style:{width:80,border:'1px solid var(--blue)',borderRadius:5,padding:'2px 6px',fontSize:12,fontFamily:'inherit',outline:'none'}}):/*#__PURE__*/React.createElement("span",{style:{fontSize:12,color:draft?'var(--text)':'var(--text-3)',cursor:'text'},onClick:()=>{setDraft(value||'');setEditing(true);}},draft||'—'));if(field.type==='progress'){const pct=draft===''||draft==null?null:parseInt(draft,10);return/*#__PURE__*/React.createElement("td",{style:{padding:'0 10px',verticalAlign:'middle'}},editing?/*#__PURE__*/React.createElement("select",{autoFocus:true,value:draft||'',onChange:e=>{setDraft(e.target.value);onChange(e.target.value);setEditing(false);},onBlur:()=>setEditing(false),style:{border:'1px solid var(--blue)',borderRadius:5,padding:'2px 6px',fontSize:12,fontFamily:'inherit',outline:'none',background:'var(--surface)',color:'var(--text)'}},/*#__PURE__*/React.createElement("option",{value:''},"—"),[0,25,50,75,100].map(p=>/*#__PURE__*/React.createElement("option",{key:p,value:p},p+'%'))):/*#__PURE__*/React.createElement("div",{onClick:()=>{setDraft(value||'');setEditing(true);},style:{display:'flex',alignItems:'center',gap:6,cursor:'pointer'}},/*#__PURE__*/React.createElement("div",{style:{flex:1,maxWidth:70,height:6,borderRadius:3,background:'var(--border)',overflow:'hidden'}},pct!=null&&/*#__PURE__*/React.createElement("div",{style:{width:pct+'%',height:'100%',background:'var(--accent)',borderRadius:3}})),/*#__PURE__*/React.createElement("span",{style:{fontSize:11,color:pct!=null?'var(--text)':'var(--text-3)',minWidth:28}},pct!=null?pct+'%':'—')));}
 return/*#__PURE__*/React.createElement("td",{style:{padding:'0 10px',verticalAlign:'middle',cursor:'text'},onClick:()=>{setDraft(value||'');setEditing(true);}},editing?/*#__PURE__*/React.createElement("input",{autoFocus:true,value:draft,onChange:e=>setDraft(e.target.value),onBlur:commit,onKeyDown:e=>{if(e.key==='Enter')commit();if(e.key==='Escape')setEditing(false);},style:{width:'100%',border:'1px solid var(--blue)',borderRadius:5,padding:'2px 6px',fontSize:12,fontFamily:'inherit',outline:'none'}}):/*#__PURE__*/React.createElement("span",{"data-i18n-skip":"",style:{fontSize:12,color:draft?'var(--text)':'var(--text-3)'}},draft||'—'));}/* ── AssigneeCell — person picker from project team ── */function AssigneeCell({task,onUpdate}){const{team}=useContext(ListsCtx);const[open,setOpen]=useState(false);const ref=useRef(null);useEffect(()=>{if(!open)return;const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h);},[open]);const assigneeIds=task.assigneeIds||(task.assigneeId?[task.assigneeId]:[]);const assignees=assigneeIds.map(id=>team.find(m=>m.staffId===id)).filter(Boolean);const toggleAssignee=id=>{const next=assigneeIds.includes(id)?assigneeIds.filter(x=>x!==id):[...assigneeIds,id];onUpdate({...task,assigneeIds:next});};const MAX_SHOWN=3;const shown=assignees.slice(0,MAX_SHOWN);const overflow=assignees.length-shown.length;return/*#__PURE__*/React.createElement("td",{ref:ref,style:{position:'relative',padding:'0 6px',verticalAlign:'middle',textAlign:'center'}},/*#__PURE__*/React.createElement("div",{style:{display:'flex',justifyContent:'center'},onClick:e=>{e.stopPropagation();setOpen(o=>!o);},title:assignees.length?assignees.map(a=>a.name).join(', '):'שייך אחראי'},shown.length?shown.map((a,i)=>/*#__PURE__*/React.createElement("div",{key:a.staffId,className:"assignee-av",style:{background:staffColor(a.staffId),color:'#fff',marginInlineStart:i>0?-8:0,zIndex:shown.length-i,border:'1.5px solid var(--surface)'}},staffInitials(a.name))):/*#__PURE__*/React.createElement("div",{className:"assignee-av",style:{background:'none',border:'1.5px dashed var(--border-strong)',color:'var(--text-3)'}},"+"),overflow>0&&/*#__PURE__*/React.createElement("div",{className:"assignee-av",style:{background:'var(--border-strong)',color:'var(--text-2)',marginInlineStart:-8,fontSize:8,border:'1.5px solid var(--surface)'}},"+",overflow)),open&&/*#__PURE__*/React.createElement("div",{className:"assignee-dp",onClick:e=>e.stopPropagation()},/*#__PURE__*/React.createElement("div",{style:{padding:'6px 10px',fontSize:10,fontWeight:700,color:'var(--text-3)',borderBottom:'1px solid var(--border)',textTransform:'uppercase',letterSpacing:.5}},"אחראים"),team.map(m=>/*#__PURE__*/React.createElement("div",{key:m.staffId,className:"ov-staff-item",style:{background:assigneeIds.includes(m.staffId)?'rgba(37,99,235,.07)':''},onClick:()=>toggleAssignee(m.staffId)},/*#__PURE__*/React.createElement("div",{className:"ov-staff-av",style:{background:staffColor(m.staffId)}},staffInitials(m.name)),/*#__PURE__*/React.createElement("div",null,/*#__PURE__*/React.createElement("div",{"data-i18n-skip":"",className:"ov-staff-name"},nameForLang(m.name)),m.projectRole&&/*#__PURE__*/React.createElement("div",{"data-i18n-skip":"",className:"ov-staff-role"},nameForLang(m.projectRole))),assigneeIds.includes(m.staffId)&&/*#__PURE__*/React.createElement("span",{style:{marginInlineStart:'auto',color:'var(--accent)',fontSize:12}},"✓"))),team.length===0&&/*#__PURE__*/React.createElement("div",{style:{padding:'12px',fontSize:12,color:'var(--text-3)',textAlign:'center'}},"אין עובדים בצוות הפרויקט"),assigneeIds.length>0&&/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("div",{style:{height:1,background:'var(--border)',margin:'2px 0'}}),/*#__PURE__*/React.createElement("div",{className:"ov-staff-item",style:{color:'var(--text-3)'},onClick:()=>{onUpdate({...task,assigneeIds:[]});setOpen(false);}},/*#__PURE__*/React.createElement("span",{style:{fontSize:12}},"✕"),/*#__PURE__*/React.createElement("span",{style:{fontSize:12}},"הסר את כל השיוכים")))));}/* Every task lives in exactly one stage. In ניהול תכנון the row shows that stage as a
    chip; picking another stage moves the task (saveCombined routes it by __srcSheetId). */
 const StageCtx = React.createContext(null);
@@ -4653,6 +4660,8 @@ function ApprovalCell({task,open,onToggle,onUpdate}){
     s.kind==='ask'&&h("button",{type:"button",className:"ap-ok",onClick:e=>{e.stopPropagation();onUpdate({...task,statusId:'C',statusOverride:true,done:true});}},"האישור התקבל")));
 }
 /* under an open licensing task: its linked tasks, each opening its own sequence of updates — to read, not to edit */
+/* "still there" from עדכון מתעכב, on the update it was said about */
+const checkedText=e=>tx('נבדק ב־{date}, אין שינוי',{date:fmtDateNumeric(e.checkedAt)});
 const updatesNewestFirst=events=>[...(events||[])].map((e,i)=>({e,i})).sort((a,b)=>(b.e.date||'').localeCompare(a.e.date||'')||b.i-a.i).map(o=>o.e);
 function UpdateSeq({events}){
   const h=React.createElement;const{disciplines}=useContext(ListsCtx);const ev=updatesNewestFirst(events);
@@ -4661,7 +4670,7 @@ function UpdateSeq({events}){
     return h("div",{key:e.id||i,className:"lk-ev"},h("span",{className:"lk-date","data-i18n-skip":""},e.date?fmtDateNumeric(e.date):'—'),
       h("span",{className:"pill",style:{color:st.color,background:st.bg,cursor:'default'}},st.symbol+' ',st.label),
       who&&h("span",{className:"lk-who","data-i18n-skip":""},nameForLang(who)),
-      h("span",{className:"lk-what","data-i18n-skip":""},[e.title,e.note].filter(Boolean).join(' · ')));});
+      h("span",{className:"lk-what","data-i18n-skip":""},[e.title,e.note,e.checkedAt&&checkedText(e)].filter(Boolean).join(' · ')));});
 }
 function LinkedTaskRows({links,own,colSpan}){
   const h=React.createElement;const{disciplines,statuses}=useContext(ListsCtx);const[openIds,setOpenIds]=useState(()=>new Set());
@@ -16334,6 +16343,48 @@ const mtpPriLevel = (t, priorities) => {
   if (t.priority === 'urgent' || p && (p.label || '').trim() === 'דחוף') return 'urgent';
   return isHighPriority(t.priority, priorities || PRIORITIES) ? 'high' : null;
 };
+/* עדכון מתעכב answered from the row, in one click. In trial: only these staff ids see it; null opens it to everyone. */
+const STUCK_ANSWER_USERS = ['st07'];
+const canAnswerStuck = () => !STUCK_ANSWER_USERS || STUCK_ANSWER_USERS.includes(CURRENT_USER.id);
+/* asked after a week in the same update, and again a week after "still there" */
+const STUCK_ASK_DAYS = 7;
+/* who has the task, when its current update can be answered: not a log item, and not one already approved */
+const stuckBallOf = t => {
+  const cur = t.__src === 'proj' && !t.__exec ? evCurrent(t.events) : null;
+  return cur && cur.status !== 'approved' ? { cur, ours: !cur.assignee || OUR_DISCIPLINES.includes(cur.assignee) } : null;
+};
+const stuckSnoozed = (t, today) => {
+  const b = stuckBallOf(t);
+  return !!b && !!b.cur.checkedAt && today < isoPlusDays(b.cur.checkedAt, STUCK_ASK_DAYS);
+};
+/* What an answer does to the task. `seen` is the update the person answered about: if someone recorded another one
+   since, nothing is written ('changed'). still: only marks the update as checked, so its day count goes on.
+   back / moved: a new update with the new owner. done: approved by whoever had it, and the task is closed. */
+function stuckAnswer(task, kind, seen, today, owner) {
+  const cur = evCurrent(task.events);
+  if (!cur || cur.id !== seen) throw new Error('changed');
+  if (kind === 'still') return { ...task, events: task.events.map(e => e === cur ? { ...e, checkedAt: today } : e) };
+  const ev = { ...buildUpdate(kind === 'done' ? 'approved' : statusForOwner(owner), kind === 'done' ? cur.assignee : owner), date: today };
+  const next = { ...task, events: appendUpdate(task.events, ev) };
+  if (kind === 'done') return { ...next, statusId: 'C', done: true };
+  return task.statusOverride && task.statusId === 'S' ? { ...next, statusOverride: false } : next;
+}
+/* takes back one answer and leaves whatever else changed on the task since */
+function stuckAnswerUndo(task, before, after) {
+  const had = new Map((before.events || []).map(e => [e.id, e]));
+  const added = new Set((after.events || []).filter(e => !had.has(e.id)).map(e => e.id));
+  const back = { ...task, events: (task.events || []).filter(e => !added.has(e.id)).map(e => {
+    const was = had.get(e.id), now = (after.events || []).find(x => x.id === e.id);
+    if (!was || !now || was.checkedAt === now.checkedAt) return e;
+    const { checkedAt, ...rest } = e;
+    return was.checkedAt ? { ...rest, checkedAt: was.checkedAt } : rest;
+  }) };
+  ['statusId', 'done', 'statusOverride'].forEach(k => {
+    if (before[k] === after[k]) return;
+    if (before[k] === undefined) delete back[k];else back[k] = before[k];
+  });
+  return back;
+}
 /* where I placed a task: today (or an earlier day still open), this week, later — or nowhere */
 const mtpPlanOf = (t, plan, today) => {
   const p = plan && plan[planKeyOf(t)];
@@ -16605,6 +16656,88 @@ function MtpRow({
     onClick: () => onPlan(t, null)
   }, "×")));
 }
+/* a row of עדכון מתעכב: who has it and for how long, and the answer */
+function MtpAskRow({
+  t,
+  today,
+  planned,
+  disciplines,
+  onOpen,
+  onAnswer
+}) {
+  const h = React.createElement;
+  const { cur, ours } = stuckBallOf(t);
+  const who = discNameOf(disciplines, cur.assignee);
+  const start = evCountStart(t.events) || cur;
+  const n = t.mtDelay != null ? t.mtDelay : start.date ? Math.max(0, daysLessHolds(t.id, start.date, evCountEnd(t.events, today))) : 0;
+  const late = t.dueDate && t.dueDate < today;
+  const btn = (kind, label, title) => h("button", {
+    key: kind,
+    type: "button",
+    className: "mtp-ans",
+    title,
+    onClick: () => onAnswer(t, kind, cur.id, null)
+  }, label);
+  return h("div", {
+    className: 'mtp-row mtp-ask' + (planned ? ' is-planned' : ''),
+    draggable: true,
+    onDragStart: e => {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/x-mtp', planKeyOf(t));
+    }
+  }, h("span", {
+    className: "mtp-grip",
+    "aria-hidden": "true"
+  }, "⠿"), h("span", {
+    className: "sb-proj-badge mt-badge",
+    style: {
+      background: hexBg(t.mtProjColor),
+      color: t.mtProjColor,
+      border: `1px solid ${t.mtProjColor}40`
+    },
+    title: t.mtProject,
+    "data-i18n-skip": ""
+  }, t.mtProjCode), h("span", {
+    className: "mtp-ask-t"
+  }, h("button", {
+    type: "button",
+    className: "mtp-title",
+    "data-i18n-skip": "",
+    title: t.title,
+    onClick: () => onOpen(t)
+  }, t.title || '—'), h("span", {
+    className: "mtp-ask-s",
+    "data-i18n-skip": ""
+  }, h("span", null, tx('{who} · {n} ימים', {
+    who: who ? nameIn(who) : tx('ללא אחראי'),
+    n
+  })), late && h("b", null, " · ", tx('באיחור {n} ימים', {
+    n: mtpDays(t.dueDate, today)
+  })))), h("span", {
+    className: "mtp-ask-b"
+  }, btn('still', ours ? 'עדיין בעבודה' : 'עדיין שם', "נבדק, ואין שינוי. ספירת הימים ממשיכה, והשאלה תחזור בעוד שבוע"), ours ? h(MtpPop, {
+    label: h("span", {
+      className: "mtp-ans"
+    }, "העברתי ל…"),
+    title: "למי המשימה עברה"
+  }, close => visOpts(disciplines).filter(d => d.id !== cur.assignee).map(d => h("button", {
+    key: d.id,
+    type: "button",
+    role: "option",
+    "aria-selected": false,
+    className: "mtp-pop-item",
+    "data-i18n-skip": "",
+    onClick: () => {
+      close();
+      onAnswer(t, 'moved', cur.id, d.id);
+    }
+  }, h("span", {
+    className: "mtp-pop-dot",
+    style: {
+      background: d.color
+    }
+  }), nameForLang(d.label)))) : btn('back', 'חזר אלינו', "המשימה אצלנו מהיום, בעבודה"), btn('done', 'הסתיים', "נרשם אישור, והמשימה מסומנת כבוצעה")));
+}
 function MtPlanner({
   tasks,
   priorities,
@@ -16629,7 +16762,9 @@ function MtPlanner({
   onSetOwners = null,
   teamOf = null,
   onAddTask = null,
-  meBadge = null
+  meBadge = null,
+  onAnswer = null,
+  disciplinesOf = null
 }) {
   const h = React.createElement;
   const planCtx = useContext(PlanCtx);
@@ -16674,7 +16809,12 @@ function MtPlanner({
   const attn = {};
   MTP_ATTN.forEach(a => attn[a.id] = []);
   attnTasks.forEach(t => {
-    const b = attnBucketOf(t, null, priorities);
+    let b = attnBucketOf(t, null, priorities);
+    /* with one-click answers, a task that also passed its deadline is asked about here; once answered it is back by its date */
+    if (onAnswer && b && stuckBallOf(t)) {
+      if (stuckSnoozed(t, today)) b = b === 'תקוע' ? attnBucketOf({ ...t, mtDelay: null, statusOverride: true, statusId: 'I' }, null, priorities) : b;
+      else if (t.mtDelay != null) b = 'תקוע';
+    }
     const a = b && MTP_ATTN.find(x => x.of.includes(b));
     if (a) attn[a.id].push(t);
   });
@@ -16736,7 +16876,15 @@ function MtPlanner({
     onDone,
     meBadge
   });
-  const attnRow = a => t => h(MtpRow, {
+  const attnRow = a => t => a.id === 'stuck' && onAnswer && canEdit && stuckBallOf(t) ? h(MtpAskRow, {
+    key: planKeyOf(t),
+    t,
+    today,
+    planned: mtpPlanOf(t, plan, today),
+    disciplines: disciplinesOf(t),
+    onOpen,
+    onAnswer
+  }) : h(MtpRow, {
     key: planKeyOf(t),
     t,
     pri: levelOf(t),
@@ -16925,7 +17073,7 @@ function MtPlanner({
     className: "mtp-empty"
   }, "אין כרגע משימות שדורשות תשומת לב"), counts.some(c => c.part === 'time' && c.n) && h("div", {
     className: "mtp-part"
-  }, "זמנים"), MTP_ATTN.filter(a => a.part === 'time').map(attnSec), h("div", {
+  }, "זמנים"), MTP_ATTN.filter(a => a.part === 'time').sort((a, b) => onAnswer ? (b.id === 'stuck') - (a.id === 'stuck') : 0).map(attnSec), h("div", {
     className: "mtp-part mtp-part-u"
   }, h("span", null, "דחוף"), h("label", {
     className: "mtp-uchk"
@@ -17199,6 +17347,18 @@ function MyTasksTable({
   const [mtPast, setMtPast] = useState([]);
   const [mtFuture, setMtFuture] = useState([]);
   const mtUndoRef = useRef(null);
+  const mtLiveRef = useRef(null);
+  mtLiveRef.current = {
+    data,
+    save
+  };
+  /* the line shown after an answer, with ביטול */
+  const [answered, setAnswered] = useState(null);
+  useEffect(() => {
+    if (!answered) return;
+    const id = setTimeout(() => setAnswered(null), 8000);
+    return () => clearTimeout(id);
+  }, [answered]);
   const loadDoc = id => fetch(projectEndpointOf(id)).then(r => r.ok ? r.json() : null).then(d => {
     if (d && d.sheets) setDocs(prev => ({
       ...prev,
@@ -17325,6 +17485,8 @@ function MyTasksTable({
       mtProjColor: p.color || '#2563EB'
     }));
     const threshold = doc.builtinConfig?.__owner_status?.delayThreshold ?? null;
+    /* the project's limit marks a delay (30 days in a new project); the one-click question comes sooner */
+    const askAfter = canAnswerStuck() ? Math.min(threshold ?? STUCK_ASK_DAYS, STUCK_ASK_DAYS) : threshold;
     (doc.sheets || []).filter(s => s.type === 'list').forEach(s => {
       (s.tasks || []).forEach(t => {
         const ids = t.assigneeIds || (t.assigneeId ? [t.assigneeId] : []);
@@ -17333,7 +17495,7 @@ function MyTasksTable({
         const status = taskStatusEff(t);
         const done = status === 'C';
         if (done) return; // finished work isn't shown here at all
-        const delay = done ? null : updateDelayOf(t, threshold, today);
+        const delay = done ? null : updateDelayOf(t, askAfter, today);
         const stuck = [];
         if (!done && status === 'S') stuck.push('סטטוס תקוע');
         if (!done && t.dueDate && t.dueDate < today) stuck.push('באיחור');
@@ -17493,7 +17655,7 @@ function MyTasksTable({
       const fresh = migrateData(await r.json());
         /* the project's automations run on these changes, as they would inside the project */
         const next = {
-        ...runAutomations(fresh, mutate(fresh)),
+        ...syncLinkedStatuses(runAutomations(fresh, mutate(fresh))),
         _ts: Date.now()
       };
       const w = await fetch(url, {
@@ -17641,7 +17803,60 @@ function MyTasksTable({
       label: mtLabelOf(prev, next)
     });
   };
+  /* An answer to עדכון מתעכב changes the task as it is now in its project, not the copy on this page. */
+  const patchTask = async (t, fn) => {
+    const patch = doc => ({
+      ...doc,
+      sheets: (doc.sheets || []).map(s => s.id === t.__sheetId ? {
+        ...s,
+        tasks: (s.tasks || []).map(x => x.id === t.id ? fn(x) : x)
+      } : s)
+    });
+    setErr('');
+    try {
+      if (t.__projId === ACTIVE_PROJECT_ID) mtLiveRef.current.save(patch(mtLiveRef.current.data));
+      else await writeProject(t.__projId, patch);
+      return true;
+    } catch (e) {
+      setErr(e.message === 'changed' ? 'מישהו כבר עדכן את המשימה הזאת. הנתונים נטענו מחדש.' : 'העדכון לא נשמר. הנתונים נטענו מחדש.');
+      if (t.__projId !== ACTIVE_PROJECT_ID) loadDoc(t.__projId);
+      return false;
+    }
+  };
+  const answering = useRef(new Set());
+  const answerStuck = async (t, kind, seen, owner) => {
+    /* a second click while the first is still being written */
+    const busy = planKeyOf(t);
+    if (answering.current.has(busy)) return;
+    answering.current.add(busy);
+    const lists = projList(docOf({
+      id: t.__projId
+    }), 'disciplines');
+    const to = kind === 'back' ? OUR_DISCIPLINES.find(id => lists.some(d => d.id === id)) || OUR_DISCIPLINES[0] : owner;
+    let before, after;
+    const run = () => patchTask(t, x => {
+      before = x;
+      return after = stuckAnswer(x, kind, seen, today, to);
+    });
+    const undo = () => patchTask(t, x => stuckAnswerUndo(x, before, after));
+    const ok = await run();
+    answering.current.delete(busy);
+    if (!ok) return;
+    mtRecord({
+      undo,
+      redo: run,
+      label: tx('עדכון "{t}"', {
+        t: t.title || ''
+      })
+    });
+    const v = {
+      t: asTyped(t.title || tx('ללא שם')),
+      who: nameIn(discNameOf(lists, to))
+    };
+    setAnswered(kind === 'still' ? tx('נרשם שבדקת היום: {t}', v) : kind === 'done' ? tx('הסתיים: {t}', v) : kind === 'back' ? tx('חזר אלינו: {t}', v) : tx('עבר אל {who}: {t}', v));
+  };
   const mtRecord = e => {
+    setAnswered(null);
     setMtPast(p => [...p.slice(-49), {
       ...e,
       at: Date.now()
@@ -17665,6 +17880,7 @@ function MyTasksTable({
   const mtUndo = n => {
     const k = Math.min(n, mtPast.length);
     if (!k) return;
+    setAnswered(null);
     const moved = mtPast.slice(mtPast.length - k);
     moved.slice().reverse().forEach(e => e.undo());
     setMtPast(mtPast.slice(0, mtPast.length - k));
@@ -17981,7 +18197,19 @@ function MyTasksTable({
   }), (err || personalErr) && /*#__PURE__*/React.createElement("div", {
     className: "np-err pj-err",
     role: "alert"
-  }, err || personalErr), mtMode === 'planner' ? React.createElement(MtPlanner, {
+  }, err || personalErr), answered && ReactDOM.createPortal(React.createElement("div", {
+    className: "ro-toast mtp-undo",
+    role: "status"
+  }, React.createElement("span", {
+    "data-i18n-skip": ""
+  }, answered), React.createElement("button", {
+    type: "button",
+    onClick: () => mtUndoRef.current.undo(1)
+  }, "בטל עדכון")), document.body), mtMode === 'planner' ? React.createElement(MtPlanner, {
+    onAnswer: canAnswerStuck() ? answerStuck : null,
+    disciplinesOf: t => projList(docOf({
+      id: t.__projId
+    }), 'disciplines'),
     tasks: [...visTasks, ...execPlanned.filter(t => !hideProj[t.__projId])],
 
     priorities,
