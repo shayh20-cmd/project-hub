@@ -4331,6 +4331,9 @@ Object.assign(HE_EN, {
 "קישור לרישוי": "Link to licensing",
 "מקושרות לרישוי": "Linked to licensing",
 "לא מקושרות לרישוי": "Not linked to licensing",
+"משימות רישוי": "Licensing tasks",
+"העברה לשלב אחר": "Move to another stage",
+"הצגת משימות מסלול הרישוי ברשימה. את העדכונים כותבים במשימות המקושרות": "Show the licensing track's tasks in the list. Updates are written on the linked tasks",
 });
 
 window.I18N_HE_EN = HE_EN;
