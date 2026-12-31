@@ -1494,7 +1494,7 @@ html[data-appearance="dark"] .mtp-ask-s{color:#FBBF24;}html[data-appearance="dar
 .mtp-pop-btn:hover .mtp-tag,.mtp-pop-btn:hover .mtp-avs,.mtp-pop-btn:focus-visible .mtp-tag{box-shadow:0 0 0 1px var(--border-strong);}
 .mtp-ghost{opacity:0;color:var(--text-3);}
 .mtp-row:hover .mtp-ghost,.mtp-pop-btn:focus-visible .mtp-ghost{opacity:1;}
-.mtp-pop{position:fixed;z-index:1300;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:4px;min-width:150px;max-height:280px;overflow-y:auto;box-shadow:var(--shadow-lg);}
+.mtp-pop{position:fixed;z-index:1300;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:4px;min-width:150px;max-width:244px;max-height:280px;overflow-y:auto;box-shadow:var(--shadow-lg);}
 .mtp-pop-item{display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;border:none;background:none;font-family:inherit;font-size:12.5px;color:var(--text);text-align:start;cursor:pointer;border-radius:6px;}
 .mtp-pop-item:hover{background:var(--surface-2,rgba(0,0,0,.04));}
 .mtp-pop-item.on{font-weight:700;}
@@ -1509,11 +1509,29 @@ html[data-appearance="dark"] .mtp-ask-s{color:#FBBF24;}html[data-appearance="dar
 .mtp-pop-note{max-width:230px;padding:6px 10px;font-size:11.5px;color:var(--text-3);border-top:1px solid var(--border);margin-top:4px;}
 .mtp-back{display:inline-flex;align-items:center;gap:3px;flex-shrink:0;font-size:11px;color:var(--accent);white-space:nowrap;}
 .mtp-exmain>.mtp-title{flex:0 1 auto;}
+/* the answers of עדכון מתעכב show on the row the mouse or the keyboard is on */
+@media (hover:hover){.mtp-row.mtp-ask{position:relative;}.mtp .mtp-row.mtp-ask{grid-template-columns:12px 40px minmax(0,1fr);}
+.mtp-ask .mtp-ask-b{position:absolute;inset-inline-end:6px;top:0;bottom:0;padding-inline-start:14px;background:var(--surface);opacity:0;pointer-events:none;}.mtp-ask.is-planned .mtp-ask-b{background:var(--bg);}
+.mtp-ask:hover .mtp-ask-b,.mtp-ask:focus-within .mtp-ask-b,.mtp-ask:has([aria-expanded="true"]) .mtp-ask-b{opacity:1;pointer-events:auto;}}
+@media (hover:none){.mtp-pop-item{min-height:36px;}}
+/* on a phone the title has a line of its own, and the tags and the buttons are under it */
+@media (max-width:900px){.mtp .mtp-row,.mtp-hid-l .mtp-row{display:flex;flex-wrap:wrap;row-gap:2px;padding:8px 10px;}.mtp-row>.mtp-grip{display:none;}
+.mtp-row>.mtp-title,.mtp-row>.mtp-exmain,.mtp-row>.mtp-ask-t{flex:1 1 calc(100% - 64px);}.mtp-row .mtp-title{font-size:14px;line-height:1.5;}
+.mtp .mtp-row.mtp-ask{flex-wrap:nowrap;}.mtp-row.mtp-ask>.mtp-ask-t{flex:1 1 0;}
+.mtp-row .mtp-c .mtp-tag{width:auto;}.mtp-row .mtp-c-act{margin-inline-start:auto;}.mtp-row .mtp-add{min-height:32px;}
+.mtp-sides .mtp-pop-btn .mtp-side-b{min-height:34px;display:inline-flex;align-items:center;justify-content:center;}}
+@media (max-width:900px) and (hover:none){.mtp-c-pri:has(.mtp-ghost){display:none;}}
 .mtp-team-day .mtp-rest-h{font-size:12.5px;}
 .mtp-td{padding:2px 2px 6px;}.mtp-td-h{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:2px;}
 .mtp-td-r{display:flex;align-items:center;gap:7px;padding:3px 0;padding-inline-start:26px;font-size:12.5px;min-width:0;}
 .mtp-td-r .mtp-td-t{font-weight:400;}
-.mtp-share{margin-top:4px;padding:4px 2px;}
+.mtp-side-g{display:contents;}.mtp-sides .mtp-pop-wrap{width:auto;}
+.mtp-opts+.mtp-opts{border-top:1px solid var(--border);margin-top:4px;padding-top:2px;}
+.mtp-opt input{width:15px;height:15px;flex-shrink:0;accent-color:var(--accent);}
+.mtp-pop-item small{display:block;font-size:11.5px;font-weight:400;color:var(--text-3);}
+.mtp-share{font-size:11.5px;font-weight:400;color:var(--text-2);white-space:nowrap;}
+.mtp-sec-h .mtp-pop-wrap{width:auto;margin-inline-start:auto;}.mtp-sec-h .mtp-pop-btn:hover .mtp-share{color:var(--accent);}
+.mtp-more-b{display:inline-flex;align-items:center;justify-content:center;width:40px;height:34px;border-radius:8px;font-size:20px;line-height:1;color:var(--text-2);}
 .mtp-pop-sep{height:1px;background:var(--border);margin:4px 0;}
 .mtp-exsep{display:flex;align-items:center;gap:8px;margin:8px 2px 4px;font-size:10.5px;font-weight:600;color:var(--text-3);}
 .mtp-exsep::after{content:'';flex:1;border-top:1px dashed var(--border-strong);}
@@ -16313,7 +16331,7 @@ const mtHiddenFor = viewId => viewId === 'mtv-managed' ? {
 };
 const MT_VIEW_KEY = 'pm_activeView___mytasks';
 /* the fields this view adds to a task, dropped again before the task is saved */
-const MT_KEYS = ['__src', '__exec', '__projId', '__sheetId', '__origGroupId', '__track', '__stage', 'mtProject', 'mtProjCode', 'mtProjColor', 'mtScope', 'mtWhen', 'mtStuck', 'mtDelay', 'mtState', 'mtPlan', 'mtSection'];
+const MT_KEYS = ['__src', '__exec', '__projId', '__sheetId', '__origGroupId', '__track', '__stage', 'mtProject', 'mtProjCode', 'mtProjColor', 'mtScope', 'mtWhen', 'mtStuck', 'mtDelay', 'mtState', 'mtPlan', 'mtSection', '__lic'];
 function mtClean(t) {
   const out = {
     ...t
@@ -16752,6 +16770,7 @@ function MtpOwners({
 function MtpPop({
   label,
   title,
+  role = 'listbox',
   children
 }) {
   const h = React.createElement;
@@ -16772,23 +16791,26 @@ function MtpPop({
     className: "mtp-pop-btn",
     title,
     "aria-label": title,
-    "aria-haspopup": "listbox",
+    "aria-haspopup": role,
     "aria-expanded": !!pos,
     onClick: e => {
       const r = e.currentTarget.getBoundingClientRect();
+      /* the widest list is about 250px: near the edge of a phone it moves in, so all of it shows */
+      const edge = x => Math.max(8, Math.min(x, window.innerWidth - 262));
       setPos(p => p ? null : {
         top: Math.min(r.bottom + 4, window.innerHeight - 290),
         ...(IS_LTR() ? {
-          left: r.left
+          left: edge(r.left)
         } : {
-          right: window.innerWidth - r.right
+          right: edge(window.innerWidth - r.right)
         })
       });
     }
   }, label), pos && ReactDOM.createPortal(h("div", {
     ref: popRef,
     className: "mtp-pop",
-    role: "listbox",
+    role,
+    "aria-label": title,
     style: pos
   }, children(close)), document.body));
 }
@@ -16799,13 +16821,10 @@ const mtpBackOf = (t, plan, today) => {
   return p && p.b === 'back' && p.d > today ? p.d : null;
 };
 /* להזכיר לי ב…: takes a task out of my היום until a date, and it comes back by itself. Only my plan changes. */
-function MtpRemind({ t, onRemind }) {
+function MtpRemindList({ t, onRemind, close }) {
   const h = React.createElement, today = todayISO();
   const opts = [['מחר', isoPlusDays(today, 1)], ['בתחילת השבוע', isoPlusDays(weekEndOf(today), 1)], ['בעוד שבוע', isoPlusDays(today, 7)]].filter((o, i, l) => l.findIndex(x => x[1] === o[1]) === i);
-  return h(MtpPop, {
-    label: h("span", { className: "mtp-act mtp-clock" }, h(MtpClock)),
-    title: "להזכיר לי ב…"
-  }, close => h(React.Fragment, null, h("div", { className: "mtp-pop-h" }, "להזכיר לי ב…"), opts.map(([label, d]) => h("button", {
+  return h(React.Fragment, null, h("div", { className: "mtp-pop-h" }, "להזכיר לי ב…"), opts.map(([label, d]) => h("button", {
     key: label,
     type: "button",
     role: "option",
@@ -16826,8 +16845,69 @@ function MtpRemind({ t, onRemind }) {
         onRemind(t, v);
       }
     }
-  })), h("div", { className: "mtp-pop-note" }, "יורדת מ\"היום\" שלך וחוזרת לבד. היעד לא זז.")));
+  })), h("div", { className: "mtp-pop-note" }, "יורדת מ\"היום\" שלך וחוזרת לבד. היעד לא זז."));
 }
+const MtpRemind = ({ t, onRemind }) => React.createElement(MtpPop, {
+  label: React.createElement("span", { className: "mtp-act mtp-clock" }, React.createElement(MtpClock)),
+  title: "להזכיר לי ב…"
+}, close => React.createElement(MtpRemindList, { t, onRemind, close }));
+const mtpPriItems = (t, priOpts, onSetPri, close) => [...priOpts.map(p => React.createElement("button", {
+  key: p.id,
+  type: "button",
+  role: "option",
+  "aria-selected": p.id === t.priority,
+  className: 'mtp-pop-item' + (p.id === t.priority ? ' on' : ''),
+  onClick: () => {
+    close();
+    if (p.id !== t.priority) onSetPri(t, p.id);
+  }
+}, React.createElement("span", {
+  className: "mtp-pop-dot",
+  style: { background: p.color || 'var(--text-3)' }
+}), p.label)), t.priority && React.createElement("div", {
+  key: "sep",
+  className: "mtp-pop-sep"
+}), t.priority && React.createElement("button", {
+  key: "none",
+  type: "button",
+  className: "mtp-pop-item",
+  onClick: () => {
+    close();
+    onSetPri(t, '');
+  }
+}, "ללא עדיפות")];
+/* A touch screen has no hover, so what the mouse shows on a row opens there from one ⋯ button.
+   An item has `act` (runs and closes) or `sub` (a second list in the same place). */
+const MTP_TOUCH = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
+function MtpMenuList({ items, close }) {
+  const h = React.createElement;
+  const [sub, setSub] = useState(null);
+  const now = items.find(i => i.id === sub);
+  const arrow = back => h("span", { "aria-hidden": "true", className: back ? '' : 'mtp-pop-d' }, IS_LTR() === back ? "‹" : "›");
+  if (now) return h(React.Fragment, null, h("button", {
+    type: "button",
+    className: "mtp-pop-item",
+    onClick: () => setSub(null)
+  }, arrow(true), "חזרה"), h("div", { className: "mtp-pop-sep" }), now.sub(close));
+  return h(React.Fragment, null, items.map(i => h("button", {
+    key: i.id,
+    type: "button",
+    role: "option",
+    "aria-selected": false,
+    className: "mtp-pop-item",
+    onClick: () => {
+      if (i.sub) return setSub(i.id);
+      close();
+      i.act();
+    }
+  }, h("span", null, i.label), i.sub && arrow(false))));
+}
+const MtpMenu = ({ items }) => React.createElement(MtpPop, {
+  label: React.createElement("span", { className: "mtp-more-b" }, "⋯"),
+  title: "פעולות"
+}, close => React.createElement(MtpMenuList, { items: items.filter(Boolean), close }));
+/* a licensing task says so beside its title, on both sides of the screen */
+const MtpLicTag = () => React.createElement("span", { className: "mtp-tag info mtp-lic" }, "רישוי");
 const MtpBackTag = ({ d }) => React.createElement("span", {
   className: "mtp-back",
   title: tx('חוזרת ל"היום" ב־{d}', { d: mtpDate(d) })
@@ -16857,7 +16937,7 @@ function MtHiddenLine({ list, render, onShowProjects }) {
 /* one side of the screen, or both: a second click on the same button brings the other side back */
 function MtSideButtons({ side, onSide }) {
   const h = React.createElement;
-  return h("div", { className: "mtp-sides", role: "group", "aria-label": "מה להציג" }, [['plan', 'רק התכנון שלי'], ['attn', 'דורש תשומת לב']].map(([id, label]) => h("button", {
+  return h("div", { className: "mtp-side-g", role: "group", "aria-label": "מה להציג" }, [['plan', 'רק התכנון שלי'], ['attn', 'דורש תשומת לב']].map(([id, label]) => h("button", {
     key: id,
     type: "button",
     className: 'mtp-side-b' + (side === id ? ' on' : ''),
@@ -16866,6 +16946,39 @@ function MtSideButtons({ side, onSide }) {
     onClick: () => onSide(side === id ? '' : id)
   }, label)));
 }
+/* תצוגה: the display choices of the screen in one list; each side keeps its own */
+function MtViewButton({ side, whoPlan, whoAttn, onWho, stagePlan, stageAttn, onStage, teamToo, onTeamToo, teamLabel, teamCount, urgentOnly, onUrgentOnly, teamDay }) {
+  const h = React.createElement;
+  const opt = (label, on, set, sub) => h("label", { className: "mtp-pop-item mtp-opt" }, h("input", {
+    type: "checkbox",
+    checked: !!on,
+    onChange: e => set(e.target.checked)
+  }), h("span", null, h("span", null, label), sub && h("small", null, sub)));
+  const part = (label, ...opts) => h("div", { className: "mtp-opts", role: "group", "aria-label": label }, h("div", { className: "mtp-pop-h" }, label), ...opts);
+  return h(MtpPop, {
+    label: h("span", { className: "mtp-side-b" }, h("span", null, "תצוגה"), h("span", { "aria-hidden": "true" }, " ▾")),
+    title: "מה להציג בכל צד",
+    role: "dialog"
+  }, () => h(React.Fragment, null, side !== 'attn' && part("התכנון שלי", opt("הצג שיוך", whoPlan, v => onWho('plan', v), teamDay ? "מציג גם את היום של הצוות" : null), opt("הצג שלב", stagePlan, v => onStage('plan', v))), side !== 'plan' && part("דורש תשומת לב", opt("הצג שיוך", whoAttn, v => onWho('attn', v)), opt("הצג שלב", stageAttn, v => onStage('attn', v)), teamCount > 0 && opt(tx(teamLabel || 'כולל משימות הצוות בניהולי ({n})', { n: teamCount }), teamToo, onTeamToo), opt("כולל עדיפות גבוהה", !urgentOnly, v => onUrgentOnly(!v)))));
+}
+/* who sees my day, written beside היום itself: a choice about privacy stays in sight */
+const MtShareTag = ({ share, onShare }) => {
+  const h = React.createElement;
+  return h(MtpPop, {
+    label: h("span", { className: "mtp-share" }, h("span", null, share ? "גלוי למנהלי הפרויקטים" : "לא מוצג לאף אחד"), h("span", { "aria-hidden": "true" }, " ▾")),
+    title: "מי רואה מה תכננתי להיום"
+  }, close => h(React.Fragment, null, h("div", { className: "mtp-pop-h" }, "מי רואה מה תכננתי להיום"), [[true, 'מנהלי הפרויקטים', 'כל אחד רק בפרויקטים שבניהולו'], [false, 'אף אחד', 'התכנון נשאר אצלך בלבד']].map(([v, label, sub]) => h("button", {
+    key: label,
+    type: "button",
+    role: "option",
+    "aria-selected": share === v,
+    className: 'mtp-pop-item' + (share === v ? ' on' : ''),
+    onClick: () => {
+      close();
+      if (share !== v) onShare(v);
+    }
+  }, h("span", { className: "mtp-pop-check" }, share === v ? '✓' : ''), h("span", null, h("span", null, label), h("small", null, sub))))));
+};
 /* היום של הצוות: what colleagues planned for today, in the projects I manage. The server decides what is sent
    (teamToday in mcp.js): only today's tasks, only of those projects, and nothing of a person who turned it off.
    Until the office is told about it the server answers open: false and nothing of this shows. */
@@ -16888,17 +17001,18 @@ function useTeamToday(on) {
   }, [on]);
   return day && day.open ? day : null;
 }
-function MtTeamDay({ day, projects, show, open, onOpen, share, onShare, onTask }) {
+function MtTeamDay({ day, projects, open, onOpen, onTask }) {
   const h = React.createElement, today = todayISO();
+  if (!day.people.length) return null;
   const people = day.people.map(p => ({ ...p, tasks: p.tasks.filter(t => projects.some(x => x.id === t.projectId)) }));
   const n = people.reduce((a, p) => a + p.tasks.length, 0);
   const av = p => h("span", { key: p.id, className: "mtp-av", style: { background: staffColor(p.id) }, title: p.name, "data-i18n-skip": "" }, staffInitials(p.name || '?'));
-  return h("div", { className: "mtp-sec mtp-a-rest mtp-team-day" }, show && day.people.length > 0 && h("button", {
+  return h("div", { className: "mtp-sec mtp-a-rest mtp-team-day" }, h("button", {
     type: "button",
     className: "mtp-sec-h mtp-rest-h",
     "aria-expanded": open,
     onClick: () => onOpen(!open)
-  }, h("span", { className: 'mtp-chev' + (open ? ' open' : ''), "aria-hidden": "true" }, "▸"), h("span", null, "היום של הצוות"), h("span", { className: "mtp-n" }, n), h("span", { className: "mtp-avs" }, people.filter(p => p.tasks.length).slice(0, 6).map(av)), h("span", { className: "mtp-pane-s" }, "רק בפרויקטים בניהולך")), show && open && people.map(p => h("div", { key: p.id, className: "mtp-td" }, h("div", { className: "mtp-td-h" }, av(p), h("b", { "data-i18n-skip": "" }, p.name), !p.tasks.length && h("span", { className: "mtp-pane-s" }, "אין תכנון להצגה")), p.tasks.map(t => {
+  }, h("span", { className: 'mtp-chev' + (open ? ' open' : ''), "aria-hidden": "true" }, "▸"), h("span", null, "היום של הצוות"), h("span", { className: "mtp-n" }, n), h("span", { className: "mtp-avs" }, people.filter(p => p.tasks.length).slice(0, 6).map(av)), h("span", { className: "mtp-pane-s" }, "רק בפרויקטים בניהולך")), open && people.map(p => h("div", { key: p.id, className: "mtp-td" }, h("div", { className: "mtp-td-h" }, av(p), h("b", { "data-i18n-skip": "" }, p.name), !p.tasks.length && h("span", { className: "mtp-pane-s" }, "אין תכנון להצגה")), p.tasks.map(t => {
     const due = mtpDueTag({ dueDate: t.due }, today);
     const x = projects.find(q => q.id === t.projectId);
     return h("div", { key: t.projectId + ':' + t.id, className: "mtp-td-r" }, h("span", {
@@ -16907,7 +17021,7 @@ function MtTeamDay({ day, projects, show, open, onOpen, share, onShare, onTask }
       title: x.name,
       "data-i18n-skip": ""
     }, x.code), h("button", { type: "button", className: "mtp-title mtp-td-t", "data-i18n-skip": "", title: t.title, onClick: () => onTask(t) }, t.title || '—'), due && h("span", { className: 'mtp-tag ' + due.cls }, due.text));
-  }))), h("label", { className: "mtp-uchk mtp-share" }, h("input", { type: "checkbox", checked: share, onChange: e => onShare(e.target.checked) }), share ? "מנהלי הפרויקטים רואים מה תכננתי להיום" : "התכנון שלי להיום לא מוצג לאף אחד"));
+  }))));
 }
 function MtpRow({
   t,
@@ -16965,9 +17079,9 @@ function MtpRow({
       onClick: () => onOpen(t)
     }, t.title || '—');
     const stuck = !t.__exec && !note && taskStatusEff(t) === 'S';
-    if (stuck || back && inPlan && !t.__exec) return h("span", {
+    if (!t.__exec && (stuck || t.__lic || back && inPlan)) return h("span", {
       className: "mtp-exmain"
-    }, btn, stuck && h("span", {
+    }, btn, t.__lic && h(MtpLicTag), stuck && h("span", {
       className: "mtp-tag stuck"
     }, "תקוע"), back && inPlan && h(MtpBackTag, {
       d: back
@@ -17002,33 +17116,7 @@ function MtpRow({
     return h(MtpPop, {
       label: tag,
       title: "שנה עדיפות"
-    }, close => [...priOpts.map(p => h("button", {
-      key: p.id,
-      type: "button",
-      role: "option",
-      "aria-selected": p.id === t.priority,
-      className: 'mtp-pop-item' + (p.id === t.priority ? ' on' : ''),
-      onClick: () => {
-        close();
-        if (p.id !== t.priority) onSetPri(t, p.id);
-      }
-    }, h("span", {
-      className: "mtp-pop-dot",
-      style: {
-        background: p.color || 'var(--text-3)'
-      }
-    }), p.label)), t.priority && h("div", {
-      key: "sep",
-      className: "mtp-pop-sep"
-    }), t.priority && h("button", {
-      key: "none",
-      type: "button",
-      className: "mtp-pop-item",
-      onClick: () => {
-        close();
-        onSetPri(t, '');
-      }
-    }, "ללא עדיפות")]);
+    }, close => mtpPriItems(t, priOpts, onSetPri, close));
   })()), showWho && h("span", {
     className: "mtp-c mtp-c-who"
   }, canEdit && onSetOwners && teamOpts ? h(MtpPop, {
@@ -17080,16 +17168,34 @@ function MtpRow({
     className: "mtp-add",
     title: "הוסף לתכנון של היום",
     onClick: () => onPlan(t, 'היום')
-  }, "+ היום"), canEdit && inPlan && onRemind && h(MtpRemind, {
+  }, "+ היום"), MTP_TOUCH && canEdit && h(MtpMenu, {
+    items: [inPlan && onRemind && {
+      id: 'remind',
+      label: 'להזכיר לי ב…',
+      sub: close => h(MtpRemindList, { t, onRemind, close })
+    }, {
+      id: 'done',
+      label: 'סמן כהושלמה',
+      act: () => onDone(t)
+    }, onSetPri && priOpts && {
+      id: 'pri',
+      label: 'שנה עדיפות',
+      sub: close => mtpPriItems(t, priOpts, onSetPri, close)
+    }, inPlan && {
+      id: 'out',
+      label: 'הוצא מהתכנון',
+      act: () => onPlan(t, null)
+    }]
+  }), !MTP_TOUCH && canEdit && inPlan && onRemind && h(MtpRemind, {
     t,
     onRemind
-  }), canEdit && h("button", {
+  }), !MTP_TOUCH && canEdit && h("button", {
     type: "button",
     className: "mtp-act",
     title: "סמן כהושלמה",
     "aria-label": "סמן כהושלמה",
     onClick: () => onDone(t)
-  }, "✓"), canEdit && inPlan && h("button", {
+  }, "✓"), !MTP_TOUCH && canEdit && inPlan && h("button", {
     type: "button",
     className: "mtp-act",
     title: "הוצא מהתכנון",
@@ -17119,6 +17225,23 @@ function MtpAskRow({
     title,
     onClick: () => onAnswer(t, kind, cur.id, null)
   }, label);
+  const moveList = close => visOpts(disciplines).filter(d => d.id !== cur.assignee).map(d => h("button", {
+      key: d.id,
+      type: "button",
+      role: "option",
+      "aria-selected": false,
+      className: "mtp-pop-item",
+      "data-i18n-skip": "",
+      onClick: () => {
+        close();
+        onAnswer(t, 'moved', cur.id, d.id);
+      }
+    }, h("span", {
+      className: "mtp-pop-dot",
+      style: {
+        background: d.color
+      }
+    }), nameForLang(d.label)));
   return h("div", {
     className: 'mtp-row mtp-ask' + (planned ? ' is-planned' : ''),
     draggable: true,
@@ -17140,13 +17263,15 @@ function MtpAskRow({
     "data-i18n-skip": ""
   }, t.mtProjCode), h("span", {
     className: "mtp-ask-t"
+  }, h("span", {
+    className: "mtp-exmain"
   }, h("button", {
     type: "button",
     className: "mtp-title",
     "data-i18n-skip": "",
     title: t.title,
     onClick: () => onOpen(t)
-  }, t.title || '—'), h("span", {
+  }, t.title || '—'), t.__lic && h(MtpLicTag)), h("span", {
     className: "mtp-ask-s",
     "data-i18n-skip": ""
   }, h("span", null, tx('{who} · {n} ימים', {
@@ -17154,44 +17279,45 @@ function MtpAskRow({
     n
   })), late && h("b", null, " · ", tx('באיחור {n} ימים', {
     n: mtpDays(t.dueDate, today)
-  })))), h("span", {
+  })))), MTP_TOUCH ? h("span", {
+    className: "mtp-c-act"
+  }, h(MtpMenu, {
+    items: [{
+      id: 'still',
+      label: ours ? 'עדיין בעבודה' : 'עדיין שם',
+      act: () => onAnswer(t, 'still', cur.id, null)
+    }, ours ? {
+      id: 'moved',
+      label: 'העברתי ל…',
+      sub: moveList
+    } : {
+      id: 'back',
+      label: 'חזר אלינו',
+      act: () => onAnswer(t, 'back', cur.id, null)
+    }, {
+      id: 'done',
+      label: 'הסתיים',
+      act: () => onAnswer(t, 'done', cur.id, null)
+    }]
+  })) : h("span", {
     className: "mtp-ask-b"
   }, btn('still', ours ? 'עדיין בעבודה' : 'עדיין שם', "נבדק, ואין שינוי. ספירת הימים ממשיכה, והשאלה תחזור בעוד שבוע"), ours ? h(MtpPop, {
     label: h("span", {
       className: "mtp-ans"
     }, "העברתי ל…"),
     title: "למי המשימה עברה"
-  }, close => visOpts(disciplines).filter(d => d.id !== cur.assignee).map(d => h("button", {
-    key: d.id,
-    type: "button",
-    role: "option",
-    "aria-selected": false,
-    className: "mtp-pop-item",
-    "data-i18n-skip": "",
-    onClick: () => {
-      close();
-      onAnswer(t, 'moved', cur.id, d.id);
-    }
-  }, h("span", {
-    className: "mtp-pop-dot",
-    style: {
-      background: d.color
-    }
-  }), nameForLang(d.label)))) : btn('back', 'חזר אלינו', "המשימה אצלנו מהיום, בעבודה"), btn('done', 'הסתיים', "נרשם אישור, והמשימה מסומנת כבוצעה")));
+  }, moveList) : btn('back', 'חזר אלינו', "המשימה אצלנו מהיום, בעבודה"), btn('done', 'הסתיים', "נרשם אישור, והמשימה מסומנת כבוצעה")));
 }
 function MtPlanner({
   tasks,
   priorities,
   urgentOnly,
-  onUrgentOnly,
   teamToo,
   onTeamToo,
   whoPlan,
   whoAttn,
-  onWho,
   stagePlan,
   stageAttn,
-  onStage,
   ownersOf,
   onOpen,
   onDone,
@@ -17208,7 +17334,8 @@ function MtPlanner({
   disciplinesOf = null,
   onRemind = null,
   side = '',
-  teamDay = null
+  teamDay = null,
+  shareTag = null
 }) {
   const h = React.createElement;
   const planCtx = useContext(PlanCtx);
@@ -17392,19 +17519,7 @@ function MtPlanner({
     className: "mtp-pane-t"
   }, "התכנון שלי"), h("span", {
     className: "mtp-pane-s"
-  }, "מה אני עושה"), h("label", {
-    className: "mtp-uchk mtp-team"
-  }, h("input", {
-    type: "checkbox",
-    checked: !!whoPlan,
-    onChange: e => onWho('plan', e.target.checked)
-  }), "הצג שיוך"), h("label", {
-    className: "mtp-uchk"
-  }, h("input", {
-    type: "checkbox",
-    checked: !!stagePlan,
-    onChange: e => onStage('plan', e.target.checked)
-  }), "הצג שלב"), onAddTask && h("button", {
+  }, "מה אני עושה"), onAddTask && h("button", {
     type: "button",
     className: "mtp-add",
     onClick: () => setAdding(true)
@@ -17417,7 +17532,7 @@ function MtPlanner({
     "aria-hidden": "true"
   }, "☀"), h("span", null, b.label), h("span", {
     className: "mtp-n"
-  }, planned[b.id].length)), b.id === 'later' && adding && onAddTask && h("form", {
+  }, planned[b.id].length), b.id === 'today' && shareTag), b.id === 'later' && adding && onAddTask && h("form", {
     className: "mtp-add-row",
     onSubmit: e => {
       e.preventDefault();
@@ -17451,25 +17566,12 @@ function MtPlanner({
     className: "mtp-pane-t"
   }, "דורש תשומת לב"), h("span", {
     className: "mtp-pane-s"
-  }, "מה דוחק"), h("label", {
-    className: "mtp-uchk mtp-team"
-  }, h("input", {
-    type: "checkbox",
-    checked: !!whoAttn,
-    onChange: e => onWho('attn', e.target.checked)
-  }), "הצג שיוך"), h("label", {
-    className: "mtp-uchk"
-  }, h("input", {
-    type: "checkbox",
-    checked: !!stageAttn,
-    onChange: e => onStage('attn', e.target.checked)
-  }), "הצג שלב"), teamCount > 0 && h("label", {
-    className: "mtp-uchk"
-  }, h("input", {
-    type: "checkbox",
-    checked: !!teamToo,
-    onChange: e => onTeamToo(e.target.checked)
-  }), tx(teamLabel || 'כולל משימות הצוות בניהולי ({n})', {
+  }, "מה דוחק"), teamCount > 0 && !teamToo && h("button", {
+    type: "button",
+    className: "mtp-plink mtp-team",
+    title: "לחיצה מחזירה אותן",
+    onClick: () => onTeamToo(true)
+  }, tx(teamLabel ? '{n} משימות של אחרים לא מוצגות' : '{n} משימות צוות לא מוצגות', {
     n: teamCount
   }))), execItems.length > 0 && h("div", {
     className: "mtp-sec mtp-a-exec"
@@ -17523,13 +17625,7 @@ function MtPlanner({
     className: "mtp-part"
   }, "זמנים"), MTP_ATTN.filter(a => a.part === 'time').sort((a, b) => onAnswer ? (b.id === 'stuck') - (a.id === 'stuck') : 0).map(attnSec), h("div", {
     className: "mtp-part mtp-part-u"
-  }, h("span", null, "דחוף"), h("label", {
-    className: "mtp-uchk"
-  }, h("input", {
-    type: "checkbox",
-    checked: !urgentOnly,
-    onChange: e => onUrgentOnly(!e.target.checked)
-  }), "כולל עדיפות גבוהה")), urgent.length ? h("div", {
+  }, h("span", null, "דחוף")), urgent.length ? h("div", {
     className: "mtp-sec mtp-a-urgent"
   }, h("div", {
     className: "mtp-sec-h"
@@ -17990,6 +18086,7 @@ function MyTasksTable({
           /* a פרויקט ניהול has no tracks: its Section and תת-Section stand in for the track and the stage */
           __track: isAdminProject(doc) ? s.name : trackLabelOf(doc.tracks || [], s),
           __stage: isAdminProject(doc) ? ((s.groups || []).find(g => g.id === t.groupId && !g.direct) || {}).name || '' : s.name,
+          __lic: s.track === LINK_TRACK,
           mtSection: ((s.groups || []).find(g => g.id === t.groupId) || {}).name || '',
           mtProject: p.name,
           mtProjCode: p.code,
@@ -18666,15 +18763,16 @@ function MyTasksTable({
     onPlanChange: planRecorded,
     onRemind: remindOn,
     side: projectOnly ? '' : mtPrefs.mtSide || '',
-    teamDay: teamToday && React.createElement(MtTeamDay, {
+    teamDay: teamToday && !!mtPrefs.mtWhoPlan && React.createElement(MtTeamDay, {
       day: teamToday,
       projects: projItems.filter(p => p.id !== '__me' && !hideProj[p.id]),
-      show: !!mtPrefs.mtWhoPlan,
       open: !!mtPrefs.mtTeamOpen,
       onOpen: v => setMtPref('mtTeamOpen', v),
-      share: mtPrefs.shareToday !== false,
-      onShare: v => setMtPref('shareToday', v),
       onTask: t => t.exec ? openExecItem(t.projectId, t.id) : openInProject({ __src: 'proj', __projId: t.projectId, __sheetId: t.sheetId, id: t.id })
+    }),
+    shareTag: teamToday && React.createElement(MtShareTag, {
+      share: mtPrefs.shareToday !== false,
+      onShare: v => setMtPref('shareToday', v)
     }),
     whoPlan: !!mtPrefs.mtWhoPlan,
     whoAttn: !!mtPrefs.mtWhoAttn,
@@ -18751,6 +18849,11 @@ function MyTasksTable({
       }]);
     }
   };
+  const viewButton = React.createElement(MtViewButton, {
+    ...planner,
+    teamDay: !!teamToday,
+    teamCount: planner.tasks.filter(t => t.mtScope === 'בניהולי').length
+  });
   /* a row of the hidden line: the same row, with the same buttons, as on the attention side */
   const hiddenRow = t => React.createElement(MtpRow, {
     key: planKeyOf(t),
@@ -18811,16 +18914,18 @@ function MyTasksTable({
     "aria-selected": mtMode === id,
     className: 'mtp-mode-b' + (mtMode === id ? ' on' : ''),
     onClick: () => setMtPref('mtMode', id)
-  }, label)))), mtMode === 'planner' && !projectOnly && React.createElement("div", {
+  }, label)))), projectOnly && React.createElement("div", {
+    className: "mtp-pline"
+  }, React.createElement("div", { className: "mtp-sides" }, viewButton)), mtMode === 'planner' && !projectOnly && React.createElement("div", {
     className: "mtp-pline"
   }, React.createElement(MtProjectBar, {
     items: projItems,
     hidden: hideProj,
     onChange: v => setMtPref('mtHideProj', v)
-  }), React.createElement(MtSideButtons, {
+  }), React.createElement("div", { className: "mtp-sides" }, React.createElement(MtSideButtons, {
     side: mtPrefs.mtSide || '',
     onSide: v => setMtPref('mtSide', v)
-  })), mtMode === 'planner' && !projectOnly && React.createElement(MtHiddenLine, {
+  }), viewButton)), mtMode === 'planner' && !projectOnly && React.createElement(MtHiddenLine, {
     list: [...tasks, ...execPlanned].filter(t => hideProj[projOfTask(t)] && (planner.teamToo || t.mtScope !== 'בניהולי')),
     render: hiddenRow,
     onShowProjects: () => setMtPref('mtHideProj', {})

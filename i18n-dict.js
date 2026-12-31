@@ -4362,8 +4362,6 @@ Object.assign(HE_EN, {
 "הישיבה תישמר אחרי שייכתב בה משהו": "The meeting is saved once something is written in it",
 "הכלל הזה לא פועל יותר: את \"תקוע\" מסמנים רק ביד. \"באיחור\" מוצג לבד לפי התאריך.": "This rule no longer runs: \"Stuck\" is only set by hand. \"Overdue\" shows by itself, by the date.",
 "הצג פחות": "Show less",
-"התכנון שלי להיום לא מוצג לאף אחד": "My plan for today isn't shown to anyone",
-"מנהלי הפרויקטים רואים מה תכננתי להיום": "Project managers see what I planned for today",
 "ועוד {n} מוסתרות שכבר באיחור": "And {n} more hidden, already overdue",
 "ועוד מוסתרת אחת שכבר באיחור": "And one more hidden, already overdue",
 "יורדת מ\"היום\" שלך וחוזרת לבד. היעד לא זז.": "Leaves your \"Today\" and comes back by itself. The deadline doesn't move.",
@@ -4390,6 +4388,18 @@ Object.assign(HE_EN, {
 "לסיים": "Finish",
 "לא עכשיו": "Not now",
 "המשימה \"{t}\" הסתיימה": "\"{t}\" is finished",
+"מה להציג בכל צד": "What each side shows",
+"מציג גם את היום של הצוות": "Also shows the team's day",
+"גלוי למנהלי הפרויקטים": "Visible to project managers",
+"לא מוצג לאף אחד": "Not shown to anyone",
+"מי רואה מה תכננתי להיום": "Who sees what I planned for today",
+"מנהלי הפרויקטים": "Project managers",
+"כל אחד רק בפרויקטים שבניהולו": "Each one only in the projects they manage",
+"אף אחד": "No one",
+"התכנון נשאר אצלך בלבד": "Your plan stays with you",
+"{n} משימות צוות לא מוצגות": "{n} team tasks not shown",
+"{n} משימות של אחרים לא מוצגות": "{n} tasks of others not shown",
+"לחיצה מחזירה אותן": "Click to bring them back",
 });
 
 window.I18N_HE_EN = HE_EN;
