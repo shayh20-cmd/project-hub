@@ -35,3 +35,11 @@ test('the new texts have English', () => {
   for (const s of ['מה להציג בכל צד', 'גלוי למנהלי הפרויקטים', 'לא מוצג לאף אחד', '{n} משימות צוות לא מוצגות', 'רישוי', 'פעולות'])
     assert.ok(dict.includes(`"${s}": "`), s);
 });
+
+test('every kind of row on a side takes its columns from the one list', () => {
+  const planner = cut('function MtpRow({', '/* quick buttons for the projects shown in');
+  assert.ok(!/gridTemplateColumns: (?!mtpCols\(|cols\b)/.test(planner));
+  const cols = touch => new Function('MTP_TOUCH', cut('const mtpCols', 'function MtpRow({') + 'return mtpCols;')(touch);
+  assert.strictEqual(cols(false)(false, false).split(' ').length, 6);
+  assert.strictEqual(cols(false)(false, true).split(' ').length, 7);
+});

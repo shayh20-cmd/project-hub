@@ -1346,23 +1346,28 @@ html[data-appearance="dark"] .mtp-tag.pri-high{color:#FDBA74;}
 .mtp-uchk{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:400;color:var(--text-2);cursor:pointer;}
 .mtp-team{margin-inline-start:auto;}
 .mtp-pane-h{flex-wrap:wrap;}
-.mtp .mtp-row{display:grid;grid-template-columns:12px 40px minmax(0,1fr) 44px 92px 64px;gap:5px;}
-.mtp .mtp-row.with-who{grid-template-columns:12px 40px minmax(0,1fr) 44px 44px 92px 64px;}
-.mtp .mtp-row.in-plan{grid-template-columns:12px 40px minmax(0,1fr) 44px 92px 48px;}
-.mtp .mtp-row.mtp-exrow{grid-template-columns:40px minmax(0,1fr) 92px;cursor:pointer;}
+.mtp .mtp-row{display:grid;gap:5px;}/* the columns are written in mtpCols: every row of a side has the same ones */
+.mtp .mtp-row.mtp-exrow{cursor:pointer;}.mtp-exrow>.mt-badge{grid-column:2;}.mtp-exrow>.mtp-c-due{grid-column:-3/-2;}
 .mtp-exrow:hover{border-color:var(--border-strong);}
 .mtp-exrow:hover .mtp-title{color:var(--accent);text-decoration:underline;}
 .mtp-exmain{display:flex;align-items:center;gap:6px;min-width:0;}
 .mtp-exmain .ex-pill{margin-inline-end:0;flex-shrink:0;}
 .mtp-exmain .ex-num{flex-shrink:0;color:var(--text-2);}
 .mtp-a-exec{margin-bottom:6px;}
-.mtp .mtp-row.in-plan.with-who{grid-template-columns:12px 40px minmax(0,1fr) 44px 44px 92px 48px;}
 .mtp-c{display:flex;align-items:center;min-width:0;}
 .mtp-c .mtp-tag{width:100%;box-sizing:border-box;text-align:center;overflow:hidden;text-overflow:ellipsis;}
 .mtp-c-who{justify-content:center;}
 .mtp-c-act{justify-content:flex-end;gap:2px;}
-.mtp-c-act .mtp-add{width:100%;}
-.mtp-c-act>.mtp-tag,.mtp-c-act>.mtp-add{width:auto;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.mtp-c-act>.mtp-tag,.mtp-c-act>.mtp-add{width:66px;flex:none;margin:0;box-sizing:border-box;padding-inline:4px;text-align:center;overflow:hidden;text-overflow:ellipsis;}
+/* the attention side: the plan button, ▾ and ✓ each keep a place of their own, also when one of them isn't there */
+@media (hover:hover){.mtp-row:not(.in-plan)>.mtp-c-act{display:grid;grid-template-columns:66px 18px 22px;gap:2px;justify-content:start;}.mtp-row:not(.in-plan)>.mtp-c-act>.mtp-act{grid-column:3;}}
+/* the tags beside a title stand at the end of its column, one under the other */
+.mtp-exmain>.mtp-tag,.mtp-exmain>.mtp-back{width:50px;padding-inline:2px;box-sizing:border-box;text-align:center;justify-content:center;}.mtp-exmain>.mtp-title+.mtp-tag,.mtp-exmain>.mtp-title+.mtp-back{margin-inline-start:auto;}
+.mtp-row .mt-badge-pick{font-size:8.5px;letter-spacing:0;font-family:Heebo,system-ui,sans-serif;font-weight:700;}
+.mtp-row>.mt-badge,.mtp-td-r>.mt-badge{width:48px;padding:0 2px;min-width:0;box-sizing:border-box;text-align:center;overflow:hidden;}
+html[dir="ltr"] .mtp-exmain>.mtp-tag,html[dir="ltr"] .mtp-exmain>.mtp-back{width:60px;}
+.mtp-row>.mtp-c-stage{grid-row:2;grid-column:3/-2;}.mtp-pane,.mtp-hid-l{container-type:inline-size;}
+.mtp-td-r>.mtp-tag{width:92px;box-sizing:border-box;text-align:center;overflow:hidden;text-overflow:ellipsis;}
 .mtp-avs{display:inline-flex;align-items:center;}
 .mtp-av{width:20px;height:20px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--surface);box-sizing:border-box;flex-shrink:0;}
 .mtp-av+.mtp-av{margin-inline-start:-6px;}
@@ -1473,7 +1478,7 @@ html[data-appearance="dark"] .adm-err{color:#F87171;}
 .mtp-title{flex:1;min-width:0;text-align:start;border:none;background:none;padding:0;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--text);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .mtp-title:hover{color:var(--accent);text-decoration:underline;}
 .mtp-tag{font-size:11px;padding:1px 7px;border-radius:6px;white-space:nowrap;flex-shrink:0;color:var(--text-2);border:1px solid var(--border);}
-.mtp .mtp-row.mtp-ask{grid-template-columns:12px 40px minmax(0,1fr) auto;}
+.mtp-ask>.mtp-c-act{grid-column:-2/-1;}@container (min-width:500px){.mtp-row>.mtp-ask-t{grid-column:3/-2;display:grid;grid-template-columns:subgrid;column-gap:5px;}.mtp-ask-t>.mtp-ask-s{grid-column:1/-1;}}
 .mtp-ask-t{display:flex;flex-direction:column;gap:1px;min-width:0;}.mtp-ask-t .mtp-title{flex:none;max-width:100%;}
 .mtp-ask-s{font-size:11px;color:#B45309;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.mtp-ask-s b{font-weight:600;color:#DC2626;}
 html[data-appearance="dark"] .mtp-ask-s{color:#FBBF24;}html[data-appearance="dark"] .mtp-ask-s b{color:#F87171;}
@@ -1509,19 +1514,18 @@ html[data-appearance="dark"] .mtp-ask-s{color:#FBBF24;}html[data-appearance="dar
 .mtp-pop-note{max-width:230px;padding:6px 10px;font-size:11.5px;color:var(--text-3);border-top:1px solid var(--border);margin-top:4px;}
 .mtp-back{display:inline-flex;align-items:center;gap:3px;flex-shrink:0;font-size:11px;color:var(--accent);white-space:nowrap;}
 .mtp-exmain>.mtp-title{flex:0 1 auto;}
-.mtp-act.mtp-later{display:inline-flex;align-items:center;justify-content:center;width:18px;font-size:11px;opacity:1;}.mtp-c-act .mtp-pop-wrap,.mtp-c-act .mtp-pop-btn{align-items:center;}.mtp-ask-p{display:flex;align-items:center;}
+.mtp-act.mtp-later{display:inline-flex;align-items:center;justify-content:center;width:18px;font-size:11px;opacity:1;}.mtp-c-act .mtp-pop-wrap,.mtp-c-act .mtp-pop-btn{align-items:center;}
 /* the answers of עדכון מתעכב show on the row the mouse or the keyboard is on */
-@media (hover:hover){.mtp-row.mtp-ask{position:relative;}.mtp .mtp-row.mtp-ask{grid-template-columns:12px 40px minmax(0,1fr) 112px;}
-.mtp-ask .mtp-ask-b{position:absolute;inset-inline-end:122px;top:0;bottom:0;padding-inline-start:14px;background:var(--surface);opacity:0;pointer-events:none;}.mtp-ask.is-planned .mtp-ask-b{background:var(--bg);}
+@media (hover:hover){.mtp-row.mtp-ask{position:relative;}
+.mtp-ask .mtp-ask-b{position:absolute;inset-inline-end:120px;top:0;bottom:0;padding-inline-start:28px;background:var(--surface);opacity:0;pointer-events:none;}.mtp-ask.is-planned .mtp-ask-b{background:var(--bg);}
 .mtp-ask:hover .mtp-ask-b,.mtp-ask:focus-within .mtp-ask-b,.mtp-ask:has(.mtp-ask-b [aria-expanded="true"]) .mtp-ask-b{opacity:1;pointer-events:auto;}}
 @media (hover:none){.mtp-pop-item{min-height:36px;}.mtp-pop{max-height:min(340px,calc(100dvh - 80px));}}
-/* on a phone the title has a line of its own, and the tags and the buttons are under it */
-@media (max-width:900px){.mtp .mtp-row,.mtp-hid-l .mtp-row{display:flex;flex-wrap:wrap;row-gap:2px;padding:8px 10px;}.mtp-row>.mtp-grip{display:none;}
-.mtp-row>.mtp-title,.mtp-row>.mtp-exmain,.mtp-row>.mtp-ask-t{flex:1 1 calc(100% - 64px);}.mtp-row .mtp-title{font-size:14px;line-height:1.5;}
-.mtp .mtp-row.mtp-ask{flex-wrap:nowrap;}.mtp-row.mtp-ask>.mtp-ask-t{flex:1 1 0;}
-.mtp-row .mtp-c .mtp-tag{width:auto;}.mtp-row .mtp-c-act{margin-inline-start:auto;}.mtp-row .mtp-add{min-height:32px;}
+/* on a phone, or when a side is narrow, the title has a line of its own, and the tags and the buttons are under it */
+@container (max-width:499px){.mtp .mtp-row,.mtp-hid-l .mtp-row{display:flex;flex-wrap:wrap;row-gap:2px;padding:8px 10px;}.mtp-row>.mtp-grip{display:none;}
+.mtp-row>.mtp-title,.mtp-row>.mtp-exmain{flex:1 1 calc(100% - 60px);}
+.mtp-row>.mtp-ask-t{display:contents;}.mtp-ask-t>.mtp-exmain{flex:1 1 calc(100% - 60px);}.mtp-ask-t>.mtp-ask-s{order:1;flex:1 1 96px;}.mtp-row>.mtp-c-due{width:92px;order:1;}.mtp-row>.mtp-c-who{width:44px;order:2;}.mtp-row>.mtp-c-pri{width:50px;order:3;}.mtp-row>.mtp-c-stage{flex:1 1 100%;}.mtp-ask .mtp-ask-b{top:auto;bottom:6px;}.mtp-row .mtp-c-act{margin-inline-start:auto;order:5;}}
+@media (max-width:900px){.mtp-row .mtp-title{font-size:14px;line-height:1.5;}.mtp-row .mtp-add{min-height:32px;}
 .mtp-sides .mtp-pop-btn .mtp-side-b{min-height:34px;gap:4px;display:inline-flex;align-items:center;justify-content:center;}}
-@media (max-width:900px) and (hover:none){.mtp-c-pri:has(.mtp-ghost){display:none;}}
 .mtp-team-day .mtp-rest-h{font-size:12.5px;}
 .mtp-td{padding:2px 2px 6px;}.mtp-td-h{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:2px;}
 .mtp-td-r{display:flex;align-items:center;gap:7px;padding:3px 0;padding-inline-start:26px;font-size:12.5px;min-width:0;}
@@ -17026,6 +17030,8 @@ function MtTeamDay({ day, projects, open, onOpen, onTask }) {
     }, x.code), h("button", { type: "button", className: "mtp-title mtp-td-t", "data-i18n-skip": "", title: t.title, onClick: () => onTask(t) }, t.title || '—'), due && h("span", { className: 'mtp-tag ' + due.cls }, due.text));
   }))));
 }
+/* grip, project, title, priority, owners, date, buttons: one width for each, so the rows line up. The stage stands under the title */
+const mtpCols = (inPlan, who) => ['12px', '48px', 'minmax(0,1fr)', '50px', who && '44px', '92px', MTP_TOUCH ? '110px' : inPlan ? '72px' : '110px'].filter(Boolean).join(' ');
 function MtpRow({
   t,
   pri,
@@ -17054,7 +17060,7 @@ function MtpRow({
   return h("div", {
     className: 'mtp-row' + (planned && !inPlan ? ' is-planned' : '') + (showWho ? ' with-who' : '') + (inPlan ? ' in-plan' : ''),
     style: {
-      gridTemplateColumns: ['12px', '40px', 'minmax(0,1fr)', showStage && '118px', '44px', showWho && '44px', '92px', inPlan ? onRemind ? '72px' : '48px' : canEdit ? '112px' : '64px'].filter(Boolean).join(' ')
+      gridTemplateColumns: mtpCols(inPlan, showWho)
     },
     draggable: canEdit,
     onDragStart: e => {
@@ -17084,11 +17090,11 @@ function MtpRow({
     const stuck = !t.__exec && !note && taskStatusEff(t) === 'S';
     if (!t.__exec && (stuck || t.__lic || back && inPlan)) return h("span", {
       className: "mtp-exmain"
-    }, btn, t.__lic && h(MtpLicTag), stuck && h("span", {
-      className: "mtp-tag stuck"
-    }, "תקוע"), back && inPlan && h(MtpBackTag, {
+    }, btn, back && inPlan && h(MtpBackTag, {
       d: back
-    }));
+    }), stuck && h("span", {
+      className: "mtp-tag stuck"
+    }, "תקוע"), t.__lic && h(MtpLicTag));
     if (!t.__exec) return btn;
     const ty = execItemView(t, today).type;
     return h("span", {
@@ -17236,6 +17242,7 @@ function MtpAskRow({
   today,
   planned,
   back = null,
+  cols,
   disciplines,
   onOpen,
   onPlan,
@@ -17273,6 +17280,7 @@ function MtpAskRow({
     }), nameForLang(d.label)));
   return h("div", {
     className: 'mtp-row mtp-ask' + (planned ? ' is-planned' : ''),
+    style: { gridTemplateColumns: cols },
     draggable: true,
     onDragStart: e => {
       e.dataTransfer.effectAllowed = 'move';
@@ -17485,6 +17493,7 @@ function MtPlanner({
     today,
     planned: mtpPlanOf(t, plan, today),
     back: mtpBackOf(t, plan, today),
+    cols: mtpCols(false, whoAttn),
     disciplines: disciplinesOf(t),
     onOpen,
     onPlan: setPlan,
@@ -17613,6 +17622,7 @@ function MtPlanner({
   }, execItems.length)), rowsOf('a-exec', execItems, it => h("div", {
     key: it.__projId + ':' + it.id,
     className: "mtp-row mtp-exrow",
+    style: { gridTemplateColumns: mtpCols(false, whoAttn) },
     role: "button",
     tabIndex: 0,
     title: it.mtProject + ' · ' + it.number,
