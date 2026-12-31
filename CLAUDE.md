@@ -93,6 +93,7 @@ and mtime of `project_hub_01.html`), used to offer a refresh after a deploy. Oth
 **Task rules.** `task-rules.js` holds the one list of words that sets a new task's discipline from
 its title; the page, `capture.html` and `tools/local-server/mcp.js` all use it. "תקוע" is only ever
 set by hand: nothing in the code or an automation may set it, and lateness comes from the due date.
+A task whose subtasks are all ticked is not done by itself: `useFinishOffer` asks whether to finish it.
 
 **My plan.** A person's plan (`prefs.plan` in their personal document) maps a task to `{b, d}`.
 `{b:'back', d}` is "remind me on": the task sits under בהמשך until `d`, then returns to היום by

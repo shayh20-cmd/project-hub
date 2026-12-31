@@ -4384,6 +4384,12 @@ Object.assign(HE_EN, {
 "תת-משימה חדשה": "New subtask",
 "תת-משימה, ו־Enter לבאה": "Subtask, Enter for the next one",
 "תאריך אחר": "Another date",
+"כל תתי־המשימות בוצעו. לסיים את \"{t}\"?": "All subtasks are done. Finish \"{t}\"?",
+"כל תתי־המשימות בוצעו": "All subtasks are done",
+"לסיים את המשימה": "Finish the task",
+"לסיים": "Finish",
+"לא עכשיו": "Not now",
+"המשימה \"{t}\" הסתיימה": "\"{t}\" is finished",
 });
 
 window.I18N_HE_EN = HE_EN;
