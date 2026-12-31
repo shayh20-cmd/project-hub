@@ -4398,6 +4398,9 @@ Object.assign(HE_EN, {
 "{n} משימות של אחרים לא מוצגות": "{n} tasks of others not shown",
 "לחיצה מחזירה אותן": "Click to bring them back",
 "לתכנן לשבוע או להמשך": "Plan for this week or later",
+"שינוי הצבע של {name}": "Change {name}'s color",
+"הצבע של {name}": "{name}'s color",
+"הצבע בפרויקט": "Color in this project",
 });
 
 window.I18N_HE_EN = HE_EN;
