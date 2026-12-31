@@ -1,5 +1,5 @@
 /* The discipline (תחום) of a new task, read from the words of its title. One list for every place that
-   opens a task: the new-task window and the list's one-line row (project_hub_01.html), quick capture
+   opens a task: the new-task window and a row named in a list (project_hub_01.html), quick capture
    (capture.html) and the tasks Claude adds (tools/local-server/mcp.js).
    In order, the first that fits:
      1. a discipline written in the title: up to three words before a colon, or after the last dash

@@ -40,3 +40,19 @@ test('the discipline is found in the project by its name, whatever its id', () =
   assert.deepStrictEqual(R.disciplineFor('סקיצה', list), { id: 'ARCH', word: false });
   assert.deepStrictEqual(R.disciplineFor('חשמל', []), { id: '', word: false });
 });
+
+/* MIRROR of wordDiscOnNaming in project_hub_01.html (keep in sync) */
+const TaskRules = R, CHOSEN_DISC = new Set();
+function wordDiscOnNaming(old,t,disciplines){if(!old||(old.title||'').trim())return t;
+if((old.discipline||'')!==(t.discipline||''))CHOSEN_DISC.add(t.id);
+if(!(t.title||'').trim()||CHOSEN_DISC.has(t.id))return t;const d=TaskRules.disciplineFor(t.title,disciplines);return d.word?{...t,discipline:d.id}:t;}
+test('a row named in a list takes the discipline of its words, never over one that was picked', () => {
+  const list = [{ id: 'ARCH', label: 'ARCH' }, { id: 'ELEC', label: 'ELEC' }, { id: 'PM', label: 'PM' }];
+  const row = (id, discipline = '', title = '') => ({ id, title, discipline });
+  assert.strictEqual(wordDiscOnNaming(row('a'), row('a', '', 'תיאום חשמל'), list).discipline, 'ELEC');
+  assert.strictEqual(wordDiscOnNaming(row('b', 'PM'), row('b', 'PM', 'תיאום חשמל'), list).discipline, 'ELEC', 'a rule filled it in, not a person');
+  assert.strictEqual(wordDiscOnNaming(row('c'), row('c', '', 'סקיצה'), list).discipline, '', 'no deciding word: left as it was');
+  wordDiscOnNaming(row('d'), row('d', 'PM'), list);
+  assert.strictEqual(wordDiscOnNaming(row('d', 'PM'), row('d', 'PM', 'תיאום חשמל'), list).discipline, 'PM', 'picked before the name');
+  assert.strictEqual(wordDiscOnNaming(row('e', 'PM', 'סקיצה'), row('e', 'PM', 'תיאום חשמל'), list).discipline, 'PM', 'renaming changes nothing');
+});
