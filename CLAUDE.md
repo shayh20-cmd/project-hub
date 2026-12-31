@@ -98,8 +98,8 @@ set by hand: nothing in the code or an automation may set it, and lateness comes
 `{b:'back', d}` is "remind me on": the task sits under בהמשך until `d`, then returns to היום by
 itself. The page and `tools/local-server/my-plan.js` both read it; keep them in step.
 `/api/team-today` shows what colleagues planned for today, filtered on the server to projects the
-asker manages, without anyone who turned `shareToday` off. It is closed (`TEAM_TODAY_OPEN` in
-`server.js`, or the app setting `TEAM_TODAY=on`) until the office has been told.
+asker manages, without anyone who turned `shareToday` off. It is open;
+the app setting `TEAM_TODAY=off` closes it (`TEAM_TODAY_OPEN` in `server.js`).
 
 **The register.** `register-link.js` is the client for KKarcDB.Api (KKarcDB on Supabase), signed
 in with a Supabase token. `register-link-ui.js` renders the facts card, the consultants table and

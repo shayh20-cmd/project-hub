@@ -75,10 +75,10 @@ function personalFileOf(user) {
   return path.join(PERSONAL_DIR, require('crypto').createHash('sha256').update(who).digest('hex').slice(0, 32) + '.json');
 }
 
-/* היום של הצוות in המשימות שלי shows a manager what colleagues planned for today. Closed until the office has been
-   told: nobody's plan leaves the server, and the page shows nothing of it. To open it, make this true
-   (or set TEAM_TODAY=on in the app's environment). */
-const TEAM_TODAY_OPEN = process.env.TEAM_TODAY === 'on';
+/* היום של הצוות in המשימות שלי shows a manager what colleagues planned for today. Open since the office was
+   told (31.12.2026). TEAM_TODAY=off in the app's environment closes it: nobody's plan leaves the server, and the
+   page shows nothing of it. */
+const TEAM_TODAY_OPEN = process.env.TEAM_TODAY !== 'off';
 
 /* A file that is not there is an empty document. A file that is there but cannot be read is NOT:
    answering {} for it let the next save replace a whole project, or the office's project list, with

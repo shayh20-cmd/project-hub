@@ -50,14 +50,14 @@ async function serve(t, port, env) {
   return mail => fetch(base + '/api/team-today', { headers: mail ? { 'x-ms-client-principal': Buffer.from(JSON.stringify({ claims: [{ typ: 'preferred_username', val: mail }, { typ: 'name', val: mail }] })).toString('base64') } : {} });
 }
 
-test('closed until it is opened: nobody\'s plan is sent', async t => {
-  const get = await serve(t, 3961, {});
+test('closed with TEAM_TODAY=off: nobody\'s plan is sent', async t => {
+  const get = await serve(t, 3961, { TEAM_TODAY: 'off' });
   assert.deepStrictEqual(await (await get('noa@example.com')).json(), { open: false });
   assert.strictEqual((await get(null)).status, 401);
 });
 
 test('open: only today, only the projects I manage, and nothing of who turned it off', async t => {
-  const get = await serve(t, 3962, { TEAM_TODAY: 'on' });
+  const get = await serve(t, 3962, {});
   const text = await (await get('noa@example.com')).text(), out = JSON.parse(text);
   assert.strictEqual(out.open, true, text);
   assert.deepStrictEqual(out.people.map(p => [p.id, p.tasks.map(x => x.id).sort()]), [['st02', ['t1', 't6']], ['st03', []], ['st04', []]]);
