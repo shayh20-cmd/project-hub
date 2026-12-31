@@ -17055,7 +17055,7 @@ function MtViewButton({ side, onSide, whoPlan, whoAttn, onWho, stagePlan, stageA
     label: h("span", { className: "mtp-side-b" + (side ? ' on' : '') }, h("span", null, "תצוגה"), h("span", { "aria-hidden": "true" }, " ▾")),
     title: "מה להציג",
     role: "dialog"
-  }, () => h(React.Fragment, null, onSide && part("מה להציג", one('', 'שני הצדדים'), one('plan', 'רק התכנון שלי'), one('attn', 'רק דורש תשומת לב')), side !== 'attn' && part("התכנון שלי", opt("הצג שיוך", whoPlan, v => onWho('plan', v), teamDay ? "מציג גם את היום של הצוות" : null), opt("הצג שלב", stagePlan, v => onStage('plan', v))), side !== 'plan' && part("דורש תשומת לב", opt("הצג שיוך", whoAttn, v => onWho('attn', v)), opt("הצג שלב", stageAttn, v => onStage('attn', v)))));
+  }, () => h(React.Fragment, null, onSide && part("מה להציג", one('', 'שני הצדדים'), one('plan', 'רק התכנון שלי'), one('attn', 'רק דורש תשומת לב')), side !== 'attn' && part("התכנון שלי", opt("הצג שיוך", whoPlan, v => onWho('plan', v), teamDay ? "מציג גם את היום של הצוות" : null), opt("הצג מסלול", stagePlan, v => onStage('plan', v))), side !== 'plan' && part("דורש תשומת לב", opt("הצג שיוך", whoAttn, v => onWho('attn', v)), opt("הצג מסלול", stageAttn, v => onStage('attn', v)))));
 }
 /* who sees my day, written beside היום itself: a choice about privacy stays in sight */
 const MtShareTag = ({ share, onShare }) => {
@@ -17239,13 +17239,13 @@ function MtpRow({
     d: back
   }), !t.__exec && taskStatusEff(t) === 'S' && h("span", {
     className: "mtp-tag stuck"
-  }, "תקוע"), !t.__exec && t.__lic && h(MtpLicTag), pri === 'urgent' && priTag), showStage && h("span", {
+  }, "תקוע"), !t.__exec && t.__lic && !showStage && h(MtpLicTag), pri === 'urgent' && priTag), showStage && h("span", {
     className: "mtp-c mtp-c-stage"
-  }, t.__src !== 'me' && t.__stage && h("span", {
+  }, t.__src !== 'me' && t.__track && h("span", {
     className: "mtp-stage",
     "data-i18n-skip": "",
-    title: t.__track ? t.__track + ' · ' + t.__stage : t.__stage
-  }, t.__track && t.__track !== 'ניהול תכנון' ? String(t.__track).replace(/^מסלול\s+/, '') + ' · ' + t.__stage : t.__stage)), showWho && h("span", {
+    title: nameForLang(t.__track)
+  }, nameForLang(String(t.__track).replace(/^מסלול\s+/, '')))), showWho && h("span", {
     className: "mtp-c mtp-c-who"
   }, holder ? h("span", {
     className: "mtp-disc",

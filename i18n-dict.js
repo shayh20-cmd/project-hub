@@ -2664,6 +2664,7 @@ Object.assign(HE_EN, {
 "שאר המשימות": "Other tasks",
 "בלי לחץ של תאריך": "No date pressure",
 "הצג שלב": "Show stage",
+"הצג מסלול": "Show track",
 
 /* ── Projects screen — the code badge ── */
 "ערוך את פרטי הפרויקט": "Edit project details",
