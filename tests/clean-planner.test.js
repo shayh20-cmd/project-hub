@@ -23,7 +23,7 @@ test('the licensing mark of a row is never saved on the task', () => {
 });
 
 test('the row and the question row both show the licensing tag', () => {
-  assert.ok(cut('function MtpRow({', 'function MtPlanner({').includes('t.__lic && !showStage && h(MtpLicTag)'));
+  assert.ok(cut('function MtpRow({', 'function MtPlanner({').includes('t.__lic && h(MtpLicTag)'));
 });
 
 test('no display checkbox is left on the planner itself', () => {

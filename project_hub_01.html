@@ -1383,7 +1383,7 @@ html[data-appearance="dark"] .mtp-tag.pri-high{color:#FDBA74;}
 .mtp-row .mt-badge-pick{font-size:8.5px;letter-spacing:0;font-family:Heebo,system-ui,sans-serif;font-weight:700;}
 .mtp-row>.mt-badge{width:48px;padding:0 2px;min-width:0;box-sizing:border-box;text-align:center;overflow:hidden;}
 html[dir="ltr"] .mtp-exmain>.mtp-tag,html[dir="ltr"] .mtp-exmain>.mtp-back{width:60px;}
-.mtp-row>.mtp-c-stage{grid-row:2;grid-column:3/-2;}.mtp-pane,.mtp-hid-l{container-type:inline-size;}
+.mtp-pane,.mtp-hid-l{container-type:inline-size;}
 .mtp-avs{display:inline-flex;align-items:center;}
 .mtp-av{width:20px;height:20px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--surface);box-sizing:border-box;flex-shrink:0;}
 .mtp-av+.mtp-av{margin-inline-start:-6px;}
@@ -1395,7 +1395,7 @@ html[dir="ltr"] .mtp-exmain>.mtp-tag,html[dir="ltr"] .mtp-exmain>.mtp-back{width
 .mtp-chev{display:inline-block;transition:transform .15s;font-size:11px;}
 .mtp-chev.open{transform:rotate(90deg);}
 [dir="rtl"] .mtp-chev:not(.open){transform:scaleX(-1);}
-.mtp-stage{font-size:11px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
 .sb-proj-drag{border-radius:6px;}
 .sb-proj-drag.is-src{opacity:.45;}
 .sb-proj-drag.is-over{box-shadow:0 -2px 0 0 var(--accent) inset, 0 2px 0 0 var(--accent);}
@@ -1529,7 +1529,7 @@ html[dir="ltr"] .mtp-exmain>.mtp-pop-wrap:has(.mtp-rolled),html[dir="ltr"] .mtp-
 /* on a phone, or when a side is narrow, the title has a line of its own, and the tags and the buttons are under it */
 @container (max-width:499px){.mtp .mtp-row,.mtp-hid-l .mtp-row{display:flex;flex-wrap:wrap;row-gap:2px;padding:8px 10px;}.mtp-row>.mtp-grip{display:none;}
 .mtp-row>.mtp-title,.mtp-row>.mtp-exmain{flex:1 1 calc(100% - 60px);}
-.mtp-row>.mtp-c-due{width:106px;order:1;}.mtp-row>.mtp-c-who{width:58px;order:2;}.mtp-row>.mtp-c-stage{flex:1 1 100%;}.mtp-row .mtp-c-act{margin-inline-start:auto;order:5;}}
+.mtp-row>.mtp-c-due{width:106px;order:1;}.mtp-row>.mtp-c-who{width:58px;order:2;}.mtp-row .mtp-c-act{margin-inline-start:auto;order:5;}}
 @media (max-width:900px){.mtp-row .mtp-title{font-size:14px;line-height:1.5;}.mtp-row .mtp-add{min-height:32px;}
 .mtp-sides .mtp-pop-btn .mtp-side-b{min-height:34px;gap:4px;display:inline-flex;align-items:center;justify-content:center;}}
 .mtp-team-day .mtp-rest-h{font-size:12.5px;}
@@ -17037,7 +17037,7 @@ function MtHiddenLine({ list, render, onShowProjects }) {
   }, "החזר את הפרויקטים לתצוגה"))));
 }
 /* תצוגה: the display choices of the screen in one list; each side keeps its own */
-function MtViewButton({ side, onSide, whoPlan, whoAttn, onWho, stagePlan, stageAttn, onStage, teamDay }) {
+function MtViewButton({ side, onSide, whoPlan, whoAttn, onWho, teamDay }) {
   const h = React.createElement;
   const opt = (label, on, set, sub) => h("label", { className: "mtp-pop-item mtp-opt" }, h("input", {
     type: "checkbox",
@@ -17055,7 +17055,7 @@ function MtViewButton({ side, onSide, whoPlan, whoAttn, onWho, stagePlan, stageA
     label: h("span", { className: "mtp-side-b" + (side ? ' on' : '') }, h("span", null, "תצוגה"), h("span", { "aria-hidden": "true" }, " ▾")),
     title: "מה להציג",
     role: "dialog"
-  }, () => h(React.Fragment, null, onSide && part("מה להציג", one('', 'שני הצדדים'), one('plan', 'רק התכנון שלי'), one('attn', 'רק דורש תשומת לב')), side !== 'attn' && part("התכנון שלי", opt("הצג שיוך", whoPlan, v => onWho('plan', v), teamDay ? "מציג גם את היום של הצוות" : null), opt("הצג מסלול", stagePlan, v => onStage('plan', v))), side !== 'plan' && part("דורש תשומת לב", opt("הצג שיוך", whoAttn, v => onWho('attn', v)), opt("הצג מסלול", stageAttn, v => onStage('attn', v)))));
+  }, () => h(React.Fragment, null, onSide && part("מה להציג", one('', 'שני הצדדים'), one('plan', 'רק התכנון שלי'), one('attn', 'רק דורש תשומת לב')), side !== 'attn' && part("התכנון שלי", opt("הצג שיוך", whoPlan, v => onWho('plan', v), teamDay ? "מציג גם את היום של הצוות" : null)), side !== 'plan' && part("דורש תשומת לב", opt("הצג שיוך", whoAttn, v => onWho('attn', v)))));
 }
 /* who sees my day, written beside היום itself: a choice about privacy stays in sight */
 const MtShareTag = ({ share, onShare }) => {
@@ -17158,7 +17158,6 @@ function MtpRow({
   onSetOwners,
   owners,
   showWho,
-  showStage,
   today,
   planned,
   inPlan,
@@ -17239,13 +17238,7 @@ function MtpRow({
     d: back
   }), !t.__exec && taskStatusEff(t) === 'S' && h("span", {
     className: "mtp-tag stuck"
-  }, "תקוע"), !t.__exec && t.__lic && !showStage && h(MtpLicTag), pri === 'urgent' && priTag), showStage && h("span", {
-    className: "mtp-c mtp-c-stage"
-  }, t.__src !== 'me' && t.__track && h("span", {
-    className: "mtp-stage",
-    "data-i18n-skip": "",
-    title: nameForLang(t.__track)
-  }, nameForLang(String(t.__track).replace(/^מסלול\s+/, '')))), showWho && h("span", {
+  }, "תקוע"), !t.__exec && t.__lic && h(MtpLicTag), pri === 'urgent' && priTag), showWho && h("span", {
     className: "mtp-c mtp-c-who"
   }, holder ? h("span", {
     className: "mtp-disc",
@@ -17370,8 +17363,6 @@ function MtPlanner({
   priorities,
   whoPlan,
   whoAttn,
-  stagePlan,
-  stageAttn,
   ownersOf,
   onOpen,
   onDone,
@@ -17506,7 +17497,6 @@ function MtPlanner({
     onSetPri,
     onSetOwners,
     showWho: whoPlan,
-    showStage: stagePlan,
     today,
     planned: mtpPlanOf(t, plan, today),
     inPlan: true,
@@ -17530,7 +17520,6 @@ function MtPlanner({
     onSetPri,
     onSetOwners,
     showWho: whoAttn,
-    showStage: stageAttn,
     today,
     planned: mtpPlanOf(t, plan, today),
     inPlan: false,
@@ -18893,9 +18882,6 @@ function MyTasksTable({
     whoPlan: mtPrefs.mtWhoPlan !== false,
     whoAttn: mtPrefs.mtWhoAttn !== false,
     onWho: (side, v) => setMtPref(side === 'plan' ? 'mtWhoPlan' : 'mtWhoAttn', v),
-    stagePlan: !!mtPrefs.mtStagePlan,
-    stageAttn: !!mtPrefs.mtStageAttn,
-    onStage: (side, v) => setMtPref(side === 'plan' ? 'mtStagePlan' : 'mtStageAttn', v),
     ownersOf: t => mtOwnersOf(t).map(id => ({
       id,
       name: (team.find(m => m.staffId === id) || {}).name || (id === CURRENT_USER.id ? CURRENT_USER.name : ''),
