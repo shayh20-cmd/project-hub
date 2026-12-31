@@ -4424,10 +4424,7 @@ Object.assign(HE_EN, {
 "{n} תמונות לא נטענו ולא נכנסו לקובץ": "{n} images did not load and are not in the file",
 "שני הצדדים": "Both sides",
 "רק דורש תשומת לב": "Needs attention only",
-"בלי אחראי": "No assignee",
-"של הצוות": "The team's",
 "שאר המשימות שלי": "The rest of my tasks",
-"בפרויקטים בניהולך": "In projects you manage",
 "יעד קרוב או דחוף": "Due soon or urgent",
 "{s} מתוך {n} פרויקטים": "{s} of {n} projects",
 "נדחתה {n} ימים": "Put off {n} days",
@@ -4440,6 +4437,11 @@ Object.assign(HE_EN, {
 "לאן המשימה נכנסת": "Where the task goes",
 "המשימה נשמרה בפרויקט, אבל לא נכנסה לתכנון של היום": "The task was saved in the project but didn't get into today's plan",
 "פתח בפרויקט ←": "Open in project →",
+"אילו משימות": "Which tasks",
+"משימות עם תיוג שלי": "Tasks assigned to me",
+"פרויקטים בניהולי": "Projects I manage",
+"פרויקטים שאני עורך": "Projects I edit",
+"כל המשימות, גם בלי אחראי": "All tasks, also unassigned",
 });
 
 window.I18N_HE_EN = HE_EN;

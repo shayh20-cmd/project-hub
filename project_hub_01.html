@@ -16412,6 +16412,8 @@ const mtHiddenFor = viewId => viewId === 'mtv-managed' ? {
 };
 const MT_VIEW_KEY = 'pm_activeView___mytasks';
 /* the fields this view adds to a task, dropped again before the task is saved */
+/* a task that isn't mine: it comes from a project I manage, or one I only edit */
+const MT_OTHERS = ['בניהולי', 'בעריכתי'];
 const MT_KEYS = ['__src', '__exec', '__projId', '__sheetId', '__origGroupId', '__track', '__stage', 'mtProject', 'mtProjCode', 'mtProjColor', 'mtScope', 'mtWhen', 'mtStuck', 'mtDelay', 'mtState', 'mtPlan', 'mtSection', '__lic'];
 function mtClean(t) {
   const out = {
@@ -17037,7 +17039,7 @@ function MtHiddenLine({ list, render, onShowProjects }) {
   }, "החזר את הפרויקטים לתצוגה"))));
 }
 /* תצוגה: the display choices of the screen in one list; each side keeps its own */
-function MtViewButton({ side, onSide, whoPlan, whoAttn, onWho, teamDay }) {
+function MtViewButton({ side, onSide, whoPlan, whoAttn, onWho, teamDay, whose = null, onWhose }) {
   const h = React.createElement;
   const opt = (label, on, set, sub) => h("label", { className: "mtp-pop-item mtp-opt" }, h("input", {
     type: "checkbox",
@@ -17052,10 +17054,10 @@ function MtViewButton({ side, onSide, whoPlan, whoAttn, onWho, teamDay }) {
   }), h("span", null, label));
   const part = (label, ...opts) => h("div", { className: "mtp-opts", role: "group", "aria-label": label }, h("div", { className: "mtp-pop-h" }, label), ...opts);
   return h(MtpPop, {
-    label: h("span", { className: "mtp-side-b" + (side ? ' on' : '') }, h("span", null, "תצוגה"), h("span", { "aria-hidden": "true" }, " ▾")),
+    label: h("span", { className: "mtp-side-b" + (side || whose && whose.some(w => w.on !== w.usual) ? ' on' : '') }, h("span", null, "תצוגה"), h("span", { "aria-hidden": "true" }, " ▾")),
     title: "מה להציג",
     role: "dialog"
-  }, () => h(React.Fragment, null, onSide && part("מה להציג", one('', 'שני הצדדים'), one('plan', 'רק התכנון שלי'), one('attn', 'רק דורש תשומת לב')), side !== 'attn' && part("התכנון שלי", opt("הצג שיוך", whoPlan, v => onWho('plan', v), teamDay ? "מציג גם את היום של הצוות" : null)), side !== 'plan' && part("דורש תשומת לב", opt("הצג שיוך", whoAttn, v => onWho('attn', v)))));
+  }, () => h(React.Fragment, null, onSide && part("מה להציג", one('', 'שני הצדדים'), one('plan', 'רק התכנון שלי'), one('attn', 'רק דורש תשומת לב')), whose && part("אילו משימות", ...whose.map(w => opt(w.label, w.on, v => onWhose(w.id, v), w.sub))), side !== 'attn' && part("התכנון שלי", opt("הצג שיוך", whoPlan, v => onWho('plan', v), teamDay ? "מציג גם את היום של הצוות" : null)), side !== 'plan' && part("דורש תשומת לב", opt("הצג שיוך", whoAttn, v => onWho('attn', v)))));
 }
 /* who sees my day, written beside היום itself: a choice about privacy stays in sight */
 const MtShareTag = ({ share, onShare }) => {
@@ -17421,10 +17423,10 @@ function MtPlanner({
     const b = mtpPlanOf(t, plan, today);
     if (b) planned[b].push(t);
   });
-  /* a task is on the screen once: here what is mine and not planned; what I only manage has its own groups below */
+  /* a task is on the screen once: here what is not planned, in one set of groups whoever it belongs to (תצוגה picks whose tasks come in);
+     what a colleague already put in their own today is listed in היום של הצוות */
   const open = tasks.filter(t => !mtpPlanOf(t, plan, today));
-  const attnTasks = open.filter(t => t.mtScope !== 'בניהולי');
-  const managed = open.filter(t => t.mtScope === 'בניהולי');
+  const attnTasks = open.filter(t => !(MT_OTHERS.includes(t.mtScope) && teamPlanned && side !== 'attn' && teamPlanned.has(planKeyOf(t))));
   const attn = {};
   MTP_ATTN.forEach(a => attn[a.id] = []);
   const levelOf = t => mtpPriLevel(t, priorities);
@@ -17448,12 +17450,8 @@ function MtPlanner({
   const byPress = (a, b) => isUrgent(b) - isUrgent(a) || byDue(a, b);
   ['late', 'near'].forEach(k => attn[k].sort(byPress));
   rest.sort(byDue);
-  managed.sort(byPress);
   /* the ones marked stuck first */
   attn.stuck.sort((a, b) => (taskStatusEff(b) === 'S') - (taskStatusEff(a) === 'S') || isUrgent(b) - isUrgent(a) || (b.mtDelay || 0) - (a.mtDelay || 0));
-  /* what I manage: the tasks nobody has, then the team's — less what a colleague already put in their own today, listed in היום של הצוות */
-  const unowned = managed.filter(t => !ownersOf(t).length);
-  const teams = managed.filter(t => ownersOf(t).length && !(teamPlanned && side !== 'attn' && teamPlanned.has(planKeyOf(t))));
   const LIMIT = 8;
   const rowsOf = (key, list, render) => {
     const all = showAll[key] || list.length <= LIMIT + 2;
@@ -17668,7 +17666,7 @@ function MtPlanner({
     n: it.waiting || 0
   })))))), MTP_ATTN.slice().sort((a, b) => onAnswer ? (b.id === 'stuck') - (a.id === 'stuck') : 0).map(attnSec), !anyAttn && h("div", {
     className: "mtp-empty"
-  }, "אין כרגע משימות שדורשות תשומת לב"), fold('rest', 'שאר המשימות שלי', rest, 'בלי לחץ של תאריך'), fold('unowned', 'בלי אחראי', unowned, 'בפרויקטים בניהולך'), fold('team', 'של הצוות', teams, 'בפרויקטים בניהולך')));
+  }, "אין כרגע משימות שדורשות תשומת לב"), fold('rest', tasks.some(t => MT_OTHERS.includes(t.mtScope)) ? 'שאר המשימות' : 'שאר המשימות שלי', rest, 'בלי לחץ של תאריך')));
 }
 /* the projects shown in המשימות שלי: one button that says how many, and a list to pick from */
 function MtProjectBar({
@@ -18041,10 +18039,21 @@ function MyTasksTable({
   const tasks = [];
   const execMine = [];
   const execPlanned = [];
+  /* whose tasks מסך תכנון gathers, picked under תצוגה: mine to begin with. A project counts whole, my own tasks in it included */
+  const whosePrefs = personal && personal.prefs || {};
+  const onPlanner = !projectOnly && whosePrefs.mtView !== 'personal';
+  const showWhose = { mine: whosePrefs.mtShowMine !== false, manage: !!whosePrefs.mtShowManage, edit: onPlanner && !!whosePrefs.mtShowEdit };
+  const accessIn = new Map(loaded.map(p => {
+    const m = (docOf(p).team || []).find(x => x.staffId === CURRENT_USER.id);
+    return [p.id, m ? memberAccess(m) : ''];
+  }));
+  const isShown = t => projectOnly || t.__src === 'me' || showWhose.mine && !MT_OTHERS.includes(t.mtScope) || showWhose.manage && accessIn.get(t.__projId) === 'manager' || showWhose.edit && accessIn.get(t.__projId) === 'editor';
   loaded.forEach(p => {
     const doc = docOf(p);
     const me = (doc.team || []).find(m => m.staffId === CURRENT_USER.id);
     const iManageIt = !!me && memberAccess(me) === 'manager';
+    /* others' tasks in a project I only edit are collected when תצוגה asks for them */
+    const iEditIt = showWhose.edit && !!me && memberAccess(me) === 'editor';
     /* execution items where the ball is with the office and I own it (or I manage the project and nobody owns it) */
     execForMeT(execLogTasks(doc), CURRENT_USER.id, iManageIt, today).forEach(t => execMine.push({
             ...execItemView(t, today),
@@ -18063,7 +18072,7 @@ function MyTasksTable({
         if (covered.has(t.id)) return;
         const ids = t.assigneeIds || (t.assigneeId ? [t.assigneeId] : []);
         const mine = ids.includes(CURRENT_USER.id) || subtaskMine(t, CURRENT_USER.id);
-        if (!mine && !iManageIt && !projectOnly) return;
+        if (!mine && !iManageIt && !iEditIt && !projectOnly) return;
         const status = taskStatusEff(t);
         const done = status === 'C';
         if (done) return; // finished work isn't shown here at all
@@ -18088,7 +18097,7 @@ function MyTasksTable({
           mtProject: p.name,
           mtProjCode: p.code,
           mtProjColor: p.color || '#2563EB',
-          mtScope: mine ? 'משויך אליי' : 'בניהולי',
+          mtScope: mine ? 'משויך אליי' : iEditIt && !iManageIt ? 'בעריכתי' : 'בניהולי',
           mtWhen: whenOf(t.dueDate, done),
           mtStuck: stuck,
           mtDelay: delay,
@@ -18105,7 +18114,7 @@ function MyTasksTable({
       const ids = t.assigneeIds || (t.assigneeId ? [t.assigneeId] : []);
       const mine = ids.includes(CURRENT_USER.id);
       const planned = !!(planCtx && planCtx.plan[p.id + ':' + t.id]);
-      if (!mine && !iManageIt && !projectOnly && !planned) return;
+      if (!mine && !iManageIt && !iEditIt && !projectOnly && !planned) return;
       const waiting = execBall(t, today) === 'ARCH' ? execWaitingT(t, today) : 0;
       execPlanned.push({
         ...t,
@@ -18122,7 +18131,7 @@ function MyTasksTable({
         mtProject: p.name,
         mtProjCode: p.code,
         mtProjColor: p.color || '#2563EB',
-        mtScope: !mine && iManageIt ? 'בניהולי' : 'משויך אליי',
+        mtScope: mine ? 'משויך אליי' : iManageIt ? 'בניהולי' : iEditIt ? 'בעריכתי' : 'משויך אליי',
         mtWhen: whenOf(t.dueDate, false),
         mtStuck: t.dueDate && t.dueDate < today ? ['באיחור'] : [],
         mtDelay: waiting && waiting >= (threshold ?? 5) ? waiting : null,
@@ -18191,7 +18200,7 @@ function MyTasksTable({
     color: '#94A3B8'
   }].map(p => ({
     ...p,
-    n: tasks.filter(t => projOfTask(t) === p.id).length
+    n: tasks.filter(t => projOfTask(t) === p.id && isShown(t)).length
   }));
   /* משימות אישיות: the personal list alone, laid out like a project's list (its own layout, full columns) */
   const lay = mtPrefs.personalTable || {};
@@ -18860,8 +18869,10 @@ function MyTasksTable({
     disciplinesOf: t => projList(docOf({
       id: t.__projId
     }), 'disciplines'),
-    /* what I planned shows even when its project is hidden */
-    tasks: [...tasks, ...execPlanned].filter(t => projectOnly || !hideProj[projOfTask(t)] || plan[planKeyOf(t)]),
+    /* what I planned shows even when its project is hidden, or when תצוגה leaves its kind out */
+    tasks: [...tasks, ...execPlanned].filter(t => plan[planKeyOf(t)] || isShown(t) && (projectOnly || !hideProj[projOfTask(t)])),
+    whose: projectOnly ? null : [{ id: 'mtShowMine', label: 'משימות עם תיוג שלי', on: showWhose.mine, usual: true }, { id: 'mtShowManage', label: 'פרויקטים בניהולי', sub: 'כל המשימות, גם בלי אחראי', on: showWhose.manage, usual: false, has: 'manager' }, { id: 'mtShowEdit', label: 'פרויקטים שאני עורך', sub: 'כל המשימות, גם בלי אחראי', on: showWhose.edit, usual: false, has: 'editor' }].filter(w => !w.has || w.on || [...accessIn.values()].includes(w.has)),
+    onWhose: setMtPref,
     priorities,
     onPlanChange: planRecorded,
     onRemind: remindOn,
@@ -19007,7 +19018,7 @@ function MyTasksTable({
   }, label)))), projectOnly && React.createElement("div", {
     className: "mtp-pline"
   }, React.createElement("div", { className: "mtp-sides" }, viewButton)), mtMode === 'planner' && !projectOnly && React.createElement(MtHiddenLine, {
-    list: [...tasks, ...execPlanned].filter(t => hideProj[projOfTask(t)] && !plan[planKeyOf(t)] && t.mtScope !== 'בניהולי'),
+    list: [...tasks, ...execPlanned].filter(t => hideProj[projOfTask(t)] && !plan[planKeyOf(t)] && !MT_OTHERS.includes(t.mtScope)),
     render: hiddenRow,
     onShowProjects: () => setMtPref('mtHideProj', {})
   }), React.createElement(MtEventStrip, {
