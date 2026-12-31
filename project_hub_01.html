@@ -1513,13 +1513,13 @@ html[data-appearance="dark"] .mtp-ask-s{color:#FBBF24;}html[data-appearance="dar
 @media (hover:hover){.mtp-row.mtp-ask{position:relative;}.mtp .mtp-row.mtp-ask{grid-template-columns:12px 40px minmax(0,1fr);}
 .mtp-ask .mtp-ask-b{position:absolute;inset-inline-end:6px;top:0;bottom:0;padding-inline-start:14px;background:var(--surface);opacity:0;pointer-events:none;}.mtp-ask.is-planned .mtp-ask-b{background:var(--bg);}
 .mtp-ask:hover .mtp-ask-b,.mtp-ask:focus-within .mtp-ask-b,.mtp-ask:has([aria-expanded="true"]) .mtp-ask-b{opacity:1;pointer-events:auto;}}
-@media (hover:none){.mtp-pop-item{min-height:36px;}}
+@media (hover:none){.mtp-pop-item{min-height:36px;}.mtp-pop{max-height:min(340px,calc(100dvh - 80px));}}
 /* on a phone the title has a line of its own, and the tags and the buttons are under it */
 @media (max-width:900px){.mtp .mtp-row,.mtp-hid-l .mtp-row{display:flex;flex-wrap:wrap;row-gap:2px;padding:8px 10px;}.mtp-row>.mtp-grip{display:none;}
 .mtp-row>.mtp-title,.mtp-row>.mtp-exmain,.mtp-row>.mtp-ask-t{flex:1 1 calc(100% - 64px);}.mtp-row .mtp-title{font-size:14px;line-height:1.5;}
 .mtp .mtp-row.mtp-ask{flex-wrap:nowrap;}.mtp-row.mtp-ask>.mtp-ask-t{flex:1 1 0;}
 .mtp-row .mtp-c .mtp-tag{width:auto;}.mtp-row .mtp-c-act{margin-inline-start:auto;}.mtp-row .mtp-add{min-height:32px;}
-.mtp-sides .mtp-pop-btn .mtp-side-b{min-height:34px;display:inline-flex;align-items:center;justify-content:center;}}
+.mtp-sides .mtp-pop-btn .mtp-side-b{min-height:34px;gap:4px;display:inline-flex;align-items:center;justify-content:center;}}
 @media (max-width:900px) and (hover:none){.mtp-c-pri:has(.mtp-ghost){display:none;}}
 .mtp-team-day .mtp-rest-h{font-size:12.5px;}
 .mtp-td{padding:2px 2px 6px;}.mtp-td-h{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:2px;}
@@ -16797,8 +16797,10 @@ function MtpPop({
       const r = e.currentTarget.getBoundingClientRect();
       /* the widest list is about 250px: near the edge of a phone it moves in, so all of it shows */
       const edge = x => Math.max(8, Math.min(x, window.innerWidth - 262));
+      /* no room under the button: the list stands right above it */
+      const up = r.bottom + 4 > window.innerHeight - 290 && r.top > 290;
       setPos(p => p ? null : {
-        top: Math.min(r.bottom + 4, window.innerHeight - 290),
+        ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: Math.max(8, Math.min(r.bottom + 4, window.innerHeight - 290)) }),
         ...(IS_LTR() ? {
           left: edge(r.left)
         } : {
