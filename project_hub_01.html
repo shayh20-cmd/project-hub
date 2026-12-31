@@ -1442,7 +1442,7 @@ html[data-appearance="dark"] .adm-err{color:#F87171;}
 .mtp-side-b{border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text-2);font:inherit;font-size:12px;padding:4px 10px;cursor:pointer;white-space:nowrap;}
 .mtp-side-b:hover{border-color:var(--accent);color:var(--accent);}
 .mtp-side-b.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
-@media (max-width:900px){.mtp-pline{flex-direction:column-reverse;align-items:stretch;gap:0;padding:0;}.mtp-sides{padding:4px 24px 6px;margin:0;}.mtp-side-b{flex:1;min-height:34px;}}
+@media (max-width:900px){.mtp-pline{flex-direction:column-reverse;align-items:stretch;gap:0;padding:0;}.mtp-sides{padding:4px 24px 6px;margin:0;}.mtp-sides{flex-wrap:wrap;flex-shrink:1;min-width:0;}.mtp-side-b{flex:1;min-height:34px;}}
 .mtp-hid{padding:0 24px 8px;margin-top:-2px;}
 .mtp-hid-b{border:none;background:none;padding:2px 0;font:inherit;font-size:12px;color:var(--text-2);cursor:pointer;}
 .mtp-hid-b .mtp-plink{margin-inline-start:8px;}
@@ -1566,6 +1566,7 @@ html[data-appearance="dark"] .plan-rolled{background:rgba(245,158,11,.18);color:
 .ntl-auto{color:var(--accent);border-top:1px solid var(--border);border-radius:0;}.ntl-due{width:118px;}.ntl-due>*{width:100%;}
 .ntl-ok{font:inherit;font-size:12.5px;font-weight:600;padding:6px 14px;border:none;border-radius:7px;background:var(--accent);color:#fff;cursor:pointer;}.ntl-ok:disabled{opacity:.45;cursor:default;}
 .ntl-x{font:inherit;font-size:16px;line-height:1;width:28px;height:30px;border:none;border-radius:7px;background:none;color:var(--text-2);cursor:pointer;}.ntl-x:hover{background:var(--hover);}
+.af-overlay>.af-box.nt-box{width:680px;max-width:calc(100vw - 24px);}
 .nt-line{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap;}.nt-line .nt-title-wrap{flex:1 1 260px;min-width:0;}
 @media(max-width:900px){.ntl{max-width:calc(100vw - 16px);padding-inline:10px;}}
 
@@ -16723,8 +16724,13 @@ function MtpPop({
   const h = React.createElement;
   const [pos, setPos] = useState(null);
   const ref = useRef(null);
+  const popRef = useRef(null);
+  /* the list hangs on the page itself, so a table row below can't cover it; a click in it counts as inside */
+  const inside = useRef({
+    contains: n => !!(ref.current && ref.current.contains(n) || popRef.current && popRef.current.contains(n))
+  });
   const close = useCallback(() => setPos(null), []);
-  useOutsideClose(ref, !!pos, close);
+  useOutsideClose(inside, !!pos, close);
   return h("span", {
     ref,
     className: "mtp-pop-wrap"
@@ -16746,11 +16752,12 @@ function MtpPop({
         })
       });
     }
-  }, label), pos && h("div", {
+  }, label), pos && ReactDOM.createPortal(h("div", {
+    ref: popRef,
     className: "mtp-pop",
     role: "listbox",
     style: pos
-  }, children(close)));
+  }, children(close)), document.body));
 }
 const MtpClock = () => React.createElement('svg', { width: 13, height: 13, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, React.createElement('circle', { cx: 8, cy: 8, r: 6.5 }), React.createElement('path', { d: 'M8 4.4V8l2.4 1.6' }));
 /* the date a reminder brings a task back on, while that day is still ahead */
@@ -16897,7 +16904,7 @@ function MtpRow({
   return h("div", {
     className: 'mtp-row' + (planned && !inPlan ? ' is-planned' : '') + (showWho ? ' with-who' : '') + (inPlan ? ' in-plan' : ''),
     style: {
-      gridTemplateColumns: ['12px', '40px', 'minmax(0,1fr)', showStage && '118px', '44px', showWho && '44px', '92px', inPlan ? onRemind ? '72px' : '48px' : canEdit ? '76px' : '64px'].filter(Boolean).join(' ')
+      gridTemplateColumns: ['12px', '40px', 'minmax(0,1fr)', showStage && '118px', '44px', showWho && '44px', '92px', inPlan ? onRemind ? '72px' : '48px' : canEdit ? '94px' : '64px'].filter(Boolean).join(' ')
     },
     draggable: canEdit,
     onDragStart: e => {
@@ -19955,7 +19962,7 @@ function NewTaskModal({
   }, [projectId]);
   useEffect(() => {
     const h = e => {
-      if (e.key === 'Escape' && !busy && !document.querySelector('.mtp-pop')) onClose();
+      if (e.key === 'Escape' && !busy && !document.querySelector('.mtp-pop,.dp,.df-pop')) onClose();
     };
     document.addEventListener('keydown', h);
     return () => document.removeEventListener('keydown', h);

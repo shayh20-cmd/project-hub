@@ -90,6 +90,17 @@ backups in `DATA_DIR/backups` (`history.js`). `/api/version` is the deployed pag
 and mtime of `project_hub_01.html`), used to offer a refresh after a deploy. Other routes: `/api/upload/<app>` and `/data/attachments/…` (attachments), `/api/hub-project/<id>`,
 `/api/projects`, `/api/personal`, `/api/me`, `/api/register-config`, `/api/snip` (local only).
 
+**Task rules.** `task-rules.js` holds the one list of words that sets a new task's discipline from
+its title; the page, `capture.html` and `tools/local-server/mcp.js` all use it. "תקוע" is only ever
+set by hand: nothing in the code or an automation may set it, and lateness comes from the due date.
+
+**My plan.** A person's plan (`prefs.plan` in their personal document) maps a task to `{b, d}`.
+`{b:'back', d}` is "remind me on": the task sits under בהמשך until `d`, then returns to היום by
+itself. The page and `tools/local-server/my-plan.js` both read it; keep them in step.
+`/api/team-today` shows what colleagues planned for today, filtered on the server to projects the
+asker manages, without anyone who turned `shareToday` off. It is closed (`TEAM_TODAY_OPEN` in
+`server.js`, or the app setting `TEAM_TODAY=on`) until the office has been told.
+
 **The register.** `register-link.js` is the client for KKarcDB.Api (KKarcDB on Supabase), signed
 in with a Supabase token. `register-link-ui.js` renders the facts card, the consultants table and
 the link picker inside a project, all read-only, and holds the shared register store.

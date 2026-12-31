@@ -4383,6 +4383,7 @@ Object.assign(HE_EN, {
 "תקועות ומאחרות": "Stuck and overdue",
 "תת-משימה חדשה": "New subtask",
 "תת-משימה, ו־Enter לבאה": "Subtask, Enter for the next one",
+"תאריך אחר": "Another date",
 });
 
 window.I18N_HE_EN = HE_EN;
