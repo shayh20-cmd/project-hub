@@ -69,6 +69,17 @@ test('a status set by hand shows even when no update was written', () => {
   assert.strictEqual(at({ statusId: 'S', statusOverride: true, events: [{ status: 'progress', date: ago(3), title: 'לתקן' }] }), 'תקוע · 3 ימים: לתקן');
 });
 
+test('when every linked task is done, the newest update still says what happened', () => {
+  const done = (id, events) => task(id, { statusId: 'C', statusOverride: true, trackLinks: [link('r1')], events });
+  const sent = done('a', [{ id: 'e1', status: 'progress', date: ago(9), title: 'הכנה' }, { id: 'e2', status: 'progress', assignee: 'ARCH', date: ago(2), title: 'נשלח לרפרנט' }]);
+  const s = summaryOf([sent, done('b', [{ id: 'e3', status: 'progress', date: ago(6), title: 'תוקן' }])]);
+  assert.deepStrictEqual([s.kind, s.text], ['ask', 'נשלח לרפרנט · כל המשימות הסתיימו']);
+  assert.strictEqual(summaryOf([done('b', [{ id: 'e3', status: 'progress', date: ago(6), title: 'תוקן' }]), sent]).text, s.text);
+  // a newest update without words says nothing, and an older one doesn't speak for it
+  assert.strictEqual(summaryOf([sent, done('b', [{ id: 'e3', status: 'progress', date: ago(1) }])]).text, 'כל המשימות הסתיימו');
+  assert.strictEqual(summaryOf([done('a', [])]).text, 'כל המשימות הסתיימו');
+});
+
 test('no link, all done and approved each say so', () => {
   assert.strictEqual(summaryOf([task('a')]).kind, 'none');
   assert.strictEqual(summaryOf([task('a', { statusId: 'C', trackLinks: [link('r1')] })]).kind, 'ask');
