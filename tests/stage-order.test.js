@@ -27,3 +27,21 @@ test('a mark made by hand stays, and an empty earlier stage holds nothing back',
   assert.deepStrictEqual(run([ph('active'), ph('active')], ['in_progress', 'in_progress']), ['active', 'active']);
   assert.deepStrictEqual(run([ph('pending', undefined), ph('active')].map((p, k) => k ? p : { ...p, total: undefined })), ['pending', 'active']);
 });
+
+/* the stage מסלול רישוי opens on: the page's own licStageToOpen */
+const k = html.indexOf('function licStageToOpen(');
+const licStageToOpen = new Function(html.slice(k, html.indexOf('\n}\n', k) + 3) + 'return licStageToOpen;')();
+const lic = (...st) => st.map((status, n) => ({ id: 's' + n, status }));
+
+test('licensing opens on the active stage Home shows', () => {
+  const list = lic('done', 'active', 'pending');
+  assert.strictEqual(licStageToOpen(list[1], list), 's1');
+});
+test('with no active stage licensing opens on the next one not done', () => {
+  assert.strictEqual(licStageToOpen(undefined, lic('done', 'pending', 'pending')), 's1');
+  assert.strictEqual(licStageToOpen(undefined, lic('pending', 'pending')), 's0');
+});
+test('when every stage is done licensing opens on the last', () => {
+  assert.strictEqual(licStageToOpen(undefined, lic('done', 'done')), 's1');
+  assert.strictEqual(licStageToOpen(undefined, []), null);
+});

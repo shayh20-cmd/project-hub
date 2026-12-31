@@ -38,7 +38,7 @@ const api = new Function(`
   const designStageOf=d=>d.sheets.find(s=>s.type==='list'&&s.track==null);
   ${between('const HANDOVER_KEYS=', '/* רישוי → סטטוס אישור */')}
   ${between('function deepEq(a,b)', 'function mergeDocs(')}
-  return{handOverUpdates,HOLD_INDEX,submissionOf,syncLinkedStatuses,buildTrackLinkCtx,approvalSummary,colOrderWithLinks,mergeValue};`)();
+  return{coveredByLinks,handOverUpdates,HOLD_INDEX,submissionOf,syncLinkedStatuses,buildTrackLinkCtx,approvalSummary,colOrderWithLinks,mergeValue};`)();
 
 const DISC = [{id:'SAFE',label:'SAFE'},{id:'REF',label:'REF'}];
 const task = (id, extra) => ({ id, title: 'משימה ' + id, statusId: 'N', ...extra });
@@ -165,4 +165,13 @@ test('handing over: a linked planning task with a copy of the updates, once, and
   assert.ok(t.events[0].id !== 'e1' && t.events[1].followOf === t.events[0].id);
   assert.strictEqual(api.handOverUpdates(n, 'r1'), n, 'a second click makes no second task');
   assert.strictEqual(api.handOverUpdates(d, 'r2'), d, 'nothing to hand over');
+});
+
+test('a licensing task is left out of the gathered lists only while a linked task is open', () => {
+  const covered = d => [...api.coveredByLinks(d)];
+  const a = extra => task('a', { trackLinks: [link('r1')], ...extra });
+  assert.deepStrictEqual(covered(docOf([a()])), ['r1'], 'r2 has no linked task, so it stays');
+  assert.deepStrictEqual(covered(docOf([a({ statusId: 'C' })])), [], 'the linked work is done, the approval is not');
+  assert.deepStrictEqual(covered(docOf([a({ statusId: 'C' }), task('b', { trackLinks: [link('r1')] })])), ['r1']);
+  assert.deepStrictEqual(covered({ ...docOf([a()]), licensingLinks: undefined }), [], 'the link is off in the project');
 });
