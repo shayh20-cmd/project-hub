@@ -4401,6 +4401,12 @@ Object.assign(HE_EN, {
 "שינוי הצבע של {name}": "Change {name}'s color",
 "הצבע של {name}": "{name}'s color",
 "הצבע בפרויקט": "Color in this project",
+"חיפוש ברשימה…": "Search this list…",
+"חיפוש ברשימה": "Search this list",
+"סגירת החיפוש": "Close search",
+"משימה אחת": "1 task",
+"מוסתרות בגלל סינון": "Hidden by the filter",
+"אין התאמה במשימות המוצגות": "No match in the tasks shown",
 });
 
 window.I18N_HE_EN = HE_EN;
