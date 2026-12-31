@@ -1509,10 +1509,11 @@ html[data-appearance="dark"] .mtp-ask-s{color:#FBBF24;}html[data-appearance="dar
 .mtp-pop-note{max-width:230px;padding:6px 10px;font-size:11.5px;color:var(--text-3);border-top:1px solid var(--border);margin-top:4px;}
 .mtp-back{display:inline-flex;align-items:center;gap:3px;flex-shrink:0;font-size:11px;color:var(--accent);white-space:nowrap;}
 .mtp-exmain>.mtp-title{flex:0 1 auto;}
+.mtp-act.mtp-later{display:inline-flex;align-items:center;justify-content:center;width:18px;font-size:11px;opacity:1;}.mtp-c-act .mtp-pop-wrap,.mtp-c-act .mtp-pop-btn{align-items:center;}.mtp-ask-p{display:flex;align-items:center;}
 /* the answers of עדכון מתעכב show on the row the mouse or the keyboard is on */
-@media (hover:hover){.mtp-row.mtp-ask{position:relative;}.mtp .mtp-row.mtp-ask{grid-template-columns:12px 40px minmax(0,1fr);}
-.mtp-ask .mtp-ask-b{position:absolute;inset-inline-end:6px;top:0;bottom:0;padding-inline-start:14px;background:var(--surface);opacity:0;pointer-events:none;}.mtp-ask.is-planned .mtp-ask-b{background:var(--bg);}
-.mtp-ask:hover .mtp-ask-b,.mtp-ask:focus-within .mtp-ask-b,.mtp-ask:has([aria-expanded="true"]) .mtp-ask-b{opacity:1;pointer-events:auto;}}
+@media (hover:hover){.mtp-row.mtp-ask{position:relative;}.mtp .mtp-row.mtp-ask{grid-template-columns:12px 40px minmax(0,1fr) 112px;}
+.mtp-ask .mtp-ask-b{position:absolute;inset-inline-end:122px;top:0;bottom:0;padding-inline-start:14px;background:var(--surface);opacity:0;pointer-events:none;}.mtp-ask.is-planned .mtp-ask-b{background:var(--bg);}
+.mtp-ask:hover .mtp-ask-b,.mtp-ask:focus-within .mtp-ask-b,.mtp-ask:has(.mtp-ask-b [aria-expanded="true"]) .mtp-ask-b{opacity:1;pointer-events:auto;}}
 @media (hover:none){.mtp-pop-item{min-height:36px;}.mtp-pop{max-height:min(340px,calc(100dvh - 80px));}}
 /* on a phone the title has a line of its own, and the tags and the buttons are under it */
 @media (max-width:900px){.mtp .mtp-row,.mtp-hid-l .mtp-row{display:flex;flex-wrap:wrap;row-gap:2px;padding:8px 10px;}.mtp-row>.mtp-grip{display:none;}
@@ -17053,7 +17054,7 @@ function MtpRow({
   return h("div", {
     className: 'mtp-row' + (planned && !inPlan ? ' is-planned' : '') + (showWho ? ' with-who' : '') + (inPlan ? ' in-plan' : ''),
     style: {
-      gridTemplateColumns: ['12px', '40px', 'minmax(0,1fr)', showStage && '118px', '44px', showWho && '44px', '92px', inPlan ? onRemind ? '72px' : '48px' : canEdit ? '94px' : '64px'].filter(Boolean).join(' ')
+      gridTemplateColumns: ['12px', '40px', 'minmax(0,1fr)', showStage && '118px', '44px', showWho && '44px', '92px', inPlan ? onRemind ? '72px' : '48px' : canEdit ? '112px' : '64px'].filter(Boolean).join(' ')
     },
     draggable: canEdit,
     onDragStart: e => {
@@ -17158,20 +17159,8 @@ function MtpRow({
     className: 'mtp-tag ' + due.cls
   }, due.text)), h("span", {
     className: "mtp-c mtp-c-act"
-  }, planned && !inPlan && h("span", {
-    className: "mtp-tag info",
-    title: tx('בתכנית שלך · {b}', {
-      b: tx(MTP_PLAN.find(x => x.id === planned).label)
-    })
-  }, back ? h(MtpBackTag, {
-    d: back
-  }) : [planned === 'today' ? '☀ ' : '', tx(MTP_PLAN.find(x => x.id === planned).label)].join('')), canEdit && !inPlan && !planned && h("button", {
-    type: "button",
-    className: "mtp-add",
-    title: "הוסף לתכנון של היום",
-    onClick: () => onPlan(t, 'היום')
-  }, "+ היום"), MTP_TOUCH && canEdit && h(MtpMenu, {
-    items: [inPlan && onRemind && {
+  }, planned && !inPlan && mtpPlannedTag(planned, back), canEdit && !inPlan && !planned && mtpPlanButtons(t, onPlan), MTP_TOUCH && canEdit && h(MtpMenu, {
+    items: [!inPlan && !planned && mtpLaterMenu(t, onPlan), inPlan && onRemind && {
       id: 'remind',
       label: 'להזכיר לי ב…',
       sub: close => h(MtpRemindList, { t, onRemind, close })
@@ -17205,13 +17194,51 @@ function MtpRow({
     onClick: () => onPlan(t, null)
   }, "×")));
 }
+/* on the attention side: "+ היום", and beside it the other times to plan the task for */
+const mtpLaterItems = (t, onPlan, close) => MTP_PLAN.filter(b => b.id !== 'today').map(b => React.createElement("button", {
+  key: b.id,
+  type: "button",
+  role: "option",
+  "aria-selected": false,
+  className: "mtp-pop-item",
+  onClick: () => {
+    close();
+    onPlan(t, b.set);
+  }
+}, b.label));
+const mtpPlanButtons = (t, onPlan) => [React.createElement("button", {
+  key: "today",
+  type: "button",
+  className: "mtp-add",
+  title: "הוסף לתכנון של היום",
+  onClick: () => onPlan(t, 'היום')
+}, "+ היום"), !MTP_TOUCH && React.createElement(MtpPop, {
+  key: "later",
+  label: React.createElement("span", { className: "mtp-act mtp-later" }, "▾"),
+  title: "לתכנן לשבוע או להמשך"
+}, close => mtpLaterItems(t, onPlan, close))];
+const mtpPlannedTag = (planned, back) => React.createElement("span", {
+  className: "mtp-tag info",
+  title: tx('בתכנית שלך · {b}', {
+    b: tx(MTP_PLAN.find(x => x.id === planned).label)
+  })
+}, back ? React.createElement(MtpBackTag, {
+  d: back
+}) : [planned === 'today' ? '☀ ' : '', tx(MTP_PLAN.find(x => x.id === planned).label)].join(''));
+const mtpLaterMenu = (t, onPlan) => ({
+  id: 'later',
+  label: 'לתכנן לשבוע או להמשך',
+  sub: close => mtpLaterItems(t, onPlan, close)
+});
 /* a row of עדכון מתעכב: who has it and for how long, and the answer */
 function MtpAskRow({
   t,
   today,
   planned,
+  back = null,
   disciplines,
   onOpen,
+  onPlan,
   onAnswer
 }) {
   const h = React.createElement;
@@ -17281,9 +17308,9 @@ function MtpAskRow({
     n
   })), late && h("b", null, " · ", tx('באיחור {n} ימים', {
     n: mtpDays(t.dueDate, today)
-  })))), MTP_TOUCH ? h("span", {
-    className: "mtp-c-act"
-  }, h(MtpMenu, {
+  })))), h("span", {
+    className: "mtp-c mtp-c-act mtp-ask-p"
+  }, planned ? mtpPlannedTag(planned, back) : mtpPlanButtons(t, onPlan), MTP_TOUCH && h(MtpMenu, {
     items: [{
       id: 'still',
       label: ours ? 'עדיין בעבודה' : 'עדיין שם',
@@ -17300,8 +17327,8 @@ function MtpAskRow({
       id: 'done',
       label: 'הסתיים',
       act: () => onAnswer(t, 'done', cur.id, null)
-    }]
-  })) : h("span", {
+    }, !planned && mtpLaterMenu(t, onPlan)]
+  })), !MTP_TOUCH && h("span", {
     className: "mtp-ask-b"
   }, btn('still', ours ? 'עדיין בעבודה' : 'עדיין שם', "נבדק, ואין שינוי. ספירת הימים ממשיכה, והשאלה תחזור בעוד שבוע"), ours ? h(MtpPop, {
     label: h("span", {
@@ -17457,8 +17484,10 @@ function MtPlanner({
     t,
     today,
     planned: mtpPlanOf(t, plan, today),
+    back: mtpBackOf(t, plan, today),
     disciplines: disciplinesOf(t),
     onOpen,
+    onPlan: setPlan,
     onAnswer
   }) : h(MtpRow, {
     key: planKeyOf(t),

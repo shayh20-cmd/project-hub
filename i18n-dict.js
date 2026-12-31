@@ -4400,6 +4400,7 @@ Object.assign(HE_EN, {
 "{n} משימות צוות לא מוצגות": "{n} team tasks not shown",
 "{n} משימות של אחרים לא מוצגות": "{n} tasks of others not shown",
 "לחיצה מחזירה אותן": "Click to bring them back",
+"לתכנן לשבוע או להמשך": "Plan for this week or later",
 });
 
 window.I18N_HE_EN = HE_EN;
