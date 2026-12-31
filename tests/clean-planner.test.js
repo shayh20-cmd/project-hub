@@ -43,3 +43,8 @@ test('every kind of row on a side takes its columns from the one list', () => {
   assert.strictEqual(cols(false)(false, false).split(' ').length, 6);
   assert.strictEqual(cols(false)(false, true).split(' ').length, 7);
 });
+
+test('only דחוף is on the screen: its own list, and the one priority written on a row', () => {
+  assert.ok(cut('function MtPlanner({', '/* quick buttons for the projects shown in').includes("filter(t => levelOf(t) === 'urgent')"));
+  assert.ok(!page.includes('כולל עדיפות גבוהה'));
+});

@@ -1214,7 +1214,7 @@ module.exports = function createMcp(ctx) {
         const personal = personalDoc(c), prefs = personal.prefs || {};
         const only = !args.project ? null : isPersonalRef(args.project) ? 'me' : findProject(c.me, c.reg, args.project);
         const all = plannerRows(c, personal, only);
-        // the screen's own choices: hidden projects, "כולל משימות הצוות", "כולל עדיפות גבוהה"
+        // the screen's own choices: hidden projects, "כולל משימות הצוות"
         const hide = only ? {} : prefs.mtHideProj || {};
         const rows = all.filter(r => !hide[r.projId === 'me' ? '__me' : r.projId]);
         const hidden = all.filter(r => hide[r.projId === 'me' ? '__me' : r.projId]);
@@ -1223,7 +1223,7 @@ module.exports = function createMcp(ctx) {
           late: pressable.filter(r => r.pressure === 'late'),
           near: pressable.filter(r => r.pressure === 'near'),
           stuck: pressable.filter(r => r.pressure === 'stuck'),
-          urgent: pressable.filter(r => r.level === 'urgent' || r.level === 'high' && !prefs.mtUrgentOnly)
+          urgent: pressable.filter(r => r.level === 'urgent')
         };
         const rest = pressable.filter(r => !r.section && !r.pressure && !Object.values(attention).some(l => l.includes(r)));
         const LIMIT = 60;
