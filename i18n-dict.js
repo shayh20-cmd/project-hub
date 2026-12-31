@@ -4410,6 +4410,16 @@ Object.assign(HE_EN, {
 "{n} ימים בלי עדכון": "{n} days no update",
 "יעד {d}": "Due {d}",
 "לחיצה לתשובה": "click to answer",
+"תמונות בתוך הסעיפים": "Images inside the items",
+"מסומן: כל תמונה מופיעה בתוך הסעיף שלה. לא מסומן: כל התמונות בנספח בסוף, וכל תמונה מקבלת את כותרת הסעיף": "Ticked: each image shows inside its item. Not ticked: all images go to an appendix at the end, each under its item's heading",
+"הקטן את התמונה": "Make the image smaller",
+"הגדל את התמונה": "Make the image larger",
+"לכל רוחב העמודה": "Full column width",
+"גרור לשינוי הגודל": "Drag to resize",
+"מעלה תמונה…": "Uploading image…",
+"נספח {l} · סעיף {n}": "Appendix {l} · Item {n}",
+"אפשר גם להדביק צילום מסך עם Ctrl+V כשהסמן בשורה": "You can also paste a screenshot with Ctrl+V while the cursor is in the row",
+"{n} תמונות לא נטענו ולא נכנסו לקובץ": "{n} images did not load and are not in the file",
 });
 
 window.I18N_HE_EN = HE_EN;

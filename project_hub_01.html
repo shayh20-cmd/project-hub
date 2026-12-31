@@ -2220,7 +2220,17 @@ tr:hover .mtg-orig-btn,.mtg-orig-btn:focus-visible,.mtg-orig-btn.on{opacity:.75}
 .mtg-app-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .mtg-fig{margin:0;position:relative;break-inside:avoid}
 .mtg-fig img{width:100%;max-height:90mm;object-fit:contain;border:1px solid #ddd}
-.mtg-fig figcaption{font-size:11px;color:#333;margin-top:3px}
+.mtg-fig figcaption{font-size:11px;color:#333;margin-bottom:4px}.mtg-fig figcaption span{display:block;color:#666}.mtg-fig figcaption b{display:block;overflow-wrap:anywhere}
+.mtg-phs{order:10;flex:0 0 100%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:4px 0}
+.mtg-ph{position:relative;max-width:100%;box-sizing:border-box;break-inside:avoid;line-height:0}
+.mtg-ph img{display:block;width:100%;height:auto;max-height:220mm;object-fit:contain;border:1px solid #ddd;box-sizing:border-box}
+.mtg-ph-t{position:absolute;top:4px;inset-inline-end:4px;display:flex;gap:2px;opacity:0}.mtg-ph:hover .mtg-ph-t,.mtg-ph:focus-within .mtg-ph-t{opacity:1}
+.mtg-ph-t button{width:22px;height:22px;padding:0;border:none;border-radius:4px;background:rgba(0,0,0,.6);color:#fff;font:600 12px/1 Heebo,system-ui,sans-serif;cursor:pointer}.mtg-ph-t button:hover{background:#000}
+.mtg-ph-h{position:absolute;bottom:0;inset-inline-end:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--accent) 50%);opacity:0}[dir="rtl"] .mtg-ph-h{cursor:nesw-resize;transform:scaleX(-1)}
+.mtg-ph:hover .mtg-ph-h,.mtg-ph.is-drag .mtg-ph-h{opacity:1}.mtg-ph.is-drag img{outline:2px solid var(--accent)}
+@media (hover:none){.mtg-ph-t,.mtg-ph-h{opacity:1}.mtg-ph-t button{width:30px;height:30px}.mtg-ph-h{width:28px;height:28px}}
+.mtg-ph-up{font-size:11px;line-height:1.5;color:#666}
+.mtg-ph-opt{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);cursor:pointer}.mtg-ph-opt input{accent-color:var(--accent);margin:0}
 .mtg-fig-x{position:absolute;top:4px;inset-inline-end:4px;border:none;background:rgba(0,0,0,.55);color:#fff;border-radius:4px;cursor:pointer;font-size:11px}
 .mtg-pp{position:relative;display:inline-block}
 .mtg-pop{position:absolute;top:calc(100% + 4px);inset-inline-start:0;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:200;min-width:230px;max-height:280px;overflow-y:auto;padding:6px 0;font-size:12px}
@@ -4913,6 +4923,29 @@ function MtgText({value,onChange,onKeyDown,placeholder,dataId,bold}){
     React.createElement("textarea",{ref,rows:1,value:value||'',placeholder,"data-mtg-item":dataId,"data-i18n-skip":"",className:"mtg-text meeting-print-hide"+(bold?" mtg-text-b":""),onChange:e=>onChange(e.target.value),onKeyDown}),
     React.createElement("div",{className:"mtg-text-print meeting-print-only"+(bold?" mtg-text-b":""),"data-i18n-skip":""},value||''));
 }
+/* A picture inside its minutes row. Its width is kept as a share of the column (w, percent), so it reads the same
+   on the screen and on the page; with no w it shows at its own size, up to the whole column. */
+const mtgPhotoW=w=>Math.max(10,Math.min(100,Math.round(w)));
+function MtgPhoto({p,onWidth,onRemove}){
+  const h=React.createElement;const box=useRef(null);const[drag,setDrag]=useState(null);
+  const now=()=>{const b=box.current;return b&&b.parentElement.clientWidth?b.offsetWidth/b.parentElement.clientWidth*100:100;};
+  const start=e=>{e.preventDefault();e.stopPropagation();const x0=e.clientX,w0=now(),full=box.current.parentElement.clientWidth||1,dir=IS_LTR()?1:-1;let w=null;
+    const move=ev=>{w=mtgPhotoW(w0+(ev.clientX-x0)*dir/full*100);setDrag(w);};
+    const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);setDrag(null);if(w!=null)onWidth(w);};
+    window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);};
+  const w=drag!=null?drag:p.w;const btn=(txt,title,act)=>h("button",{type:"button",title,"aria-label":title,onClick:act},txt);
+  return h("div",{ref:box,className:"mtg-ph"+(drag!=null?" is-drag":""),style:w?{width:w+'%'}:null},
+    h("img",{src:p.url,alt:"",draggable:false}),
+    h("div",{className:"mtg-ph-t meeting-print-hide"},btn("−","הקטן את התמונה",()=>onWidth(mtgPhotoW(now()-10))),btn("+","הגדל את התמונה",()=>onWidth(mtgPhotoW(now()+10))),btn("↔","לכל רוחב העמודה",()=>onWidth(100)),btn("✕","הסר תמונה",onRemove)),
+    h("span",{className:"mtg-ph-h meeting-print-hide",title:"גרור לשינוי הגודל",onPointerDown:start}));
+}
+/* a picture for the Excel file: redrawn as a JPEG of at most 1400px, whatever it was uploaded as */
+const mtgPhotoBytes=url=>new Promise((ok,no)=>{const im=new Image();im.onerror=()=>no(new Error('image'));im.onload=()=>{const k=Math.min(1,1400/Math.max(im.naturalWidth||1,im.naturalHeight||1));const c=document.createElement('canvas');c.width=Math.max(1,Math.round((im.naturalWidth||600)*k));c.height=Math.max(1,Math.round((im.naturalHeight||400)*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+  c.toBlob(b=>b?b.arrayBuffer().then(a=>ok({data:new Uint8Array(a),w:im.naturalWidth||c.width,h:im.naturalHeight||c.height}),no):no(new Error('image')),'image/jpeg',.88);};im.src=url;});
+/* where the pictures go: in their row, or in an appendix. Minutes from before the choice existed keep their appendix */
+const mtgPhotosInline=m=>m.photosIn==='inline';
+const mtgHasPhotos=m=>(m.items||[]).some(it=>(it.photos||[]).length);
+const mtgAppHead=(a,k,m)=>{const letter=IS_LTR()&&k<26?String.fromCharCode(65+k):a.letter;const sec=(m.sections||[]).find(x=>x.id===a.item.sectionId);return{letter,ref:tx('נספח {l} · סעיף {n}',{l:letter,n:a.number}),text:String(a.item.topic||'').trim()||(sec&&sec.title)||''};};
 function MeetingTable({data,save,meeting,onChange}){
   const h=React.createElement;
   const sections=meeting.sections||[];const items=meeting.items||[];
@@ -4926,7 +4959,7 @@ function MeetingTable({data,save,meeting,onChange}){
   const[origFor,setOrigFor]=useState(null);
   const ITEM_TYPES=[{id:'task',label:'משימה'},{id:'subtask',label:'תת-משימה'},{id:'update',label:'עדכון'},{id:'principle',label:'עקרון תכנון'},{id:'milestone',label:'אבן דרך'},...(SHOW_GOALS?[{id:'goal',label:'יעד'}]:[])];
   const rows=meetingRows(meeting);
-  const appendix=photoAppendix(meeting);
+  const inline=mtgPhotosInline(meeting);const appendix=inline?[]:photoAppendix(meeting);const[sending,setSending]=useState({});
   const order=rows.flatMap(r=>r.items.flatMap(x=>[x.item.id,...x.subs.map(s=>s.item.id)]));
   const[focusId,setFocusId]=useState(null);
   const[menuId,setMenuId]=useState(null);
@@ -4955,10 +4988,15 @@ function MeetingTable({data,save,meeting,onChange}){
   };
   const uploadPhotos=async(itemId,files)=>{
     for(const f of Array.from(files||[]).filter(f=>/^image\//.test(f.type))){
-      try{const url=await uploadAttachment(f,f.name);onChange(prev=>({items:(prev.items||[]).map(it=>it.id===itemId?{...it,photos:[...(it.photos||[]),{id:uid(),url,name:f.name}]}:it)}));}
+      setSending(s=>({...s,[itemId]:(s[itemId]||0)+1}));
+      try{const url=await uploadAttachment(f,f.name);onChange(prev=>({...(mtgHasPhotos(prev)?{}:{photosIn:'inline'}),items:(prev.items||[]).map(it=>it.id===itemId?{...it,photos:[...(it.photos||[]),{id:uid(),url,name:f.name}]}:it)}));}
       catch(err){alert(tx('העלאת התמונה נכשלה')+': '+err.message);}
+      finally{setSending(s=>({...s,[itemId]:(s[itemId]||1)-1}));}
     }
   };
+  const sizePhoto=(itemId,photoId,w)=>onChange(prev=>({items:(prev.items||[]).map(it=>it.id===itemId?{...it,photos:(it.photos||[]).map(p=>p.id===photoId?{...p,w}:p)}:it)}));
+  /* Ctrl+V in a row: a screenshot becomes a picture of that row. Text (also from Word or Excel, which send a picture along) pastes as text */
+  const pastePhoto=itemId=>e=>{const c=e.clipboardData;if(!c)return;const fs=Array.from(c.files||[]).filter(f=>/^image\//.test(f.type));if(!fs.length||String(c.getData('text/plain')||'').trim())return;e.preventDefault();e.stopPropagation();uploadPhotos(itemId,fs);};
   const removePhoto=(itemId,photoId)=>onChange(prev=>({items:(prev.items||[]).map(it=>it.id===itemId?{...it,photos:(it.photos||[]).filter(p=>p.id!==photoId)}:it)}));
   const recordOf=(item,kind)=>{if(!item||item.linkedRecordKind!==kind||!item.linkedRecordId)return null;const list=kind==='principle'?data.standalonePrinciples:kind==='goal'?data.licensingGoals:data.licensingMilestones;return(list||[]).find(r=>r.id===item.linkedRecordId)||null;};
   const linkItemAsRecord=(item,kind)=>{if(recordOf(item,kind))return;const disc=item.assignee&&item.assignee!=='לידיעה'?item.assignee:'';const id=uid();if(kind==='principle'){save({...data,standalonePrinciples:[...(data.standalonePrinciples||[]),{id,description:item.topic||'',discipline:disc,createdAt:item.startDate||todayISO(),sourceMeetingId:meeting.id,sourceMeetingItemId:item.id}]});}else if(kind==='goal'){save({...data,licensingGoals:[...(data.licensingGoals||[]),{id,title:item.topic||'',targetDate:item.dueDate||'',startDate:todayISO(),status:'not_started',done:false,stageId:null}]});}else if(kind==='milestone'){save({...data,licensingMilestones:[...(data.licensingMilestones||[]),{id,title:item.topic||'',date:item.dueDate||'',startDate:todayISO(),status:'not_started',done:false,stageId:null,sourceMeetingId:meeting.id,sourceMeetingItemId:item.id}]});}updateItem(item.id,{linkedRecordId:id,linkedRecordKind:kind});};
@@ -5010,7 +5048,7 @@ function MeetingTable({data,save,meeting,onChange}){
   const menu=(item,isSub)=>h("span",{className:"meeting-print-hide",style:{position:'relative',flexShrink:0}},
     h("button",{className:"mtg-menu-btn"+(menuId===item.id?' open':''),title:"אפשרויות",onClick:e=>{e.stopPropagation();setMenuId(m=>m===item.id?null:item.id);}},"⋯"),
     menuId===item.id&&h("div",{className:"mtg-menu","data-pop":"",onClick:e=>e.stopPropagation()},
-      h("button",{onClick:()=>{photoFor.current=item.id;setMenuId(null);fileRef.current&&fileRef.current.click();}},"📷 הוסף תמונה"),
+      h("button",{onClick:()=>{photoFor.current=item.id;setMenuId(null);fileRef.current&&fileRef.current.click();},title:"אפשר גם להדביק צילום מסך עם Ctrl+V כשהסמן בשורה"},"📷 הוסף תמונה"),
       h("button",{onClick:()=>{setItems(its=>moveItem(its,item.id,-1));setMenuId(null);}},"↑ הזז למעלה"),
       h("button",{onClick:()=>{setItems(its=>moveItem(its,item.id,1));setMenuId(null);}},"↓ הזז למטה"),
       isSub?h("button",{onClick:()=>{setItems(its=>outdentItem(its,item.id));setMenuId(null);}},"⇤ הפוך לסעיף"):h("button",{onClick:()=>{setItems(its=>indentItem(its,item.id));setMenuId(null);}},"⇥ הפוך לתת סעיף"),
@@ -5023,17 +5061,18 @@ function MeetingTable({data,save,meeting,onChange}){
       ...(item.execRef||execRO?[]:Object.keys(EXEC_TYPES).map(t=>h("button",{key:'ex-'+t,onClick:()=>openAsExec(item,t)},"פתח כ־",EXEC_TYPES[t].label))),
       h("hr"),
       h("button",{style:{color:'#EF4444'},onClick:async()=>{setMenuId(null);if((items.some(x=>x.parentId===item.id)||(item.photos||[]).length)&&!(await askConfirm('למחוק את הסעיף? יימחקו גם תתי הסעיפים והתמונות שלו.',{confirmLabel:'מחק'})))return;deleteItem(item.id);}},"✕ מחק סעיף")));
-  const extras=item=>{const letters=appendix.filter(a=>a.item.id===item.id).map(a=>a.letter);const t=item.itemType&&ITEM_TYPES.find(x=>x.id===item.itemType);return[
+  const extras=item=>{const letters=appendix.map((a,k)=>a.item.id===item.id?mtgAppHead(a,k,meeting).letter:null).filter(Boolean);const t=item.itemType&&ITEM_TYPES.find(x=>x.id===item.itemType);return[
     letters.length>0&&h("span",{key:'p',className:"mtg-photo-ref"},"📷 נספח ",letters.join(", ")),
     mtgTaskOf(item)?taskPill(item):item.itemType==='principle'?(recordOf(item,'principle')?h("span",{key:'c',role:"button",tabIndex:0,className:"mtg-chip mtg-chip-btn meeting-print-hide",title:tx('פתח את עקרון התכנון'),onClick:()=>goPrinciple(item.linkedRecordId),onKeyDown:e=>{if(e.key==='Enter'){e.preventDefault();goPrinciple(item.linkedRecordId);}}},'📌 עקרון תכנון ↗'):h("span",{key:'c',className:"mtg-chip mtg-chip-gone meeting-print-hide"},'עקרון התכנון נמחק')):t&&h("span",{key:'c',className:"mtg-chip meeting-print-hide"},t.label," ↗")];};
-  const line=(e,isSub)=>h("div",{key:e.item.id,className:"mtg-line"+(isSub?" mtg-sub":"")},
+  const line=(e,isSub)=>h("div",{key:e.item.id,className:"mtg-line"+(isSub?" mtg-sub":""),onPaste:pastePhoto(e.item.id),...dropPhotos(e.item.id)},
     h("span",{className:"mtg-n"},e.number),
     execPill(e.item),
     h(MtgText,{value:e.item.topic,dataId:e.item.id,placeholder:isSub?"תת סעיף":"תיאור הסעיף",onChange:v=>updateItem(e.item.id,{topic:v}),onKeyDown:ev=>onKey(ev,e.item)}),
     ...extras(e.item),
     quick(e.item),
     !isSub&&h("button",{className:"mtg-subadd meeting-print-hide",title:"הוסף תת סעיף (או Tab בתחילת סעיף חדש)",onClick:()=>insertAt(its=>endOf(its,e.item.id)+1,mtgNewItem(e.item.sectionId,e.item.id))},"+ תת סעיף"),
-    menu(e.item,isSub));
+    menu(e.item,isSub),
+    (sending[e.item.id]>0||inline&&(e.item.photos||[]).length>0)&&h("div",{className:"mtg-phs"},inline&&(e.item.photos||[]).map(p=>h(MtgPhoto,{key:p.id,p,onWidth:w=>sizePhoto(e.item.id,p.id,w),onRemove:()=>removePhoto(e.item.id,p.id)})),sending[e.item.id]>0&&h("span",{className:"mtg-ph-up meeting-print-hide"},"מעלה תמונה…")));
   const dropPhotos=itemId=>({onDragOver:e=>{if(!dragSec&&e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files'))e.preventDefault();},onDrop:e=>{if(dragSec||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();e.stopPropagation();const fs=Array.from(e.dataTransfer.files);if(!fs.some(f=>/^image\//.test(f.type))){alert(tx('אפשר לצרף רק תמונות'));return;}uploadPhotos(itemId,fs);}});
   const itemCells=x=>[
     h("td",{key:'d'},line(x,false),x.subs.map(s=>line(s,true))),
@@ -5057,7 +5096,7 @@ function MeetingTable({data,save,meeting,onChange}){
       rows.map((r,si)=>{const span=Math.max(1,r.items.length);return h("tbody",{key:r.section.id,className:"mtg-sec"+(dragSec===r.section.id?" mtg-dragging":""),
         onDragOver:e=>{if(dragSec)e.preventDefault();},
         onDrop:e=>{if(!dragSec)return;e.preventDefault();const d=dragSec;if(d!==r.section.id)setSections(ss=>moveSectionTo(ss,d,si));setDragSec(null);}},
-        (r.items.length?r.items:[null]).map((x,ii)=>h("tr",{key:x?x.item.id:'empty',...(x?dropPhotos(x.item.id):{})},
+        (r.items.length?r.items:[null]).map((x,ii)=>h("tr",{key:x?x.item.id:'empty',...(x?{...dropPhotos(x.item.id),onPaste:pastePhoto(x.item.id)}:{})},
           ii===0&&h("td",{rowSpan:span,className:"mtg-num"},
             h("span",{className:"mtg-drag meeting-print-hide",draggable:true,title:"גרור לשינוי סדר הנושאים",onDragStart:e=>{setDragSec(r.section.id);e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','');},onDragEnd:()=>setDragSec(null)},"⋮⋮"),
             r.number),
@@ -5073,9 +5112,9 @@ function MeetingTable({data,save,meeting,onChange}){
     openExec.length>0&&canSeeExec()&&h("button",{className:"mtg-add meeting-print-hide",style:{marginInlineStart:8},title:"מוסיף נושא \"פריטים פתוחים\" עם כל פריטי הביצוע הפתוחים, או מרענן אותו אם כבר קיים",onClick:pullOpenExec},"+ משוך פריטים פתוחים"),
     appendix.length>0&&h("div",{className:"mtg-appendix"},
       h("div",{className:"mtg-app-title"},"נספח תמונות"),
-      h("div",{className:"mtg-app-grid"},appendix.map(a=>h("figure",{key:a.photo.id,className:"mtg-fig"},
+      h("div",{className:"mtg-app-grid"},appendix.map((a,k)=>h("figure",{key:a.photo.id,className:"mtg-fig"},
+        h("figcaption",{"data-i18n-skip":""},h("span",null,mtgAppHead(a,k,meeting).ref),h("b",null,mtgAppHead(a,k,meeting).text)),
         h("img",{src:a.photo.url,alt:""}),
-        h("figcaption",{"data-i18n-skip":""},a.letter," · סעיף ",a.number,a.item.topic?" — "+a.item.topic.slice(0,70):""),
         h("button",{className:"mtg-fig-x meeting-print-hide",title:"הסר תמונה",onClick:()=>removePhoto(a.item.id,a.photo.id)},"✕"))))),
     createItemFor&&h(CreateItemDialog,{data,save,item:items.find(it=>it.id===createItemFor.id),meeting,onClose:()=>setCreateItemFor(null),onCreate:(sheetId,groupId,title,taskId)=>{updateItem(createItemFor.id,{itemType:createItemFor.type,createdTaskTrackId:sheetId,createdTaskId:taskId||null});setCreateItemFor(null);}}),
     linkFor&&h(MtgTaskLinkDialog,{data,onClose:()=>setLinkFor(null),onPick:c=>{updateItem(linkFor,{linkedTaskId:c.taskId,linkedTaskSheetId:c.sheetId});setLinkFor(null);}}));
@@ -5190,23 +5229,28 @@ const onBack=()=>{keepNew.current();goBack();};
 const update=patch=>setM(prev=>({...prev,...(typeof patch==='function'?patch(prev):patch)}));
 const commit=()=>{if(!written)return;stored.current=m;if(born!=null)kept.current=true;onSave(m);};
 /* the minutes as an Excel sheet laid out for A4 portrait (ListExport.buildMeetingXlsx); user text goes out as typed */
-const exportExcel=()=>{const LX=window.ListExport;if(!LX||!LX.buildMeetingXlsx)return;
+const exportExcel=async()=>{const LX=window.ListExport;if(!LX||!LX.buildMeetingXlsx)return;
   const discs=projList(data,'disciplines');const discLabel=id=>id==='לידיעה'?tx('לידיעה'):nameForLang(DISCIPLINE_FULL_NAMES[id]||(discs.find(d=>d.id===id)||{}).label||id);
   const resp=it=>{const d=it.assignee?discLabel(it.assignee):'';const p=String(it.person||'').trim();return d&&p?d+' – '+p:d||p;};
   const text=it=>{const t=String(it.topic||'');const r=it.execRef;return r&&r.number&&!t.trim().startsWith(r.number)?r.number+' · '+t:t;};
   const due=it=>[mtgDate(it.dueDate),it.origDue&&it.origDue!==it.dueDate?tx('יעד מקורי')+' '+mtgDate(it.origDue):'',it.carriedFrom?tx('מישיבה')+' '+mtgDate(it.carriedFrom.date):''].filter(Boolean).join('\n');
-  const sections=meetingRows(m).map(r=>({number:r.number,title:r.section.title||'',items:r.items.flatMap(x=>[{number:x.number,text:text(x.item),sub:false,responsible:resp(x.item),due:due(x.item)},...x.subs.map(sb=>({number:sb.number,text:text(sb.item),sub:true,responsible:resp(sb.item),due:due(sb.item)}))])}));
+  const pics={};let lost=0;await Promise.all((m.items||[]).flatMap(it=>it.photos||[]).map(async p=>{try{pics[p.id]={...(await mtgPhotoBytes(p.url)),pct:p.w||null};}catch(e){lost++;}}));
+  const inl=mtgPhotosInline(m);const picsOf=it=>inl?(it.photos||[]).map(p=>pics[p.id]).filter(Boolean):[];
+  const sections=meetingRows(m).map(r=>({number:r.number,title:r.section.title||'',items:r.items.flatMap(x=>[{number:x.number,text:text(x.item),sub:false,responsible:resp(x.item),due:due(x.item),pics:picsOf(x.item)},...x.subs.map(sb=>({number:sb.number,text:text(sb.item),sub:true,responsible:resp(sb.item),due:due(sb.item),pics:picsOf(sb.item)}))])}));
+  const appendix=inl?null:{title:tx('נספח תמונות'),pics:photoAppendix(m).map((a,k)=>{const t=mtgAppHead(a,k,m);return pics[a.photo.id]&&{...pics[a.photo.id],caption:t.ref+(t.text?' — '+t.text:'')};}).filter(Boolean)};
   const pName=data.projectName||'';
   const bytes=LX.buildMeetingXlsx({rtl:!IS_LTR(),sheetName:tx('סיכום ישיבה'),title:pName||tx('סיכום ישיבה'),subject:m.title||tx('סיכום ישיבה'),date:mtgDate(m.date),pageLabel:tx('עמוד {p} מתוך {n}'),
     labels:{number:'#',topic:tx('נושא'),description:tx('תיאור'),responsible:tx('אחראי'),due:tx('לטיפול'),participants:tx('משתתפים')+':',date:tx('תאריך')+':'},
     participants:(m.participants||[]).filter(p=>String(p.name||'').trim()).map(p=>p.role?p.name+' ('+p.role+')':p.name).join(', '),
-    sections,footer:[{label:tx('רשם')+':',value:m.recordedBy||''},{label:tx('תפוצה')+':',value:m.distribution||''}]});
-  LX.download(bytes,LX.safeFileName([pName,m.title||tx('סיכום ישיבה'),String(m.date||'').slice(0,10)].filter(Boolean).join(' - '))+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');};
+    sections,appendix,footer:[{label:tx('רשם')+':',value:m.recordedBy||''},{label:tx('תפוצה')+':',value:m.distribution||''}]});
+  LX.download(bytes,LX.safeFileName([pName,m.title||tx('סיכום ישיבה'),String(m.date||'').slice(0,10)].filter(Boolean).join(' - '))+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  if(lost)alert(tx('{n} תמונות לא נטענו ולא נכנסו לקובץ',{n:lost}));};
 const filesDrag=e=>{if(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files'))e.preventDefault();};
 return/*#__PURE__*/React.createElement("div",{style:{display:'flex',flexDirection:'column',height:'100%',overflow:'hidden'},onDragOver:filesDrag,onDrop:filesDrag},
 /*#__PURE__*/React.createElement("div",{className:"meeting-print-hide",style:{display:'flex',alignItems:'center',gap:8,padding:'10px 16px',borderBottom:'1px solid var(--border)',background:'var(--surface)',flexShrink:0}},
 /*#__PURE__*/React.createElement("button",{onClick:onBack,style:{background:'none',border:'none',cursor:'pointer',color:'var(--text-2)',fontSize:13,fontFamily:'inherit',padding:'4px 8px',borderRadius:5,display:'flex',alignItems:'center',gap:4}},/*#__PURE__*/React.createElement("span",{style:{display:'inline-flex',transform:IS_LTR()?'scaleX(-1)':undefined}},React.createElement(Ic,{n:'chevron',size:12})),' חזרה'),
 /*#__PURE__*/React.createElement("span",{style:{flex:1}}),
+mtgHasPhotos(m)&&React.createElement("label",{className:"mtg-ph-opt",title:"מסומן: כל תמונה מופיעה בתוך הסעיף שלה. לא מסומן: כל התמונות בנספח בסוף, וכל תמונה מקבלת את כותרת הסעיף"},React.createElement("input",{type:"checkbox",checked:mtgPhotosInline(m),onChange:e=>update({photosIn:e.target.checked?'inline':'appendix'})}),"תמונות בתוך הסעיפים"),
 /*#__PURE__*/React.createElement("button",{onClick:()=>window.print(),style:{padding:'6px 14px',fontSize:12,borderRadius:6,border:'1px solid var(--border)',background:'var(--surface)',color:'var(--text)',cursor:'pointer',fontFamily:'inherit',display:'flex',alignItems:'center',gap:5}},'🗘 ייצוא PDF'),
 /*#__PURE__*/React.createElement("button",{onClick:exportExcel,title:"קובץ Excel מסודר להדפסה על דף A4",style:{padding:'6px 14px',fontSize:12,borderRadius:6,border:'1px solid var(--border)',background:'var(--surface)',color:'var(--text)',cursor:'pointer',fontFamily:'inherit',display:'flex',alignItems:'center',gap:5}},'ייצוא Excel'),
 !written&&React.createElement("span",{style:{fontSize:12,color:'var(--text-2)'}},"הישיבה תישמר אחרי שייכתב בה משהו"),

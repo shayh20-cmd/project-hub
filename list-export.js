@@ -171,10 +171,28 @@
   }
 
   /* one sheet, its styles and the row(s) that repeat at the top of every printed page */
-  function packWorkbook(sheetName, styles, sheet, printTitles) {
+  /* pictures on the sheet: { data: JPEG bytes, row, col (from 0), x, y, w, h (pixels) } */
+  function drawingParts(pics) {
+    if (!pics.length) return [];
+    const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', px = n => Math.round(n * 9525);
+    const rels = list => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + list + '</Relationships>';
+    return [
+      { name: 'xl/worksheets/_rels/sheet1.xml.rels', data: rels(`<Relationship Id="rId1" Type="${REL}/drawing" Target="../drawings/drawing1.xml"/>`) },
+      { name: 'xl/drawings/_rels/drawing1.xml.rels', data: rels(pics.map((p, i) => `<Relationship Id="rId${i + 1}" Type="${REL}/image" Target="../media/image${i + 1}.jpeg"/>`).join('')) },
+      { name: 'xl/drawings/drawing1.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + `<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${REL}">`
+        + pics.map((p, i) => `<xdr:oneCellAnchor><xdr:from><xdr:col>${p.col}</xdr:col><xdr:colOff>${px(p.x)}</xdr:colOff><xdr:row>${p.row}</xdr:row><xdr:rowOff>${px(p.y)}</xdr:rowOff></xdr:from><xdr:ext cx="${px(p.w)}" cy="${px(p.h)}"/>`
+          + `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i + 2}" name="Image ${i + 1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${i + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>`
+          + `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${px(p.w)}" cy="${px(p.h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`).join('')
+        + '</xdr:wsDr>' },
+      ...pics.map((p, i) => ({ name: `xl/media/image${i + 1}.jpeg`, data: p.data })),
+    ];
+  }
+
+  function packWorkbook(sheetName, styles, sheet, printTitles, pics = []) {
     const name = sheetNameOf(sheetName);
     return zip([
-      { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+      { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + (pics.length ? '<Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '') + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
       { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
       { name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
         + '<bookViews><workbookView/></bookViews>'
@@ -184,6 +202,7 @@
       { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
       { name: 'xl/styles.xml', data: styles },
       { name: 'xl/worksheets/sheet1.xml', data: sheet },
+      ...drawingParts(pics),
     ]);
   }
 
@@ -198,11 +217,14 @@
        { rtl, sheetName, title, subject, date, pageLabel,
          labels: { number, topic, description, responsible, due, participants, date },
          participants: 'name (role), …',
-         sections: [{ number, title, items: [{ number, text, sub, responsible, due }] }],
+         sections: [{ number, title, items: [{ number, text, sub, responsible, due, pics }] }],
+         appendix: { title, pics } or null,
          footer: [{ label, value }] }
      Columns: # · topic · description · responsible · due. A topic's number and title are merged
      down its item rows, as in the meeting table; each sub-item is a row of its own. Excel does
-     not size merged or wrapped rows by itself, so every row gets a height estimated from its text. */
+     not size merged or wrapped rows by itself, so every row gets a height estimated from its text.
+     A picture { data: JPEG bytes, w, h, pct: share of the column, caption } takes a row of its own under
+     its item, or stands in the appendix, on a new page, under its caption. */
   const MTG_COLS = [6, 17, 50, 16, 12];
   const MTG_LINE = 12.75;
   /* lines a text takes in a column of w characters (Arial 10; Hebrew runs a little narrower than the unit) */
@@ -244,7 +266,22 @@
       + '</styleSheet>';
   }
 
+  /* a picture's size in pixels: as wide as asked, never past the column or the 409pt a row can have */
+  function picBox(p, room, high) {
+    const w = Math.min(room, p.pct ? room * p.pct / 100 : p.w || room), h = w * (p.h || 1) / (p.w || 1);
+    const k = Math.min(1, high / h);
+    return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
+  }
+
   function meetingSheetXml(m) {
+    const pics = [];
+    let breakAt = 0;
+    const colPx = MTG_COLS.map(w => w * 7 + 5);
+    const place = (p, col, row, room, high) => {
+      const b = picBox(p, room, high);
+      pics.push({ data: p.data, col, row: row - 1, x: 6, y: 4, ...b });
+      return Math.ceil((b.h + 8) * 0.75 * 4) / 4;
+    };
     const L = m.labels || {};
     const rows = [], merges = [];
     const cell = (r, c, v, s) => v == null || v === ''
@@ -274,15 +311,19 @@
       /* the merged topic title must fit in the rows it spans */
       const need = heightOf(linesIn(sec.title, MTG_COLS[1]));
       const have = heights.reduce((a, b) => a + b, 0);
-      if (need > have) heights[heights.length - 1] += need - have;
+      if (need > have) heights[heights.length - 1] = Math.min(409, heights[heights.length - 1] + need - have);
       items.forEach((it, k) => {
         const text = (it.number ? it.number + '  ' : '') + (it.text || '');
         row(r, heights[k], [
           cell(r, 0, k === 0 ? sec.number : '', 9), cell(r, 1, k === 0 ? sec.title : '', 10),
           cell(r, 2, it.number || it.text ? text : '', it.sub ? 11 : 7), cell(r, 3, it.responsible, 7), cell(r, 4, it.due, 8)]);
         r++;
+        for (const p of it.pics || []) {
+          row(r, place(p, 2, r, colPx[2] - 12, 500), [cell(r, 0, '', 9), cell(r, 1, '', 10), cell(r, 2, '', 7), cell(r, 3, '', 7), cell(r, 4, '', 8)]);
+          r++;
+        }
       });
-      if (items.length > 1) merges.push(`A${first}:A${r - 1}`, `B${first}:B${r - 1}`);
+      if (r - first > 1) merges.push(`A${first}:A${r - 1}`, `B${first}:B${r - 1}`);
     }
     const foot = (m.footer || []).filter(f => String(f.value || '').trim());
     if (foot.length) { row(r, 10, []); r++; }
@@ -290,10 +331,18 @@
       row(r, heightOf(linesIn(f.value, wide(2, 4))), [cell(r, 0, f.label, 3), cell(r, 2, f.value, 4)]);
       merges.push(`A${r}:B${r}`, `C${r}:E${r}`); r++;
     }
+    if (m.appendix && m.appendix.pics.length) {
+      breakAt = r - 1;
+      row(r, 26, [cell(r, 0, m.appendix.title, 1)]); merges.push(`A${r}:E${r}`); r++;
+      for (const p of m.appendix.pics) {
+        row(r, heightOf(linesIn(p.caption, wide(0, 4))), [cell(r, 0, p.caption, 3)]); merges.push(`A${r}:E${r}`); r++;
+        row(r, place(p, 0, r, colPx.reduce((a, b) => a + b, 0) - 12, 440), []); r++;
+      }
+    }
     const last = r - 1;
     const page = String(m.pageLabel || '{p} / {n}').replace(/&/g, '&&').replace('{p}', '&P').replace('{n}', '&N');
     return {
-      head: HEAD,
+      head: HEAD, pics,
       xml: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
         + '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
@@ -307,13 +356,15 @@
         + '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>'
         + '<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>'
         + `<headerFooter><oddFooter>&amp;C&amp;8${xmlEsc(page)}</oddFooter></headerFooter>`
+        + (breakAt ? `<rowBreaks count="1" manualBreakCount="1"><brk id="${breakAt}" max="16383" man="1"/></rowBreaks>` : '')
+        + (pics.length ? '<drawing r:id="rId1"/>' : '')
         + '</worksheet>',
     };
   }
 
   function buildMeetingXlsx(model) {
-    const { xml, head } = meetingSheetXml(model);
-    return packWorkbook(model.sheetName || model.title, meetingStylesXml(model.rtl), xml, `$${head}:$${head}`);
+    const { xml, head, pics } = meetingSheetXml(model);
+    return packWorkbook(model.sheetName || model.title, meetingStylesXml(model.rtl), xml, `$${head}:$${head}`, pics);
   }
 
   /* ── the A4 print page (PDF) ── */

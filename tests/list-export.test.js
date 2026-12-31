@@ -164,3 +164,32 @@ test('meeting minutes: English is left to right and the merged topic title fits 
   const ht = Number(/<row r="7" ht="([\d.]+)"/.exec(sheet)[1]);
   assert.ok(ht >= 4 * 12.75, 'row 7 is tall enough for the wrapped title: ' + ht);
 });
+
+/* ── pictures in the minutes ── */
+const pic = (over = {}) => ({ data: new Uint8Array([0xFF, 0xD8, 0xFF, 0xD9]), w: 800, h: 400, pct: null, ...over });
+
+test('meeting minutes: a picture takes a row under its item, no wider than the column', () => {
+  const m = meeting(); m.sections[0].items[0].pics = [pic(), pic({ pct: 50 })];
+  const parts = unzip(LX.buildMeetingXlsx(m));
+  const sheet = parts['xl/worksheets/sheet1.xml'].text, dr = parts['xl/drawings/drawing1.xml'].text;
+  assert.match(sheet, /<drawing r:id="rId1"\/><\/worksheet>$/);
+  assert.match(sheet, /<mergeCell ref="A7:A10"\/>/, 'the topic is merged over the picture rows too');
+  assert.match(sheet, /<c r="C10" s="11"/, 'the sub-item follows the pictures');
+  assert.deepStrictEqual([...dr.matchAll(/<xdr:row>(\d+)<\/xdr:row>/g)].map(x => x[1]), ['7', '8']);
+  assert.deepStrictEqual([...dr.matchAll(/<xdr:ext cx="(\d+)"/g)].map(x => x[1] / 9525), [343, 172]);
+  assert.ok(parts['xl/media/image2.jpeg']);
+  assert.match(parts['[Content_Types].xml'].text, /Extension="jpeg"/);
+});
+
+test('meeting minutes: the appendix starts on a new page, each picture under its item\'s heading', () => {
+  const parts = unzip(LX.buildMeetingXlsx(meeting({ appendix: { title: 'נספח תמונות', pics: [pic({ caption: "נספח א' · סעיף 1.1 — חדר החשמל", h: 4000 })] } })));
+  const sheet = parts['xl/worksheets/sheet1.xml'].text;
+  assert.match(sheet, /<rowBreaks count="1" manualBreakCount="1"><brk id="\d+"/);
+  assert.ok(sheet.indexOf('נספח תמונות') < sheet.indexOf('סעיף 1.1 — חדר החשמל'));
+  for (const x of sheet.matchAll(/ ht="([\d.]+)"/g)) assert.ok(Number(x[1]) <= 409, 'a row Excel accepts: ' + x[1]);
+});
+
+test('meeting minutes without pictures: no drawing in the file', () => {
+  const parts = unzip(LX.buildMeetingXlsx(meeting({ appendix: { title: 'x', pics: [] } })));
+  assert.ok(!parts['xl/drawings/drawing1.xml'] && !/<drawing|<rowBreaks/.test(parts['xl/worksheets/sheet1.xml'].text));
+});
