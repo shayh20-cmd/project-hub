@@ -546,6 +546,11 @@ button.pm-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:2
 .st-role-sel{font-size:11.5px;font-weight:700;font-family:inherit;border:1px solid;border-radius:10px;padding:2px 6px;cursor:pointer;max-width:100%;}
 .st-role-sel:disabled{cursor:default;opacity:.85;}
 .sb-create:disabled{opacity:.45;cursor:default;}
+.save-bar{position:fixed;top:0;inset-inline:0;z-index:9999;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;background:#B91C1C;color:#fff;font-size:12.5px;font-weight:600;padding:4px 12px;min-height:34px;}
+.save-bar-btn{font:inherit;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.7);border-radius:6px;padding:2px 10px;cursor:pointer;text-decoration:none;}
+.save-bar-btn:hover,.save-bar-btn:focus-visible{background:rgba(255,255,255,.18);}
+.save-bar-btn:disabled{opacity:.7;cursor:default;}
+.save-pill{position:fixed;bottom:12px;inset-inline-end:14px;z-index:4000;background:#1F2937;color:#fff;font-size:11.5px;font-weight:600;padding:4px 11px;border-radius:99px;opacity:.92;pointer-events:none;}
 .ro-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:9999;background:#1F2937;color:#fff;font-size:12.5px;font-weight:600;padding:9px 18px;border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.25);}
 .fl-more-btn{border:1px solid var(--border);background:var(--surface);border-radius:9px;padding:0 7px;font-size:13px;line-height:17px;font-weight:700;color:var(--text-2);cursor:pointer;}
 .fl-more-btn:hover{border-color:var(--border-strong);color:var(--text);}
@@ -2875,7 +2880,7 @@ const currentThemeSatFactor=()=>{const id=(()=>{try{return localStorage.getItem(
    sidebar tracks) but isn't part of the saved data model itself ═══ */const EXPANDED_TASKS_KEY='pm_asana_v9_expanded_tasks';const getExpandedTaskIds=()=>{try{return new Set(JSON.parse(localStorage.getItem(EXPANDED_TASKS_KEY)||'[]'));}catch{return new Set();}};const setTaskExpandedPersisted=(id,val)=>{const s=getExpandedTaskIds();val?s.add(id):s.delete(id);try{localStorage.setItem(EXPANDED_TASKS_KEY,JSON.stringify([...s]));}catch{}};const sheetUiKey=(kind,sheetId)=>`pm_asana_v9_${kind}_${sheetId||'default'}`;const loadSheetUiState=(kind,sheetId)=>{try{return JSON.parse(localStorage.getItem(sheetUiKey(kind,sheetId))||'{}');}catch{return{};}};const saveSheetUiState=(kind,sheetId,val)=>{try{localStorage.setItem(sheetUiKey(kind,sheetId),JSON.stringify(val));}catch{}};/* ═══ Constants ═══ */const STATUSES=[{id:'I',label:'עבודה',color:'var(--status-I)'},{id:'N',label:'לא התחיל',color:'var(--status-N)'},{id:'R',label:'התייחסות',color:'var(--status-R)'},{id:'S',label:'תקוע',color:'var(--status-S)'},{id:'C',label:'בוצע',color:'var(--status-C)'}];const PRIORITIES=[{id:'high',label:'גבוהה',color:'var(--pri-high)',bg:'var(--pri-high-bg)'},{id:'medium',label:'בינונית',color:'var(--pri-medium)',bg:'var(--pri-medium-bg)'},{id:'low',label:'נמוכה',color:'var(--pri-low)',bg:'var(--pri-low-bg)'}];const DISCIPLINES=[{id:'ARCH',label:'ARCH',color:'var(--disc-ARCH)',bg:'var(--disc-ARCH-bg)'},{id:'ENVI',label:'ENVI',color:'var(--disc-ENVI)',bg:'var(--disc-ENVI-bg)'},{id:'LAND',label:'LAND',color:'var(--disc-LAND)',bg:'var(--disc-LAND-bg)'},{id:'TRAF',label:'TRAF',color:'var(--disc-TRAF)',bg:'var(--disc-TRAF-bg)'},{id:'PM',label:'PM',color:'var(--disc-PM)',bg:'var(--disc-PM-bg)'},{id:'SAFE',label:'SAFE',color:'var(--disc-SAFE)',bg:'var(--disc-SAFE-bg)'},{id:'STRC',label:'STRC',color:'var(--disc-STRC)',bg:'var(--disc-STRC-bg)'},{id:'HVAC',label:'HVAC',color:'var(--disc-HVAC)',bg:'var(--disc-HVAC-bg)'},{id:'ELEC',label:'ELEC',color:'var(--disc-ELEC)',bg:'var(--disc-ELEC-bg)'},{id:'PLUM',label:'PLUM',color:'var(--disc-PLUM)',bg:'var(--disc-PLUM-bg)'},{id:'HYDR',label:'HYDR',color:'var(--disc-HYDR)',bg:'var(--disc-HYDR-bg)'},{id:'ACSS',label:'ACSS',color:'var(--disc-ACSS)',bg:'var(--disc-ACSS-bg)'},{id:'GR',label:'GR',color:'var(--disc-GR)',bg:'var(--disc-GR-bg)'},{id:'LIFT',label:'LIFT',color:'var(--disc-LIFT)',bg:'var(--disc-LIFT-bg)'},{id:'TNDR',label:'TNDR',color:'var(--disc-TNDR)',bg:'var(--disc-TNDR-bg)'},{id:'AGRO',label:'AGRO',color:'var(--disc-AGRO)',bg:'var(--disc-AGRO-bg)'},{id:'FIRE',label:'FIRE',color:'var(--disc-FIRE)',bg:'var(--disc-FIRE-bg)'}];const HE_MONTHS=['ינו','פבר','מרץ','אפר','מאי','יונ','יול','אוג','ספט','אוק','נוב','דצמ'];/* ── Office staff list (loaded from Excel 06-2026) ── */const OFFICE_STAFF=[{id:'st01',name:'דוד קנפו',role:'בעלים',email:'david@kkarc.com',phone:'054-2229515',office:'תל אביב'},{id:'st02',name:'תגית קנפו כלימור',role:'בעלים',email:'tagit@kkarc.com',phone:'054-4714054',office:'חיפה'},{id:'st03',name:'אריה חיון',role:'אדריכל שותף',email:'arie@kkarc.com',phone:'050-8373041',office:'חיפה'},{id:'st04',name:'יונתן מאירי',role:'אדריכל שותף',email:'jonathan@kkarc.com',phone:'054-5614751',office:'תל אביב'},{id:'st05',name:'תמר בליזובסקי',role:'מנהלת משרד',email:'office@kkarc.com',phone:'052-2416555',office:'חיפה'},{id:'st06',name:'חנן רודיך',role:'אדריכל',email:'chanan@kkarc.com',phone:'054-6435390',office:'תל אביב'},{id:'st07',name:'שי הרשקוביץ',role:'אדריכל',email:'shay@kkarc.com',phone:'054-2321535',office:'תל אביב'},{id:'st08',name:'אסף כהנים',role:'אדריכל',email:'assaf@kkarc.com',phone:'052-6515331',office:'תל אביב'},{id:'st09',name:'נטע שוורץ',role:'אדריכלית',email:'netta@kkarc.com',phone:'054-6744002',office:'חיפה'},{id:'st10',name:'דניאל פולישוק',role:'אדריכל',email:'danielp@kkarc.com',phone:'058-5158131',office:'תל אביב'},{id:'st11',name:'מיקה מרקוסון',role:'הנדסאית אדריכלות',email:'mika@kkarc.com',phone:'052-5611266',office:'תל אביב'},{id:'st12',name:'יותם שדמי',role:'אדריכל',email:'yotam@kkarc.com',phone:'052-8618656',office:'תל אביב'},{id:'st13',name:'איילה שירן',role:'אדריכלית',email:'ayala@kkarc.com',phone:'052-8281545',office:'תל אביב'},{id:'st14',name:'מרגריטה קוסקו',role:'אדריכלית',email:'rita@kkarc.com',phone:'058-5077507',office:'תל אביב'},{id:'st15',name:'סמיון פישקין',role:'אדריכל',email:'simon@kkarc.com',phone:'053-4305342',office:'תל אביב'},{id:'st16',name:'אלון ניסן',role:'סטודנט',email:'alon@kkarc.com',phone:'054-3191775',office:'חיפה'},{id:'st17',name:'נעה גרגיר',role:'אדריכלית',email:'noag@kkarc.com',phone:'054-2113323',office:'תל אביב'},{id:'st18',name:'עדי רוזן',role:'הנדסאית אדריכלות',email:'adi@kkarc.com',phone:'052-3863110',office:'תל אביב'},{id:'st19',name:'שון הפוטה',role:'אדריכל',email:'sean@kkarc.com',phone:'052-6043329',office:'חיפה'},{id:'st20',name:'שיר חן בן-שואב',role:'סטודנטית',email:'shirb@kkarc.com',phone:'054-9110226',office:'חיפה'},{id:'st21',name:'שני בוזוקשוילי',role:'',email:'shani@kkarc.com',phone:'054-4252591',office:'חיפה'},{id:'st22',name:'סימה קליפר',role:'',email:'office1@kkarc.com',phone:'052-5675121',office:'חיפה'},{id:'st23',name:'נורית לוי',role:'מנהלת חשבונות',email:'nurit@kkarc.com',phone:'052-8773225',office:'חיפה'},{id:'st24',name:'גיא שפירו',role:'סטודנט',email:'guy@kkarc.com',phone:'054-9402050',office:'חיפה'},{id:'st25',name:'סתיו ברקוביץ',role:'',email:'stav@kkarc.com',phone:'058-7080999',office:'חיפה'},{id:'st26',name:'אוניר שטגמן',role:'אדריכל',email:'onir@kkarc.com',phone:'052-3140729',office:'תל אביב'},{id:'st27',name:'עמית שהרבני',role:'',email:'amits@kkarc.com',phone:'054-2562373',office:'תל אביב'}];const STAFF_COLORS=['#2563EB','#EF4444','#059669','#D97706','#7C3AED','#14B8A6','#F97316','#EC4899','#6366F1','#0EA5E9'];/* ── user profiles (הפרופיל שלי) ──
    A person's own edits to their details, stored as staffProfiles {staffId:{firstName,lastName,email,office,officePhone,mobile}}
    in hub_projects.json and laid over the roster at boot. `phone` on a roster entry is the mobile. */
-const OFFICE_STAFF_BASE=OFFICE_STAFF.map(s=>({...s}));/* people a Super Admin added in Settings → Team: officeStaff [{id,name,role,email,phone,office}] in hub_projects.json, appended to the built-in roster at boot */const OFFICE_STAFF_BUILTIN=OFFICE_STAFF_BASE.map(s=>s.id);let OFFICE_STAFF_ADDED=[];let staffMergeCache=new WeakMap();const OFFICE_BRANCHES=['חיפה','תל אביב'];let STAFF_PROFILES={};let staffOverlayCache=new WeakMap();let ME_MODE='local';const profileFullName=p=>[p.firstName,p.lastName].map(x=>(x||'').trim()).filter(Boolean).join(' ');function profileOverlay(s){const p=STAFF_PROFILES[s.id];if(!p)return s;return{...s,name:profileFullName(p)||s.name,email:p.email,office:p.office,phone:p.mobile,officePhone:p.officePhone};}function withProfiles(list){let out=staffOverlayCache.get(list);if(!out){out=list.map(profileOverlay);staffOverlayCache.set(list,out);}return out;}function applyStaffProfiles(profiles){STAFF_PROFILES=profiles||{};staffOverlayCache=new WeakMap();staffMergeCache=new WeakMap();OFFICE_STAFF.splice(0,OFFICE_STAFF.length,...OFFICE_STAFF_BASE.map(profileOverlay));}function applyAddedStaff(list){OFFICE_STAFF_ADDED=(Array.isArray(list)?list:[]).filter(s=>s&&s.id&&s.name&&!OFFICE_STAFF_BUILTIN.includes(s.id));const builtin=OFFICE_STAFF_BASE.filter(s=>OFFICE_STAFF_BUILTIN.includes(s.id));OFFICE_STAFF_BASE.splice(0,OFFICE_STAFF_BASE.length,...builtin,...OFFICE_STAFF_ADDED.map(s=>({...s})));applyStaffProfiles(STAFF_PROFILES);/* /api/me ran before the registry was read: someone signed in with an added person's email held a guest id until now */if(String(CURRENT_USER.id).startsWith('ext:')){const mail=CURRENT_USER.id.slice(4);const s=OFFICE_STAFF_ADDED.find(x=>(x.email||'').trim().toLowerCase()===mail);if(s){CURRENT_USER.id=s.id;CURRENT_USER.name=s.name;}}}/* a project's own staff list (PH01 keeps one) plus the people added since */function staffWithAdded(list){if(!list||!list.length)return OFFICE_STAFF;if(!OFFICE_STAFF_ADDED.length)return list;let out=staffMergeCache.get(list);if(!out){const have=new Set(list.map(s=>s.id));out=[...list,...OFFICE_STAFF.filter(s=>!have.has(s.id)&&!OFFICE_STAFF_BUILTIN.includes(s.id))];staffMergeCache.set(list,out);}return out;}function myProfileName(){const p=STAFF_PROFILES[CURRENT_USER.id];return p?profileFullName(p):'';}function getMyProfile(){const id=CURRENT_USER.id;if(STAFF_PROFILES[id])return{...STAFF_PROFILES[id]};const b=OFFICE_STAFF_BASE.find(s=>s.id===id)||{name:CURRENT_USER.name};const w=(b.name||'').trim().split(/\s+/);return{firstName:w[0]||'',lastName:w.slice(1).join(' '),email:b.email||'',office:b.office||'',officePhone:b.officePhone||'',mobile:b.phone||''};}/* The signed-in person's own profile name is the name the app shows for them. */function showProfileName(){const n=myProfileName();if(!n)return;CURRENT_USER.name=n;CURRENT_USER_LABEL=n;window.dispatchEvent(new CustomEvent('pm-user',{detail:{name:n}}));}async function saveMyProfile(p){const reg=await readRegistry();const next={...(reg.staffProfiles||{}),[CURRENT_USER.id]:p};await postJson(PROJECTS_ENDPOINT,{...reg,staffProfiles:next,_ts:Date.now()});applyStaffProfiles(next);showProfileName();}/* Signing out leads to the sign-in page. On Azure it ends the Microsoft (Easy Auth) session, and the server then sends every page there; locally a flag does. */const SIGNED_OUT_KEY='pm_signed_out';const isSignedOut=()=>{try{return localStorage.getItem(SIGNED_OUT_KEY)==='1';}catch{return false;}};function signOut(){if(ME_MODE==='cloud'){location.href='/.auth/logout?post_logout_redirect_uri=/login';return;}try{localStorage.setItem(SIGNED_OUT_KEY,'1');}catch{}location.replace('login.html');}function fitMenuInView(el){if(!el)return;const pad=8;el.style.maxHeight=(window.innerHeight-pad*2)+'px';el.style.overflowY='auto';let r=el.getBoundingClientRect();if(r.bottom>window.innerHeight-pad&&flipPopupUp(el,getComputedStyle(el),r,pad,window.innerHeight))r=el.getBoundingClientRect();if(r.bottom>window.innerHeight-pad)el.style.top=Math.max(pad,window.innerHeight-pad-r.height)+'px';if(r.left<pad){el.style.left=pad+'px';el.style.right='auto';}else if(r.right>window.innerWidth-pad){el.style.right=pad+'px';el.style.left='auto';}}function staffColor(staffId){const idx=OFFICE_STAFF.findIndex(s=>s.id===staffId);return STAFF_COLORS[idx%STAFF_COLORS.length]||'#6B7280';}function staffInitials(name){return nameForLang(name||'').split(' ').map(w=>w[0]).join('').slice(0,2);}const BUILTIN_FIELDS=[{id:'__name',label:'שם משימה',type:'text',icon:'≡',locked:true},{id:'__status',label:'סטטוס',type:'status',icon:'○'},{id:'__priority',label:'עדיפות',type:'priority',icon:'↑'},{id:'__discipline',label:'תחום',type:'tag',icon:'⊟'},{id:'__owner_status',label:'עדכונים',type:'owner',icon:'◈'},{id:'__dates',label:'תאריכים',type:'timeline',icon:'▬'},{id:'__assignee',label:'אחראי',type:'assignee',icon:'👤'},{id:'__comment',label:'הערות',type:'text',icon:'≡'}];/* A task's own event timeline. After migration (see migrateTask), every task
+const OFFICE_STAFF_BASE=OFFICE_STAFF.map(s=>({...s}));/* people a Super Admin added in Settings → Team: officeStaff [{id,name,role,email,phone,office}] in hub_projects.json, appended to the built-in roster at boot */const OFFICE_STAFF_BUILTIN=OFFICE_STAFF_BASE.map(s=>s.id);let OFFICE_STAFF_ADDED=[];let staffMergeCache=new WeakMap();const OFFICE_BRANCHES=['חיפה','תל אביב'];let STAFF_PROFILES={};let staffOverlayCache=new WeakMap();let ME_MODE='local';const profileFullName=p=>[p.firstName,p.lastName].map(x=>(x||'').trim()).filter(Boolean).join(' ');function profileOverlay(s){const p=STAFF_PROFILES[s.id];if(!p)return s;return{...s,name:profileFullName(p)||s.name,email:p.email,office:p.office,phone:p.mobile,officePhone:p.officePhone};}function withProfiles(list){let out=staffOverlayCache.get(list);if(!out){out=list.map(profileOverlay);staffOverlayCache.set(list,out);}return out;}function applyStaffProfiles(profiles){STAFF_PROFILES=profiles||{};staffOverlayCache=new WeakMap();staffMergeCache=new WeakMap();OFFICE_STAFF.splice(0,OFFICE_STAFF.length,...OFFICE_STAFF_BASE.map(profileOverlay));}function applyAddedStaff(list){OFFICE_STAFF_ADDED=(Array.isArray(list)?list:[]).filter(s=>s&&s.id&&s.name&&!OFFICE_STAFF_BUILTIN.includes(s.id));const builtin=OFFICE_STAFF_BASE.filter(s=>OFFICE_STAFF_BUILTIN.includes(s.id));OFFICE_STAFF_BASE.splice(0,OFFICE_STAFF_BASE.length,...builtin,...OFFICE_STAFF_ADDED.map(s=>({...s})));applyStaffProfiles(STAFF_PROFILES);/* /api/me ran before the registry was read: someone signed in with an added person's email held a guest id until now */if(String(CURRENT_USER.id).startsWith('ext:')){const mail=CURRENT_USER.id.slice(4);const s=OFFICE_STAFF_ADDED.find(x=>(x.email||'').trim().toLowerCase()===mail);if(s){CURRENT_USER.id=s.id;CURRENT_USER.name=s.name;}}}/* a project's own staff list (PH01 keeps one) plus the people added since */function staffWithAdded(list){if(!list||!list.length)return OFFICE_STAFF;if(!OFFICE_STAFF_ADDED.length)return list;let out=staffMergeCache.get(list);if(!out){const have=new Set(list.map(s=>s.id));out=[...list,...OFFICE_STAFF.filter(s=>!have.has(s.id)&&!OFFICE_STAFF_BUILTIN.includes(s.id))];staffMergeCache.set(list,out);}return out;}function myProfileName(){const p=STAFF_PROFILES[CURRENT_USER.id];return p?profileFullName(p):'';}function getMyProfile(){const id=CURRENT_USER.id;if(STAFF_PROFILES[id])return{...STAFF_PROFILES[id]};const b=OFFICE_STAFF_BASE.find(s=>s.id===id)||{name:CURRENT_USER.name};const w=(b.name||'').trim().split(/\s+/);return{firstName:w[0]||'',lastName:w.slice(1).join(' '),email:b.email||'',office:b.office||'',officePhone:b.officePhone||'',mobile:b.phone||''};}/* The signed-in person's own profile name is the name the app shows for them. */function showProfileName(){const n=myProfileName();if(!n)return;CURRENT_USER.name=n;CURRENT_USER_LABEL=n;window.dispatchEvent(new CustomEvent('pm-user',{detail:{name:n}}));}async function saveMyProfile(p){const{staffProfiles:next}=await changeRegistry(reg=>({...reg,staffProfiles:{...(reg.staffProfiles||{}),[CURRENT_USER.id]:p}}));applyStaffProfiles(next);showProfileName();}/* Signing out leads to the sign-in page. On Azure it ends the Microsoft (Easy Auth) session, and the server then sends every page there; locally a flag does. */const SIGNED_OUT_KEY='pm_signed_out';const isSignedOut=()=>{try{return localStorage.getItem(SIGNED_OUT_KEY)==='1';}catch{return false;}};function signOut(){if(ME_MODE==='cloud'){location.href='/.auth/logout?post_logout_redirect_uri=/login';return;}try{localStorage.setItem(SIGNED_OUT_KEY,'1');}catch{}location.replace('login.html');}function fitMenuInView(el){if(!el)return;const pad=8;el.style.maxHeight=(window.innerHeight-pad*2)+'px';el.style.overflowY='auto';let r=el.getBoundingClientRect();if(r.bottom>window.innerHeight-pad&&flipPopupUp(el,getComputedStyle(el),r,pad,window.innerHeight))r=el.getBoundingClientRect();if(r.bottom>window.innerHeight-pad)el.style.top=Math.max(pad,window.innerHeight-pad-r.height)+'px';if(r.left<pad){el.style.left=pad+'px';el.style.right='auto';}else if(r.right>window.innerWidth-pad){el.style.right=pad+'px';el.style.left='auto';}}function staffColor(staffId){const idx=OFFICE_STAFF.findIndex(s=>s.id===staffId);return STAFF_COLORS[idx%STAFF_COLORS.length]||'#6B7280';}function staffInitials(name){return nameForLang(name||'').split(' ').map(w=>w[0]).join('').slice(0,2);}const BUILTIN_FIELDS=[{id:'__name',label:'שם משימה',type:'text',icon:'≡',locked:true},{id:'__status',label:'סטטוס',type:'status',icon:'○'},{id:'__priority',label:'עדיפות',type:'priority',icon:'↑'},{id:'__discipline',label:'תחום',type:'tag',icon:'⊟'},{id:'__owner_status',label:'עדכונים',type:'owner',icon:'◈'},{id:'__dates',label:'תאריכים',type:'timeline',icon:'▬'},{id:'__assignee',label:'אחראי',type:'assignee',icon:'👤'},{id:'__comment',label:'הערות',type:'text',icon:'≡'}];/* A task's own event timeline. After migration (see migrateTask), every task
    carries its events directly — there is no more legacy fallback to a
    synthetic "process subtask". */function getTaskProcessEvents(task){return task.events||[];}/* Derive the current responsible discipline from a process task's latest event.
    Same-date tiebreaker: period events (active state) outrank their paired milestone. */function getProcessResponsible(task){const events=getTaskProcessEvents(task);if(!events.length)return null;return evCurrent(events)?.assignee||null;}/* Get the most recent event status from a task that has timeline events, mapped
@@ -3194,7 +3199,7 @@ function mergeDocs(base,mine,theirs){
 }
 /* Which project this tab shows. PH01 predates the project registry and keeps its
    own document; projects made through "צור חדש" live under /api/hub-project/<id>.
-   Switching project rewrites this key and reloads the page. */const PH01_ID='ph01';const ACTIVE_PROJECT_KEY='pm_active_project';const ACTIVE_PROJECT_ID=(()=>{try{return localStorage.getItem(ACTIVE_PROJECT_KEY)||PH01_ID;}catch{return PH01_ID;}})();const projectEndpointOf=id=>id===PH01_ID?'/api/project-hub-01':`/api/hub-project/${id}`;const API_ENDPOINT=projectEndpointOf(ACTIVE_PROJECT_ID);const PROJECTS_ENDPOINT='/api/hub-projects';let serverVersion=null;/* the ETag of what this tab last read or wrote */async function fetchServerData(){const res=await fetch(API_ENDPOINT);if(!res.ok)throw new Error('load failed');serverVersion=res.headers.get('etag');return res.json();}async function postServerData(d){const res=await fetch(API_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',...(serverVersion?{'If-Match':serverVersion}:{})},body:JSON.stringify(d)});if(!res.ok){const e=new Error('save failed');e.status=res.status;throw e;}serverVersion=res.headers.get('etag')||serverVersion;}function readLegacyLocalStorage(){try{const r=localStorage.getItem(STORAGE_KEY);return r?JSON.parse(r):null;}catch{return null;}}async function loadInitialData(){let raw=await fetchServerData();if(ACTIVE_PROJECT_ID!==PH01_ID&&(!raw||Object.keys(raw).length===0))throw new Error('project document missing');if(!raw||Object.keys(raw).length===0){const legacy=readLegacyLocalStorage();if(legacy){raw=legacy;postServerData(legacy).catch(()=>{});}}const d=migrateData(raw&&Object.keys(raw).length?raw:makeDefaultData());return repairPrecondsSheet(d);}/* ══════════════════════════════════════
+   Switching project rewrites this key and reloads the page. */const PH01_ID='ph01';const ACTIVE_PROJECT_KEY='pm_active_project';const ACTIVE_PROJECT_ID=(()=>{try{return localStorage.getItem(ACTIVE_PROJECT_KEY)||PH01_ID;}catch{return PH01_ID;}})();const projectEndpointOf=id=>id===PH01_ID?'/api/project-hub-01':`/api/hub-project/${id}`;const API_ENDPOINT=projectEndpointOf(ACTIVE_PROJECT_ID);const PROJECTS_ENDPOINT='/api/hub-projects';let serverVersion=null;/* the ETag of what this tab last read or wrote */async function fetchServerData(){const res=await fetch(API_ENDPOINT);if(!res.ok){const e=new Error('load failed');e.status=res.status;e.reason=(await res.json().catch(()=>({}))).error;throw e;}serverVersion=res.headers.get('etag');return res.json();}/* one read or write of the open project, with the version it goes with (App's save queue keeps the pair) */async function readOpenDoc(){const res=await fetch(API_ENDPOINT,{cache:'no-store'});if(!res.ok){const e=new Error('load failed');e.status=res.status;throw e;}const doc=await res.json();if(!doc||!doc.sheets)throw new Error('load failed');return{doc,version:res.headers.get('etag')};}async function writeOpenDoc(d,version){const res=await fetch(API_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',...(version?{'If-Match':version}:{})},body:JSON.stringify(d)});if(!res.ok){const e=new Error('save failed');e.status=res.status;throw e;}return res.headers.get('etag')||version;}async function postServerData(d){const res=await fetch(API_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',...(serverVersion?{'If-Match':serverVersion}:{})},body:JSON.stringify(d)});if(!res.ok){const e=new Error('save failed');e.status=res.status;throw e;}serverVersion=res.headers.get('etag')||serverVersion;}function readLegacyLocalStorage(){try{const r=localStorage.getItem(STORAGE_KEY);return r?JSON.parse(r):null;}catch{return null;}}async function loadInitialData(){let raw=await fetchServerData();if(ACTIVE_PROJECT_ID!==PH01_ID&&(!raw||Object.keys(raw).length===0))throw new Error('project document missing');if(!raw||Object.keys(raw).length===0){const legacy=readLegacyLocalStorage();if(legacy){raw=legacy;postServerData(legacy).catch(()=>{});}}const d=migrateData(raw&&Object.keys(raw).length?raw:makeDefaultData());return repairPrecondsSheet(d);}/* ══════════════════════════════════════
    Cell Components
 ══════════════════════════════════════ *//* Status Square — rounded square (Linear-style), Hebrew first-letter */function StatusCircle({statusId,onChange,size=20,disabled=false}){const{statuses,onEditList}=useContext(ListsCtx);const[open,setOpen]=useState(false);const[dropPos,setDropPos]=useState({top:0,left:0});const btnRef=useRef(null);const dropRef=useRef(null);const st=statuses.find(s=>s.id===statusId)||statuses[0];useEffect(()=>{if(!open)return;const h=e=>{if(btnRef.current&&btnRef.current.contains(e.target))return;if(dropRef.current&&dropRef.current.contains(e.target))return;setOpen(false);};document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h);},[open]);const openDrop=e=>{e.stopPropagation();if(disabled)return;if(!open&&btnRef.current){const r=btnRef.current.getBoundingClientRect();setDropPos(IS_LTR()?{top:r.bottom+4,left:r.left}:{top:r.bottom+4,right:window.innerWidth-r.right});}setOpen(o=>!o);};const sq=(s,sz,fSz,pulse=false)=>/*#__PURE__*/React.createElement("div",{className:"st-sq",style:{'--sq-c':s.color,'--sq-o':Math.round(sz*.85)+'px','--sq-r':(sz>=13?4:3)+'px',width:sz,height:sz,borderRadius:Math.max(3,Math.round(sz*0.22)),flexShrink:0,cursor:'pointer',background:s.color,color:'#fff',fontSize:fSz,fontWeight:500,display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',lineHeight:1,border:'none',fontFamily:'Heebo,system-ui,sans-serif',...(pulse?{animation:'pulse-delay 2s ease infinite'}:{})}},tx(s.label||'?')[0]);return/*#__PURE__*/React.createElement("div",{ref:btnRef,style:{flexShrink:0}},/*#__PURE__*/React.createElement("div",{onClick:openDrop,title:disabled?st.label+' \u2014 \u05de\u05e0\u05d5\u05d4\u05dc \u05d3\u05e8\u05da \u05e2\u05de\u05d5\u05d3\u05ea \u05e2\u05d3\u05db\u05d5\u05e0\u05d9\u05dd':st.label,style:disabled?{cursor:'default'}:undefined},sq(st,size,Math.round(size*0.62),statusId==='S')),open&&ReactDOM.createPortal(/*#__PURE__*/React.createElement("div",{ref:dropRef,className:"dp",style:{position:'fixed',top:dropPos.top,right:dropPos.right,left:dropPos.left,width:82,zIndex:9999,padding:3},onClick:e=>e.stopPropagation()},/*#__PURE__*/React.createElement("div",{className:"dp-title",style:{fontSize:9,padding:'2px 6px 4px'}},"סטטוס"),visOpts(statuses).map(s=>/*#__PURE__*/React.createElement("div",{key:s.id,className:`dp-opt${s.id===statusId?' sel':''}`,style:{padding:'4px 6px',fontSize:11,gap:5},onClick:()=>{onChange(s.id);setOpen(false);}},sq(s,12,6),s.label)),/*#__PURE__*/React.createElement("div",{className:"dp-sep"}),/*#__PURE__*/React.createElement("div",{className:"dp-opt",style:{color:'var(--text-2)',fontSize:10,gap:4,padding:'4px 6px'},onClick:()=>{setOpen(false);onEditList('status');}},/*#__PURE__*/React.createElement("span",null,"✏️"),"ערוך")),document.body));}/* Priority Cell */function PriorityCell({priority,onChange}){/* פרויקט ניהול shows the priority quietly: a dot and its name */const quietPri=!!(useContext(ExtraCellsCtx)||{}).sections;const{priorities,onEditList}=useContext(ListsCtx);const[open,setOpen]=useState(false);const ref=useRef(null);const pr=priorities.find(p=>p.id===priority);useEffect(()=>{if(!open)return;const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h);},[open]);return/*#__PURE__*/React.createElement("td",{ref:ref,style:{position:'relative',cursor:'pointer',padding:'0 8px'},onClick:()=>setOpen(o=>!o)},/*#__PURE__*/React.createElement("div",{style:{display:'flex',width:'100%',justifyContent:'center'}},pr&&quietPri?React.createElement("span",{className:"adm-pri",title:pr.label},React.createElement("span",{className:"adm-pri-dot",style:{background:pr.color}}),pr.label):pr?/*#__PURE__*/React.createElement("span",{className:"pill pri-pill",title:pr.label,style:{color:'#fff',background:pr.color,minWidth:53,justifyContent:'center'}},pr.label):/*#__PURE__*/React.createElement("span",{style:{color:'var(--text-3)',fontSize:12,textAlign:'center'}},"—")),open&&/*#__PURE__*/React.createElement("div",{className:"dp",onClick:e=>e.stopPropagation()},/*#__PURE__*/React.createElement("div",{className:"dp-title"},"עדיפות"),visOpts(priorities).map(p=>/*#__PURE__*/React.createElement("div",{key:p.id,className:`dp-opt${p.id===priority?' sel':''}`,onClick:()=>{onChange(p.id);setOpen(false);}},/*#__PURE__*/React.createElement("span",{className:"pill",style:{color:'#fff',background:p.color}},p.label))),priority&&/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("div",{className:"dp-sep"}),/*#__PURE__*/React.createElement("div",{className:"dp-opt",style:{color:'var(--text-3)'},onClick:()=>{onChange('');setOpen(false);}},"ללא עדיפות")),/*#__PURE__*/React.createElement("div",{className:"dp-sep"}),/*#__PURE__*/React.createElement("div",{className:"dp-opt",style:{color:'var(--text-2)',fontSize:11,gap:5},onClick:()=>{setOpen(false);onEditList('priority');}},/*#__PURE__*/React.createElement("span",null,"✏️"),"ערוך רשימה")));}/* Discipline Cell */function DisciplineCell({discipline,onChange}){const{disciplines,onEditList}=useContext(ListsCtx);const[open,setOpen]=useState(false);const[filter,setFilter]=useState('');const ref=useRef(null);const disc=disciplines.find(d=>d.id===discipline);useEffect(()=>{if(!open)return;setFilter('');const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h);},[open]);const filtered=visOpts(disciplines).filter(d=>d.label.toLowerCase().includes(filter.toLowerCase()));return/*#__PURE__*/React.createElement("td",{ref:ref,style:{position:'relative',cursor:'pointer',padding:'0 8px'},onClick:()=>setOpen(o=>!o)},/*#__PURE__*/React.createElement("div",{style:{display:'flex',width:'100%',justifyContent:'center'}},disc?/*#__PURE__*/React.createElement("span",{className:"pill",style:{color:'#fff',background:disc.color,minWidth:53,justifyContent:'center'}},disc.label):/*#__PURE__*/React.createElement("span",{style:{color:'var(--text-3)',fontSize:12,flex:1,textAlign:'center'}},"—")),open&&/*#__PURE__*/React.createElement("div",{className:"dp",style:{maxHeight:'min(420px, 70vh)',overflowY:'auto'},onClick:e=>e.stopPropagation()},/*#__PURE__*/React.createElement("div",{className:"dp-title"},"תחום"),/*#__PURE__*/React.createElement("input",{autoFocus:true,value:filter,onChange:e=>setFilter(e.target.value),placeholder:"חיפוש...",style:{width:'100%',boxSizing:'border-box',padding:'4px 8px',margin:'2px 0 6px',border:'1px solid var(--border-strong)',borderRadius:6,fontSize:12,fontFamily:'inherit',outline:'none',background:'var(--bg)',color:'var(--text)'}}),filtered.map(d=>/*#__PURE__*/React.createElement("div",{key:d.id,className:`dp-opt${d.id===discipline?' sel':''}`,onClick:()=>{onChange(d.id);setOpen(false);}},/*#__PURE__*/React.createElement("span",{className:"pill",style:{color:'#fff',background:d.color}},d.label))),filtered.length===0&&/*#__PURE__*/React.createElement("div",{style:{padding:'6px 8px',fontSize:11,color:'var(--text-3)'}},"אין תוצאות"),discipline&&/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("div",{className:"dp-sep"}),/*#__PURE__*/React.createElement("div",{className:"dp-opt",style:{color:'var(--text-3)'},onClick:()=>{onChange('');setOpen(false);}},"ללא תחום")),/*#__PURE__*/React.createElement("div",{className:"dp-sep"}),/*#__PURE__*/React.createElement("div",{className:"dp-opt",style:{color:'var(--text-2)',fontSize:11,gap:5},onClick:()=>{setOpen(false);onEditList('discipline');}},/*#__PURE__*/React.createElement("span",null,"✏️"),"ערוך רשימה")));}/* Responsible Cell
    - Process tasks: auto-derived from latest event assignee (read-only indicator)
@@ -6186,7 +6191,7 @@ function ArchiveView({
     }
   }, h("summary", null, "גיבויים של הפרויקט"), h("div", {
     className: "arc-s"
-  }, "עותק של כל הפרויקט נשמר לכל היותר פעם בחצי שעה, ותמיד לפני שמירה שמוחקת 5 משימות או יותר. נשמרים 60 העותקים האחרונים."), backups === null ? h("div", {
+  }, "עותק של כל הפרויקט נשמר לכל היותר פעם בחצי שעה, ותמיד לפני שמירה שמוחקת 5 משימות או יותר. נשמרים 60 העותקים האחרונים, ואחריהם עותק לכל יום במשך חודש ועותק לכל שבוע במשך שנה."), backups === null ? h("div", {
     className: "arc-empty"
   }, "טוען…") : backups.length === 0 ? h("div", {
     className: "arc-empty"
@@ -10582,7 +10587,7 @@ default:return null;}}
 function autoLibOrigin(rule,lib){const n=(rule.name||'').trim();const hits=(lib||[]).filter(a=>(a.name||'').trim()===n);if(hits.some(a=>(a.scope||'office')==='office'))return{kind:'office',label:'ספריית המשרד'};const mine=hits.find(a=>a.scope==='personal'&&libCreatorId(a)===CURRENT_USER.id);if(mine)return{kind:'personal',label:'הספרייה שלי'};const other=hits.find(a=>a.scope==='personal');if(other)return{kind:'personal',label:'הספרייה של '+((other.createdBy||{}).name||'עובד')};return{kind:'project',label:'רק בפרויקט'};}
 /* saving a project automation can also file it in the office or personal library;
    a same-named entry in that library is updated rather than duplicated */
-async function saveRuleToLibrary(r,scope){const reg=await readRegistry();const lib={fields:[],automations:[],...(reg.library||{})};const now=todayISO();const same=a=>(a.scope||'office')===scope&&(scope==='office'||libCreatorId(a)===CURRENT_USER.id)&&(a.name||'').trim()===r.name.trim();const ex=lib.automations.find(same);const automations=ex?lib.automations.map(a=>a===ex?{...a,rule:libRuleOf(r),updatedAt:now}:a):[...lib.automations,{id:'la-'+uid(),name:r.name,rule:libRuleOf(r),desc:'',scope,createdBy:{id:CURRENT_USER.id,name:CURRENT_USER.name},createdAt:now}];await postJson(PROJECTS_ENDPOINT,{...reg,library:{...lib,automations},_ts:Date.now()});}
+async function saveRuleToLibrary(r,scope){await changeRegistry(reg=>{const lib={fields:[],automations:[],...(reg.library||{})};const now=todayISO();const same=a=>(a.scope||'office')===scope&&(scope==='office'||libCreatorId(a)===CURRENT_USER.id)&&(a.name||'').trim()===r.name.trim();const ex=lib.automations.find(same);const automations=ex?lib.automations.map(a=>a===ex?{...a,rule:libRuleOf(r),updatedAt:now}:a):[...lib.automations,{id:'la-'+uid(),name:r.name,rule:libRuleOf(r),desc:'',scope,createdBy:{id:CURRENT_USER.id,name:CURRENT_USER.name},createdAt:now}];return{...reg,library:{...lib,automations}};});}
 function AutomationBuilder({data,save,rule,onClose,offerLibrary=false}){
 const[savePop,setSavePop]=useState(false);const[saveErr,setSaveErr]=useState('');const[saving,setSaving]=useState(false);
 const[name,setName]=useState(rule?rule.name:'');
@@ -10651,11 +10656,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
 ══════════════════════════════════════ */
 async function syncProjectRegistry(patch, id = ACTIVE_PROJECT_ID) {
   if (myOfficeRole() === 'viewer') return;
-  const r = await fetch(PROJECTS_ENDPOINT);
-  // never write the registry back from a failed read - that would wipe it
-  if (!r.ok) throw new Error('registry load failed');
-  const reg = await r.json();
-  const next = id === PH01_ID ? {
+  await changeRegistry(reg => id === PH01_ID ? {
     ...reg,
     ph01: {
       ...(reg.ph01 || {}),
@@ -10667,10 +10668,6 @@ async function syncProjectRegistry(patch, id = ACTIVE_PROJECT_ID) {
       ...p,
       ...patch
     } : p)
-  };
-  await postJson(PROJECTS_ENDPOINT, {
-    ...next,
-    _ts: Date.now()
   });
   const mine = MY_PROJECTS.find(p => p.id === id);
   if (mine) Object.assign(mine, patch);
@@ -15033,7 +15030,7 @@ if (QUICK_MODE === 'mail') document.documentElement.classList.add('quick-mail');
     el.className = 'ver-bar';
     el.setAttribute('role', 'status');
     el.innerHTML = '<span>יצאה גרסה חדשה של Project Hub</span><button type="button" class="ver-go">רענון</button><button type="button" class="ver-x" aria-label="סגירה">×</button>';
-    el.querySelector('.ver-go').onclick = () => location.reload();
+    el.querySelector('.ver-go').onclick = () => whenSaved(() => location.reload());
     el.querySelector('.ver-x').onclick = () => el.remove();
     document.body.appendChild(el);
   };
@@ -15119,7 +15116,7 @@ function switchProject(id, track) {
     localStorage.setItem(ACTIVE_PROJECT_KEY, id);
     if (track) sessionStorage.setItem(PENDING_TRACK_KEY, track);
   } catch {}
-  location.reload();
+  whenSaved(() => location.reload());
 }
 /* a plain project open (switchProject(id,'overview')) of an execution-phase project lands on the execution track — App checks this once the doc loads */
 let PH_OPEN_LANDING = false;
@@ -15145,12 +15142,18 @@ function takePendingExec() {
 /* Only the sidebar/home need the registry, and they read MY_PROJECTS, so the
    registry is folded into that array before the first render. The order stays
    fixed (PH01, then projects by creation) whichever project is open. */
+let REGISTRY_DOWN = false;
 async function loadProjectRegistry() {
   let list = [];
   let ph01Override = null;
   try {
     const r = await fetch(PROJECTS_ENDPOINT);
-    if (r.ok) {
+    /* an unread list is not an empty one: stay on the open project and say so */
+    if (!r.ok) {
+      REGISTRY_DOWN = true;
+      return;
+    }
+    {
       const reg = await r.json();
       OFFICE_ROLE_MAP = {
         ...DEFAULT_OFFICE_ROLES,
@@ -15164,6 +15167,7 @@ async function loadProjectRegistry() {
       list = (reg.projects || []).filter(p => p.visibility === 'shared' || p.ownerId === CURRENT_USER.id);
     }
   } catch {
+    REGISTRY_DOWN = true;
     return;
   }
   if (ACTIVE_PROJECT_ID !== PH01_ID && !list.some(p => p.id === ACTIVE_PROJECT_ID)) {
@@ -15797,7 +15801,84 @@ async function postJson(url, body) {
   });
   if (!r.ok) throw new Error('save failed');
 }
+/* ═══ Safe writes ═══
+   Every write to a document other than the open project goes through changeDoc: read it now, change
+   that copy, and save it only if nobody saved in between (If-Match). If someone did, the server answers
+   412, and the change is made again on top of theirs. `change` may therefore run more than once.
+   Writes from this tab to the same document wait for each other. */
+const DOC_QUEUE = new Map();
+const DOC_ATTEMPTS = 10;
+/* what a closing tab would lose: writes on their way here, and the open project's own (App fills these in) */
+const UNSAVED = {
+  writes: 0,
+  project: () => false,
+  stuck: () => false
+};
+const anyUnsaved = () => UNSAVED.writes > 0 || UNSAVED.project();
+window.addEventListener('beforeunload', e => {
+  if (!anyUnsaved()) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+/* a reload or a closing that the app itself starts waits for a save on its way, so it doesn't ask for nothing */
+function whenSaved(go) {
+  const until = Date.now() + 5000;
+  const step = () => !anyUnsaved() || UNSAVED.stuck() || Date.now() > until ? go() : setTimeout(step, 50);
+  step();
+}
+const isTyping = () => {
+  const el = document.activeElement;
+  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !/^(checkbox|radio|button)$/.test(el.type));
+};
+async function changeDocNow(url, change) {
+  for (let attempt = 1; attempt <= DOC_ATTEMPTS; attempt++) {
+    const r = await fetch(url, {
+      cache: 'no-store'
+    });
+    // never write back from a failed read: that would wipe the document
+    if (!r.ok) throw new Error('load');
+    const etag = r.headers.get('etag');
+    const next = await change(await r.json());
+    const w = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(etag ? {
+          'If-Match': etag
+        } : {})
+      },
+      body: JSON.stringify(next)
+    });
+    if (w.ok) return next;
+    if (w.status !== 412) throw new Error('save');
+    await new Promise(ok => setTimeout(ok, 20 + Math.random() * 60 * attempt));
+  }
+  throw new Error('conflict');
+}
+function changeDoc(url, change) {
+  const job = (DOC_QUEUE.get(url) || Promise.resolve()).then(() => changeDocNow(url, change));
+  const settled = job.catch(() => {});
+  DOC_QUEUE.set(url, settled);
+  UNSAVED.writes++;
+  settled.then(() => {
+    UNSAVED.writes--;
+    if (DOC_QUEUE.get(url) === settled) DOC_QUEUE.delete(url);
+  });
+  return job;
+}
+const changeProject = (id, change) => changeDoc(projectEndpointOf(id), raw => {
+  if (!raw || !raw.sheets) throw new Error('load');
+  return {
+    ...change(migrateData(raw)),
+    _ts: Date.now()
+  };
+});
+const changeRegistry = change => changeDoc(PROJECTS_ENDPOINT, reg => ({
+  ...change(reg),
+  _ts: Date.now()
+}));
 async function createProject(meta) {
+  await readRegistry(); // the project list must be readable before a project is made for it
   const srcRes = await fetch(TEMPLATE_SOURCE_ENDPOINT);
   if (!srcRes.ok) throw new Error('template load failed');
   const src = migrateData(await srcRes.json());
@@ -15811,8 +15892,6 @@ async function createProject(meta) {
     ...doc,
     registerProjectId: meta.registerProjectId
   } : doc);
-  const regRes = await fetch(PROJECTS_ENDPOINT);
-  const reg = regRes.ok ? await regRes.json() : {};
   const entry = {
     id,
     name: meta.name,
@@ -15823,11 +15902,10 @@ async function createProject(meta) {
     ownerName: CURRENT_USER.name,
     createdAt: todayISO()
   };
-  await postJson(PROJECTS_ENDPOINT, {
+  await changeRegistry(reg => ({
     ...reg,
-    projects: [...(reg.projects || []), entry],
-    _ts: Date.now()
-  });
+    projects: [...(reg.projects || []), entry]
+  }));
   return id;
 }
 const LockIcon = ({
@@ -15904,18 +15982,17 @@ async function readPersonal() {
 async function updatePersonal(mutate) {
   personalSync.writing++;
   try {
-    const cur = await readPersonal();
-    const next = {
+    const next = await changeDoc(PERSONAL_ENDPOINT, cur => ({
       ...mutate({
         tasks: [],
         prefs: {},
         ...cur
       }),
       _ts: Date.now()
-    };
-    await postJson(PERSONAL_ENDPOINT, next);
+    }));
     personalSync.ts = next._ts;
-    window.dispatchEvent(new CustomEvent('pm-personal', {
+    /* with another change of ours still on its way, the screen already shows it: its own answer updates the views */
+    if (personalSync.writing === 1) window.dispatchEvent(new CustomEvent('pm-personal', {
       detail: next
     }));
     return next;
@@ -15933,10 +16010,7 @@ const personalSync = {
   views: 0
 };
 async function checkPersonal() {
-  const typing = () => {
-    const el = document.activeElement;
-    return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !/^(checkbox|radio|button)$/.test(el.type));
-  };
+  const typing = isTyping;
   if (!personalSync.views || personalSync.ts === undefined || personalSync.writing || document.hidden || typing()) return;
   const gen = personalSync.gen;
   try {
@@ -16083,6 +16157,13 @@ function mtClean(t) {
   });
   if (t.__src === 'proj') out.groupId = t.__origGroupId ?? null;else delete out.groupId;
   return out;
+}
+/* One change to a task, put on the task as it is now (cur). `base` is the task as this page showed it, so only
+   what was changed here moves, and a colleague's note or update written since stays. Where both changed the
+   same field, an edit wins and an undo gives way. No base: the task is being added back, and is already there. */
+function mtOnto(op, cur) {
+  if (!op.base) return cur;
+  return op.undo ? mergeValue(op.base, cur, op.task) : mergeValue(op.base, op.task, cur);
 }
 const mtKey = t => t.__src === 'proj' ? t.__projId + ':' + t.id : 'me:' + t.id;
 /* true when two versions of a task differ only in their section here */
@@ -17412,14 +17493,43 @@ function MyTasksTable({
     const id = setTimeout(() => setAnswered(null), 8000);
     return () => clearTimeout(id);
   }, [answered]);
-  const loadDoc = id => fetch(projectEndpointOf(id)).then(r => r.ok ? r.json() : null).then(d => {
-    if (d && d.sheets) setDocs(prev => ({
-      ...prev,
-      [id]: migrateData(d)
-    }));
-  }).catch(() => {});
+  /* the other projects as this page last read them: the version of each, and the changes of ours on their way */
+  const mtSync = useRef({
+    seen: {},
+    writing: {},
+    gen: {}
+  }).current;
+  const loadDoc = (id, refresh) => {
+    if (refresh && mtSync.writing[id]) return Promise.resolve();
+    const gen = mtSync.gen[id] || 0;
+    return fetch(projectEndpointOf(id), refresh && mtSync.seen[id] ? {
+      headers: {
+        'If-None-Match': mtSync.seen[id]
+      }
+    } : undefined).then(async r => {
+      const d = r.status === 200 ? await r.json() : null;
+      if (!d || !d.sheets || refresh && (isTyping() || mtSync.writing[id] || gen !== (mtSync.gen[id] || 0))) return;
+      mtSync.seen[id] = r.headers.get('etag');
+      setDocs(prev => ({
+        ...prev,
+        [id]: migrateData(d)
+      }));
+    }).catch(() => {});
+  };
   useEffect(() => {
-    projects.filter(p => p.id !== ACTIVE_PROJECT_ID).forEach(p => loadDoc(p.id));
+    const others = projects.filter(p => p.id !== ACTIVE_PROJECT_ID);
+    others.forEach(p => loadDoc(p.id));
+    /* like the open project: look again every 30 seconds and on focus, so a page left open since the morning
+       shows what colleagues did. Not while a field is being typed in. */
+    const again = () => {
+      if (!document.hidden && !isTyping()) others.forEach(p => loadDoc(p.id, true));
+    };
+    const iv = setInterval(again, 30000);
+    window.addEventListener('focus', again);
+    return () => {
+      clearInterval(iv);
+      window.removeEventListener('focus', again);
+    };
   }, []);
   const docOf = p => p.id === ACTIVE_PROJECT_ID ? data : docs[p.id];
   const loaded = projects.filter(docOf);
@@ -17700,56 +17810,49 @@ function MyTasksTable({
 
   /* ── where each change goes ── */
   const writeProject = async (id, mutate) => {
-    const url = projectEndpointOf(id);
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const r = await fetch(url);
-      if (!r.ok) throw new Error('load');
-      const etag = r.headers.get('etag');
-      const fresh = migrateData(await r.json());
-        /* the project's automations run on these changes, as they would inside the project */
-        const next = {
-        ...syncLinkedStatuses(runAutomations(fresh, mutate(fresh))),
-        _ts: Date.now()
-      };
-      const w = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(etag ? {
-            'If-Match': etag
-          } : {})
-        },
-        body: JSON.stringify(next)
-      });
-      if (w.ok) {
-        setDocs(prev => ({
-          ...prev,
-          [id]: next
-        }));
-        return;
-      }
-      if (w.status !== 412) throw new Error('save');
+    mtSync.writing[id] = (mtSync.writing[id] || 0) + 1;
+    try {
+      /* the project's automations run on these changes, as they would inside the project */
+      const next = await changeProject(id, fresh => syncLinkedStatuses(runAutomations(fresh, mutate(fresh))));
+      setDocs(prev => ({
+        ...prev,
+        [id]: next
+      }));
+    } finally {
+      mtSync.writing[id]--;
+      mtSync.gen[id] = (mtSync.gen[id] || 0) + 1;
     }
-    throw new Error('conflict');
   };
-  const applyToDoc = (doc, ops) => ({
-    ...doc,
-    sheets: (doc.sheets || []).map(s => {
-      const mine = ops.filter(o => o.sheetId === s.id);
-      if (!mine.length) return s;
-      let list = (s.tasks || []).filter(x => !mine.some(o => o.remove === x.id));
-      list = list.map(x => {
-        const o = mine.find(o => o.task && o.task.id === x.id);
-        return o ? o.task : x;
-      });
-      mine.filter(o => o.task && !list.some(x => x.id === o.task.id)).forEach(o => list.push(o.task));
-      return {
-        ...s,
-        tasks: list
-      };
-    })
-  });
-  const routeRaw = (prev, next) => {
+  /* `lost` collects the changes whose task somebody deleted meanwhile: it isn't brought back by an edit */
+  const applyToDoc = (doc, ops, lost) => {
+    const gone = new Set(ops.filter(o => o.remove).map(o => o.remove));
+    const edits = new Map(ops.filter(o => o.task).map(o => [o.task.id, o]));
+    const there = new Set();
+    /* by id in every stage: a colleague may have moved the task since */
+    const sheets = (doc.sheets || []).map(s => !(s.tasks || []).some(x => gone.has(x.id) || edits.has(x.id)) ? s : {
+      ...s,
+      tasks: s.tasks.filter(x => !gone.has(x.id)).map(x => {
+        const o = edits.get(x.id);
+        if (!o) return x;
+        there.add(x.id);
+        return mtOnto(o, x);
+      })
+    });
+    const missing = [...edits.values()].filter(o => !there.has(o.task.id));
+    if (lost) lost.push(...missing.filter(o => o.base));
+    return {
+      ...doc,
+      sheets: sheets.map(s => {
+        const add = missing.filter(o => !o.base && o.sheetId === s.id);
+        return add.length ? {
+          ...s,
+          tasks: [...(s.tasks || []), ...add.map(o => o.task)]
+        } : s;
+      })
+    };
+  };
+  const mtLostMsg = 'המשימה נמחקה בינתיים על ידי מישהו אחר, ולכן השינוי לא נשמר.';
+  const routeRaw = (prev, next, undo) => {
     let did = false;
     const prevById = new Map(prev.map(t => [t.id, t]));
     const nextIds = new Set(next.map(t => t.id));
@@ -17779,11 +17882,14 @@ function MyTasksTable({
         did = true;
         return;
       }
+      const own = x => ({
+        ...mtClean(x),
+        priority: priMove(x.priority, priorities, priListOf(x))
+      });
       push(t, {
-        task: {
-          ...mtClean(t),
-          priority: priMove(t.priority, priorities, priListOf(t))
-        }
+        task: own(t),
+        base: old ? own(old) : null,
+        undo
       });
     });
     prev.forEach(t => {
@@ -17792,15 +17898,24 @@ function MyTasksTable({
       });
     });
     Object.entries(byProj).forEach(([id, ops]) => {
+      let lost = [];
       if (id === ACTIVE_PROJECT_ID) {
-        save(applyToDoc(data, ops));
+        /* the project as it is now: an undo runs long after the render it was recorded in */
+        const now = mtLiveRef.current;
+        now.save(applyToDoc(now.data, ops, lost));
+        if (lost.length) setErr(mtLostMsg);
         return;
       }
-      if (docs[id]) setDocs(d => ({
+      setDocs(d => d[id] ? {
         ...d,
         [id]: applyToDoc(d[id], ops)
-      })); // show it now; the write follows
-      writeProject(id, doc => applyToDoc(doc, ops)).catch(() => {
+      } : d); // show it now; the write follows
+      writeProject(id, doc => {
+        lost = [];
+        return applyToDoc(doc, ops, lost);
+      }).then(() => {
+        if (lost.length) setErr(mtLostMsg);
+      }).catch(() => {
         setErr('השינוי בפרויקט לא נשמר — ייתכן שמישהו שינה אותו במקביל. הנתונים נטענו מחדש.');
         loadDoc(id);
       });
@@ -17810,9 +17925,9 @@ function MyTasksTable({
         let out = list.filter(x => !personalOps.some(o => o.remove === x.id));
         out = out.map(x => {
           const o = personalOps.find(o => o.task && o.task.id === x.id);
-          return o ? o.task : x;
+          return o ? mtOnto(o, x) : x;
         });
-        personalOps.filter(o => o.task && !out.some(x => x.id === o.task.id)).forEach(o => out.push({
+        personalOps.filter(o => o.task && !o.base && !out.some(x => x.id === o.task.id)).forEach(o => out.push({
           createdAt: today,
           ...o.task
         }));
@@ -17851,7 +17966,7 @@ function MyTasksTable({
   const route = (prev, next) => {
     if (!routeRaw(prev, next)) return;
     mtRecord({
-      undo: () => routeRaw(next, prev),
+      undo: () => routeRaw(next, prev, true),
       redo: () => routeRaw(prev, next),
       label: mtLabelOf(prev, next)
     });
@@ -18653,7 +18768,7 @@ function OutlookAddinSettings(){
 /* ── Quick access (2026-10-04): ?quick=new | update opens a compact window for adding a task or an
    update without the whole app — from the Windows shortcut (Ctrl+Alt+N), the taskbar jump list, the
    desktop/folder right-click menu and the Chrome extension. ?title=, ?link= and ?folder= prefill it. ── */
-function QuickShell({data,save}){if(QUICK_MODE==='mail')return React.createElement(QuickMail,{data,save});if(QUICK_MODE==='inbox')return React.createElement(QuickInbox,null);const q=new URLSearchParams(location.search);const[tab,setTab]=useState(QUICK_MODE==='update'?'update':QUICK_MODE==='file'?'file':'new');const[saved,setSaved]=useState('');const[savedRef,setSavedRef]=useState(null);const done=(msg,ref)=>{setSaved(msg);setSavedRef(ref||null);};const[round,setRound]=useState(0);const link=q.get('link')||'';const folder=q.get('folder')||'';const mailParam=normalizeMailUrl(q.get('mail')||(isMailUrl(link)?link:''));const note=[link&&!(mailParam&&isMailUrl(link))&&tx('קישור: {link}',{link}),folder&&tx('תיקייה: {path}',{path:folder})].filter(Boolean).join('\n');const closeWin=()=>{try{window.close();}catch{}setTimeout(()=>setSaved(s=>s||'אפשר לסגור את החלון'),250);};const again=()=>{setSaved('');setRound(r=>r+1);};return/*#__PURE__*/React.createElement("div",{className:"qk-shell"},/*#__PURE__*/React.createElement("div",{className:"qk-hdr"},/*#__PURE__*/React.createElement("span",{className:"qk-brand"},"PROJECT HUB · גישה מהירה"),/*#__PURE__*/React.createElement("a",{className:"qk-open",href:"/project_hub_01",target:"_blank",rel:"noopener"},"פתיחת Project Hub ↗")),/*#__PURE__*/React.createElement("div",{className:"qk-tabs",role:"tablist"},[['new','משימה חדשה'],['update','עדכון למשימה'],['file','תיוק קבצים']].map(([id,l])=>/*#__PURE__*/React.createElement("button",{key:id,type:"button",role:"tab","aria-selected":tab===id,className:'qk-tab'+(tab===id?' on':''),onClick:()=>{setTab(id);setSaved('');}},l))),tab==='file'?React.createElement(QuickInbox,{inTab:true}):saved?/*#__PURE__*/React.createElement("div",{className:"qk-done",role:"status"},/*#__PURE__*/React.createElement("div",{className:"qk-done-ico"},"✓"),/*#__PURE__*/React.createElement("div",{className:"qk-done-msg"},saved),/*#__PURE__*/React.createElement("div",{style:{display:'flex',gap:8,justifyContent:'center'}},/*#__PURE__*/React.createElement("button",{type:"button",className:"np-btn",onClick:again},tab==='new'?'משימה נוספת':'עדכון נוסף'),savedRef&&React.createElement("a",{className:"np-btn qk-open-task",href:taskLinkOf(savedRef),target:"_blank",rel:"noopener"},savedRef.personal?'פתיחת המשימות שלי ↗':'פתיחת המשימה ↗'),/*#__PURE__*/React.createElement("button",{type:"button",className:"np-btn primary",onClick:closeWin},"סגירה"))):tab==='new'?/*#__PURE__*/React.createElement(NewTaskModal,{key:'n'+round,data,save,onClose:closeWin,initialTitle:round?'':q.get('title')||'',initialNote:round?'':note,extras:true,initialMail:round?null:mailParam,onSaved:(msg,ref)=>done(msg||'המשימה נשמרה',ref)}):/*#__PURE__*/React.createElement(QuickUpdate,{key:'u'+round,data,save,initialQuery:q.get('title')||'',initialMail:round?null:mailParam,onSaved:done}));}
+function QuickShell({data,save}){if(QUICK_MODE==='mail')return React.createElement(QuickMail,{data,save});if(QUICK_MODE==='inbox')return React.createElement(QuickInbox,null);const q=new URLSearchParams(location.search);const[tab,setTab]=useState(QUICK_MODE==='update'?'update':QUICK_MODE==='file'?'file':'new');const[saved,setSaved]=useState('');const[savedRef,setSavedRef]=useState(null);const done=(msg,ref)=>{setSaved(msg);setSavedRef(ref||null);};const[round,setRound]=useState(0);const link=q.get('link')||'';const folder=q.get('folder')||'';const mailParam=normalizeMailUrl(q.get('mail')||(isMailUrl(link)?link:''));const note=[link&&!(mailParam&&isMailUrl(link))&&tx('קישור: {link}',{link}),folder&&tx('תיקייה: {path}',{path:folder})].filter(Boolean).join('\n');const closeWin=()=>whenSaved(()=>{try{window.close();}catch{}setTimeout(()=>setSaved(s=>s||'אפשר לסגור את החלון'),250);});const again=()=>{setSaved('');setRound(r=>r+1);};return/*#__PURE__*/React.createElement("div",{className:"qk-shell"},/*#__PURE__*/React.createElement("div",{className:"qk-hdr"},/*#__PURE__*/React.createElement("span",{className:"qk-brand"},"PROJECT HUB · גישה מהירה"),/*#__PURE__*/React.createElement("a",{className:"qk-open",href:"/project_hub_01",target:"_blank",rel:"noopener"},"פתיחת Project Hub ↗")),/*#__PURE__*/React.createElement("div",{className:"qk-tabs",role:"tablist"},[['new','משימה חדשה'],['update','עדכון למשימה'],['file','תיוק קבצים']].map(([id,l])=>/*#__PURE__*/React.createElement("button",{key:id,type:"button",role:"tab","aria-selected":tab===id,className:'qk-tab'+(tab===id?' on':''),onClick:()=>{setTab(id);setSaved('');}},l))),tab==='file'?React.createElement(QuickInbox,{inTab:true}):saved?/*#__PURE__*/React.createElement("div",{className:"qk-done",role:"status"},/*#__PURE__*/React.createElement("div",{className:"qk-done-ico"},"✓"),/*#__PURE__*/React.createElement("div",{className:"qk-done-msg"},saved),/*#__PURE__*/React.createElement("div",{style:{display:'flex',gap:8,justifyContent:'center'}},/*#__PURE__*/React.createElement("button",{type:"button",className:"np-btn",onClick:again},tab==='new'?'משימה נוספת':'עדכון נוסף'),savedRef&&React.createElement("a",{className:"np-btn qk-open-task",href:taskLinkOf(savedRef),target:"_blank",rel:"noopener"},savedRef.personal?'פתיחת המשימות שלי ↗':'פתיחת המשימה ↗'),/*#__PURE__*/React.createElement("button",{type:"button",className:"np-btn primary",onClick:closeWin},"סגירה"))):tab==='new'?/*#__PURE__*/React.createElement(NewTaskModal,{key:'n'+round,data,save,onClose:closeWin,initialTitle:round?'':q.get('title')||'',initialNote:round?'':note,extras:true,initialMail:round?null:mailParam,onSaved:(msg,ref)=>done(msg||'המשימה נשמרה',ref)}):/*#__PURE__*/React.createElement(QuickUpdate,{key:'u'+round,data,save,initialQuery:q.get('title')||'',initialMail:round?null:mailParam,onSaved:done}));}
 
 /* ── Linking a mail to a task or an update ──────────────────────────────────────
    Outlook is used both ways, so a mail is either a link (Outlook on the web, Gmail) or a saved
@@ -18876,10 +18991,7 @@ function MultiChips({ items, values, onChange }) {
 /* write a change to a project: the open one through save, any other re-read right before the write */
 async function patchProject(projId, data, save, fn) {
   if (projId === ACTIVE_PROJECT_ID) { save(fn(data)); return; }
-  const r = await fetch(projectEndpointOf(projId));
-  if (!r.ok) throw new Error('load');
-  const fresh = migrateData(await r.json());
-  await postJson(projectEndpointOf(projId), { ...fn(fresh), _ts: Date.now() });
+  await changeProject(projId, fn);
 }
 /* create or edit a decision */
 function HoldModal({ data, save, holdId, onClose, onCreated }) {
@@ -19246,7 +19358,7 @@ const discsOf=d=>projList(d, 'disciplines');const statusesOf=d=>projList(d, 'sta
 const ownerOf=t=>(latestUpdateOf(t.events||[])||{}).assignee||t.discipline||'';
 const choose=x=>{setPick({projId:x.p.id,sheetId:x.s.id,taskId:x.t.id});setMode('update');setOwner(ownerOf(x.t));setTitle('');setSubTitle('');setSubOwner('');setErr('');};
 /* write one change to the chosen task; a project other than the open one is re-read right before the write */
-const patchTask=async(fn,msg,stay)=>{if(!sel||busy)return;setErr('');const patch=d=>({...d,sheets:d.sheets.map(s=>s.id===sel.s.id?{...s,tasks:(s.tasks||[]).map(t=>t.id===sel.t.id?fn(t):t)}:s)});const after=()=>{setBusy(false);if(!stay)onSaved(msg,{projId:sel.p.id,sheetId:sel.s.id,taskId:sel.t.id});};if(sel.p.id===ACTIVE_PROJECT_ID){save(patch(data));after();return;}setBusy(true);try{const r=await fetch(projectEndpointOf(sel.p.id));if(!r.ok)throw new Error('load');const next=patch(migrateData(await r.json()));await postJson(projectEndpointOf(sel.p.id),{...next,_ts:Date.now()});setDocs(x=>({...x,[sel.p.id]:next}));after();}catch{setErr('לא נשמר — נסו שוב');setBusy(false);}};
+const patchTask=async(fn,msg,stay)=>{if(!sel||busy)return;setErr('');const patch=d=>({...d,sheets:d.sheets.map(s=>s.id===sel.s.id?{...s,tasks:(s.tasks||[]).map(t=>t.id===sel.t.id?fn(t):t)}:s)});const after=()=>{setBusy(false);if(!stay)onSaved(msg,{projId:sel.p.id,sheetId:sel.s.id,taskId:sel.t.id});};if(sel.p.id===ACTIVE_PROJECT_ID){save(patch(data));after();return;}setBusy(true);try{const next=await changeProject(sel.p.id,patch);setDocs(x=>({...x,[sel.p.id]:next}));after();}catch{setErr('לא נשמר — נסו שוב');setBusy(false);}};
 const addUpdate=status=>{const imgs=shots.filter(x=>x.type==='image');const files=shots.filter(x=>x.type!=='image');const m=mailL[0];patchTask(t=>({...t,events:appendUpdate(t.events,{...buildUpdate(status,owner),date:upDate||todayISO(),title:title.trim(),...(m?{mail:m}:{})}),...(imgs.length?{description:(t.description||'')+imgs.map(x=>imgHtml(x.url)).join('')}:{}),...(files.length?{attachments:[...(t.attachments||[]),...files.map(x=>({id:x.id,name:x.name,size:x.size||0,type:'application/pdf',url:x.url}))]}:{})}),'העדכון נשמר — '+EV_STATUSES[status].label+' · '+asTyped(sel.t.title||''));};
 const setStatus=st=>patchTask(t=>({...t,statusId:st.id,statusOverride:true,done:st.id==='C'}),'הסטטוס עודכן — '+st.label+' · '+asTyped(sel.t.title||''));
 const addSub=e=>{e&&e.preventDefault();const tt=subTitle.trim();if(!tt)return;patchTask(t=>({...t,subtasks:[...(t.subtasks||[]),{id:uid(),title:tt,done:false,statusId:'N',priority:'',discipline:subOwner||'',events:[]}]}),'',true);setSubTitle('');};
@@ -19479,15 +19591,11 @@ function NewTaskModal({
     }
     setBusy(true);
     try {
-      // re-read right before writing so a change made meanwhile isn't overwritten
-      const r = await fetch(projectEndpointOf(projectId));
-      if (!r.ok) throw new Error('load');
-      const fresh = migrateData(await r.json());
-      const st = pickStage(fresh);
-      if (!st) throw new Error('stage');
-      await postJson(projectEndpointOf(projectId), {
-        ...runAutomations(fresh, addTo(fresh, st, newId)),
-        _ts: Date.now()
+      let st;
+      await changeProject(projectId, fresh => {
+        st = pickStage(fresh);
+        if (!st) throw new Error('stage');
+        return runAutomations(fresh, addTo(fresh, st, newId));
       });
       finish(undefined, {
         projId: projectId,
@@ -24501,14 +24609,10 @@ function ProjectsDirectoryView({
       return '';
     }
     try {
-      const r = await fetch(projectEndpointOf(p.id));
-      if (!r.ok) throw new Error('load');
-      const next = {
-        ...mutate(migrateData(await r.json())),
-        _ts: Date.now(),
+      const next = await changeProject(p.id, d => ({
+        ...mutate(d),
         _by: CURRENT_USER_LABEL
-      };
-      await postJson(projectEndpointOf(p.id), next);
+      }));
       setDocs(prev => ({
         ...prev,
         [p.id]: next
@@ -25233,13 +25337,14 @@ const OFFICE_VIEW_SEEDS = [{
 }];
 async function seedOfficeViews() {
   if (!isSuperAdmin()) return;
-  const reg = await readRegistry();
+  const now = await readRegistry();
+  if (OFFICE_VIEW_SEEDS.every(x => ((now.library || {}).viewSeeds || {})[x.key])) return;
+  const saved = await changeRegistry(reg => {
   const lib = reg.library || {};
   const seeds = {
     ...(lib.viewSeeds || {})
   };
   const todo = OFFICE_VIEW_SEEDS.filter(x => !seeds[x.key]);
-  if (!todo.length) return;
   let views = [...(lib.views || [])];
   todo.forEach(x => {
     if (x.drop) {
@@ -25269,30 +25374,26 @@ async function seedOfficeViews() {
     seeds[x.key] = 1;
   });
   seeds.attnTeam = 1;
-  await postJson(PROJECTS_ENDPOINT, {
+  return {
     ...reg,
     library: {
       ...lib,
       views,
       viewSeeds: seeds
-    },
-    _ts: Date.now()
+    }
+  };
   });
-  setLibViews(views);
+  setLibViews(saved.library.views);
 }
 /* re-read before writing, like useOfficeLibrary, so a concurrent library change isn't lost */
 async function updateLibViews(mutate) {
-  const reg = await readRegistry();
-  const lib = reg.library || {};
-  const views = mutate(lib.views || []);
-  await postJson(PROJECTS_ENDPOINT, {
+  const { library: { views } } = await changeRegistry(reg => ({
     ...reg,
     library: {
-      ...lib,
-      views
-    },
-    _ts: Date.now()
-  });
+      ...(reg.library || {}),
+      views: mutate((reg.library || {}).views || [])
+    }
+  }));
   setLibViews(views);
   return views;
 }
@@ -26249,19 +26350,21 @@ function useOfficeLibrary() {
         const prev = reg.library || {};
         if (!prev.seeded || !prev.autoSeeded) {
           const r = await fetch('/api/project-hub-01');
+          if (!r.ok) throw new Error('load');
           const src = migrateData(await r.json());
-          reg = {
-            ...reg,
-            library: {
-              ...prev,
-              fields: prev.seeded ? prev.fields || [] : [...seedLibraryFromProject(src), ...(prev.fields || [])],
-              automations: prev.autoSeeded ? prev.automations || [] : [...seedAutomationsFromProject(src), ...(prev.automations || [])],
-              seeded: PH01_ID,
-              autoSeeded: PH01_ID
-            },
-            _ts: Date.now()
-          };
-          await postJson(PROJECTS_ENDPOINT, reg);
+          reg = await changeRegistry(cur => {
+            const lib = cur.library || {};
+            return {
+              ...cur,
+              library: {
+                ...lib,
+                fields: lib.seeded ? lib.fields || [] : [...seedLibraryFromProject(src), ...(lib.fields || [])],
+                automations: lib.autoSeeded ? lib.automations || [] : [...seedAutomationsFromProject(src), ...(lib.automations || [])],
+                seeded: PH01_ID,
+                autoSeeded: PH01_ID
+              }
+            };
+          });
         }
         setLib({
           fields: [],
@@ -26279,17 +26382,14 @@ function useOfficeLibrary() {
   const update = async mutate => {
     setErr('');
     try {
-      const reg = await readRegistry();
-      const next = mutate({
-        fields: [],
-        automations: [],
-        ...(reg.library || {})
-      });
-      await postJson(PROJECTS_ENDPOINT, {
+      const { library: next } = await changeRegistry(reg => ({
         ...reg,
-        library: next,
-        _ts: Date.now()
-      });
+        library: mutate({
+          fields: [],
+          automations: [],
+          ...(reg.library || {})
+        })
+      }));
       setLib(next);
       applyOfficeLists(next);
     } catch {
@@ -26331,13 +26431,7 @@ function useProjectDocs(data, save) {
       save(mutate(data));
       return;
     }
-    const r = await fetch(projectEndpointOf(p.id));
-    if (!r.ok) throw new Error('load');
-    const next = {
-      ...mutate(migrateData(await r.json())),
-      _ts: Date.now()
-    };
-    await postJson(projectEndpointOf(p.id), next);
+    const next = await changeProject(p.id, mutate);
     setDocs(prev => ({
       ...prev,
       [p.id]: next
@@ -26390,14 +26484,6 @@ function OfficeTeamView({
     setAddErr('');
     setAddBusy(true);
     try {
-      const reg = await readRegistry();
-      const list = Array.isArray(reg.officeStaff) ? reg.officeStaff : [];
-      if (taken(list)) {
-        applyAddedStaff(list);
-        setStaffVer(v => v + 1);
-        setAddErr('כבר יש ברשימה עובד עם המייל הזה');
-        return;
-      }
       const added = {
         id: 'su' + Date.now().toString(36),
         name,
@@ -26406,20 +26492,35 @@ function OfficeTeamView({
         phone: person.phone.trim(),
         office: person.office
       };
-      const nextStaff = [...list, added];
-      const nextRoles = person.officeRole !== 'editor' ? {
-        ...DEFAULT_OFFICE_ROLES,
-        ...(reg.officeRoles || {}),
-        [added.id]: person.officeRole
-      } : null;
-      await postJson(PROJECTS_ENDPOINT, {
-        ...reg,
-        officeStaff: nextStaff,
-        ...(nextRoles ? {
-          officeRoles: nextRoles
-        } : {}),
-        _ts: Date.now()
+      let nextStaff, nextRoles, already = null;
+      await changeRegistry(reg => {
+        const list = Array.isArray(reg.officeStaff) ? reg.officeStaff : [];
+        if (taken(list)) {
+          already = list;
+          throw new Error('taken');
+        }
+        nextStaff = [...list, added];
+        nextRoles = person.officeRole !== 'editor' ? {
+          ...DEFAULT_OFFICE_ROLES,
+          ...(reg.officeRoles || {}),
+          [added.id]: person.officeRole
+        } : null;
+        return {
+          ...reg,
+          officeStaff: nextStaff,
+          ...(nextRoles ? {
+            officeRoles: nextRoles
+          } : {})
+        };
+      }).catch(e => {
+        if (!already) throw e;
       });
+      if (already) {
+        applyAddedStaff(already);
+        setStaffVer(v => v + 1);
+        setAddErr('כבר יש ברשימה עובד עם המייל הזה');
+        return;
+      }
       applyAddedStaff(nextStaff);
       if (nextRoles) {
         OFFICE_ROLE_MAP = nextRoles;
@@ -26443,18 +26544,17 @@ function OfficeTeamView({
     }))) return;
     setRoleErr('');
     try {
-      const reg = await readRegistry();
-      const nextStaff = (Array.isArray(reg.officeStaff) ? reg.officeStaff : []).filter(x => x.id !== s.id);
-      const nextRoles = {
-        ...DEFAULT_OFFICE_ROLES,
-        ...(reg.officeRoles || {})
-      };
-      delete nextRoles[s.id];
-      await postJson(PROJECTS_ENDPOINT, {
-        ...reg,
-        officeStaff: nextStaff,
-        officeRoles: nextRoles,
-        _ts: Date.now()
+      const { officeStaff: nextStaff, officeRoles: nextRoles } = await changeRegistry(reg => {
+        const roles = {
+          ...DEFAULT_OFFICE_ROLES,
+          ...(reg.officeRoles || {})
+        };
+        delete roles[s.id];
+        return {
+          ...reg,
+          officeStaff: (Array.isArray(reg.officeStaff) ? reg.officeStaff : []).filter(x => x.id !== s.id),
+          officeRoles: roles
+        };
       });
       applyAddedStaff(nextStaff);
       OFFICE_ROLE_MAP = nextRoles;
@@ -26467,17 +26567,14 @@ function OfficeTeamView({
   const setRole = async (staffId, role) => {
     setRoleErr('');
     try {
-      const reg = await readRegistry();
-      const next = {
-        ...DEFAULT_OFFICE_ROLES,
-        ...(reg.officeRoles || {}),
-        [staffId]: role
-      };
-      await postJson(PROJECTS_ENDPOINT, {
+      const { officeRoles: next } = await changeRegistry(reg => ({
         ...reg,
-        officeRoles: next,
-        _ts: Date.now()
-      });
+        officeRoles: {
+          ...DEFAULT_OFFICE_ROLES,
+          ...(reg.officeRoles || {}),
+          [staffId]: role
+        }
+      }));
       OFFICE_ROLE_MAP = next;
       setRoles(next);
     } catch {
@@ -28804,26 +28901,74 @@ function OfficeSettingsView({
     save: save
   }), section === 'graphics' && /*#__PURE__*/React.createElement(GraphicsSettings, null), section === 'quick' && React.createElement(QuickAccessSettings, null), section === 'filing' && React.createElement(FileHelperSettings, null), section === 'outlook' && React.createElement(OutlookMailSettings, null), section === 'claude' && React.createElement(ClaudeSettings, null), section === 'telegram' && React.createElement(TelegramSettings, null)));
 }
+/* Where the open project's save stands. Quiet while all is well: "שומר…" only for a save that takes a moment, then
+   "נשמר". A save that failed stays on the screen until it is in, with a way to try now; after a sign-out, with a way
+   to sign in again in another tab, so nothing written here is lost. */
+function SaveBar({error,busy,onRetry}){
+  const h=React.createElement;const[ok,setOk]=useState(false);const was=useRef(false);
+  useEffect(()=>{if(error||busy){was.current=true;setOk(false);return;}if(!was.current)return;was.current=false;setOk(true);const t=setTimeout(()=>setOk(false),2500);return()=>clearTimeout(t);},[error,busy]);
+  if(error)return h("div",{role:"alert",className:"save-bar"},
+    h("span",null,error==='signin'?"הכניסה ל-Microsoft פגה, ולכן אי אפשר לשמור כרגע.":"השינויים האחרונים עוד לא נשמרו. ננסה שוב לבד, ואין לסגור את הלשונית."),
+    error==='signin'&&h("a",{className:"save-bar-btn",href:"/login",target:"_blank",rel:"noopener"},"התחברות מחדש"),
+    h("button",{type:"button",className:"save-bar-btn",disabled:busy,onClick:onRetry},busy?"שומר…":"נסה שוב"));
+  if(REGISTRY_DOWN)return h("div",{role:"alert",className:"save-bar"},h("span",null,"רשימת הפרויקטים לא נטענה מהשרת, ולכן חלק מהפרויקטים לא מוצגים."),h("button",{type:"button",className:"save-bar-btn",onClick:()=>whenSaved(()=>location.reload())},"רענון"));
+  return busy||ok?h("div",{role:"status",className:"save-pill"},busy?"שומר…":"נשמר"):null;
+}
 function App(){const[data,setData]=useState(null);const[,setLangTick]=useState(0);useEffect(()=>{const onLang=()=>setLangTick(t=>t+1);window.addEventListener('i18n:change',onLang);return()=>window.removeEventListener('i18n:change',onLang);},[]);const[loadError,setLoadError]=useState(false);const[saveError,setSaveError]=useState(false);const[readOnlyNotice,setReadOnlyNotice]=useState(0);useEffect(()=>{if(!readOnlyNotice)return;const t=setTimeout(()=>setReadOnlyNotice(0),3000);return()=>clearTimeout(t);},[readOnlyNotice]);const[externalNotice,setExternalNotice]=useState('');const fileHandleRef=useRef(null);const[editName,setEditName]=useState(false);const[nameDraft,setNameDraft]=useState('');const MAX_HIST=20;/* enough to walk back a working session; every step keeps a shallow copy of the project, so it stays light */const[pastStack,setPastStack]=useState([]);// [{snapshot, label}]
 const[futureStack,setFutureStack]=useState([]);// [{snapshot, label}]
 const saving=useRef(false);const baseDoc=useRef(null);
-React.useEffect(()=>{loadInitialData().then(d=>{baseDoc.current=d;setData(d);}).catch(()=>setLoadError(true));},[]);const persist=useCallback(async d=>{if(fileHandleRef.current){try{const w=await fileHandleRef.current.createWritable();await w.write(JSON.stringify(d));await w.close();setSaveError(false);}catch{setSaveError(true);}return;}saving.current=true;try{
-/* The server refuses a save from a stale version (412): someone saved since this tab
-   last read. Re-read, merge against baseDoc — the version this tab last agreed with —
-   and try again. */
-let out=d;
-for(let attempt=0;;attempt++){
-  try{await postServerData(out);break;}
-  catch(e){if(e.status!==412||attempt>=4)throw e;
-    const theirs=execMigrateFetched(await fetchServerData());
-    out={...mergeDocs(baseDoc.current,out,theirs),_ts:Date.now(),_by:CURRENT_USER_LABEL};}
-}
-baseDoc.current=out;
-if(out!==d)setData(out);
-setSaveError(false);}catch{setSaveError(true);}finally{saving.current=false;}},[]);const openFileFallback=useCallback(async()=>{if(!window.showOpenFilePicker)return;try{const[handle]=await window.showOpenFilePicker({types:[{description:'JSON',accept:{'application/json':['.json']}}]});const file=await handle.getFile();const text=await file.text();const parsed=text?JSON.parse(text):{};const d=repairPrecondsSheet(migrateData(Object.keys(parsed).length?parsed:makeDefaultData()));fileHandleRef.current=handle;setLoadError(false);timeAutoRan.current=false;setData(d);}catch{}},[]);
-const save=useCallback(nd=>{if(myOfficeRole()==='viewer'){setReadOnlyNotice(Date.now());return;}const ad=syncLinkedStatuses(runAutomations(data,nd));const d={...ad,_ts:Date.now(),_by:CURRENT_USER_LABEL};const label=detectActionLabel(data,nd);setPastStack(p=>[...p.slice(-(MAX_HIST-1)),{snapshot:{...data},label,at:Date.now()}]);setFutureStack([]);setData(d);persist(d);try{if(window.Celebrate)Celebrate.onSave(data,nd);}catch(e){}},[data,persist]);PROJECT_OPS.data=data;PROJECT_OPS.save=save;/* Every 30 seconds and on focus: if someone else saved, merge their version into the screen. Not while a save is in flight or a field has focus — the next check does it. Undo is cleared: it restores whole snapshots and would quietly remove a colleague's change. */React.useEffect(()=>{const check=async()=>{if(saving.current||!baseDoc.current||fileHandleRef.current)return;const ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'||ae.isContentEditable))return;try{const r=await fetch(API_ENDPOINT,{headers:serverVersion?{'If-None-Match':serverVersion}:{}});if(r.status!==200)return;const theirs=execMigrateFetched(await r.json());if(!theirs||!Object.keys(theirs).length||saving.current)return;serverVersion=r.headers.get('etag')||serverVersion;setData(cur=>{const merged=mergeDocs(baseDoc.current,cur,theirs);baseDoc.current=theirs;return merged;});setPastStack([]);setFutureStack([]);setExternalNotice(theirs._by||'משתמש אחר');setTimeout(()=>setExternalNotice(''),6000);}catch{}};window.addEventListener('focus',check);const iv=setInterval(check,30000);return()=>{window.removeEventListener('focus',check);clearInterval(iv);};},[]);
-const timeAutoRan=useRef(false);useLibViews();const seededViews=useRef(false);useEffect(()=>{if(seededViews.current||!LIB_VIEWS_READY)return;seededViews.current=true;seedOfficeViews().catch(()=>{});});/* "המשימות שלי בפרויקט" in ניהול תכנון: מסך תכנון with only this project shown */useEffect(()=>{const on=()=>{const others=MY_PROJECTS.filter(p=>p.real&&isMyProject(p)&&p.id!==ACTIVE_PROJECT_ID).map(p=>p.id);const hide=Object.fromEntries([...others,'__me'].map(id=>[id,true]));updatePersonal(d=>({...d,prefs:{...(d.prefs||{}),mtMode:'planner',mtHideProj:hide}})).catch(()=>{}).finally(()=>setTrack('mytasks'));};window.addEventListener('ph:open-my-planner',on);return()=>window.removeEventListener('ph:open-my-planner',on);},[]);/* a rule scoped to a library view waits for the library, or it would find no view and skip every task */const timeAutoWaitsLib=!LIB_VIEWS_READY&&!!data&&(data.automations||[]).some(r=>{const sc=autoNormScope(r.scope);return sc!=='all'&&sc.views.some(isLibViewId);});React.useEffect(()=>{if(!data||timeAutoRan.current||timeAutoWaitsLib)return;timeAutoRan.current=true;const res=runTimeBasedAutomations(data);if(res.changed){const d={...res.data,_ts:Date.now()};setData(d);persist(d);}},[data,persist,timeAutoWaitsLib]);const undoTo=useCallback(steps=>{const n=Math.min(steps,pastStack.length);if(!n)return;const newPast=pastStack.slice(0,pastStack.length-n);const displaced=pastStack.slice(pastStack.length-n);// oldest→newest
-/* redo order: the next action first; each entry holds the state right after its action */const futureEntries=displaced.map((p,j)=>({label:p.label,at:p.at,snapshot:j<displaced.length-1?displaced[j+1].snapshot:{...data}}));const restored={...displaced[0].snapshot,_ts:Date.now()};setPastStack(newPast);setFutureStack(fut=>[...futureEntries,...fut].slice(0,MAX_HIST));setData(restored);persist(restored);},[data,pastStack,persist]);const redoTo=useCallback(steps=>{const n=Math.min(steps,futureStack.length);if(!n)return;const displaced=futureStack.slice(0,n);const newFuture=futureStack.slice(n);const pastEntries=[{snapshot:{...data},label:displaced[0].label},...displaced.slice(1).map((f,i)=>({snapshot:displaced[i].snapshot,label:f.label}))];const restored={...displaced[n-1].snapshot,_ts:Date.now()};setPastStack(p=>[...p.slice(-(MAX_HIST-n)),...pastEntries]);setFutureStack(newFuture);setData(restored);persist(restored);},[data,futureStack,persist]);React.useEffect(()=>{/* Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z by physical key, so a Hebrew layout works; inside a text field they stay the field's own undo */const handler=e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;if(document.querySelector('.mt-table-page:not(.mt-proj-only)'))return;if(e.code==='KeyZ'&&!e.shiftKey){e.preventDefault();undoTo(1);}else if(e.code==='KeyY'||e.code==='KeyZ'&&e.shiftKey){e.preventDefault();redoTo(1);}};document.addEventListener('keydown',handler);return()=>document.removeEventListener('keydown',handler);},[undoTo,redoTo]);const commitName=()=>{if(nameDraft.trim()){save({...data,projectName:nameDraft.trim()});syncProjectRegistry({name:nameDraft.trim()}).catch(()=>{});}setEditName(false);};/* top-level track: 'overview' | 'tasks' | 'projsettings' | one of data.tracks' ids */const[track,setTrack]=useState(()=>{try{const t=sessionStorage.getItem(PENDING_TRACK_KEY);sessionStorage.removeItem(PENDING_TRACK_KEY);const r=t||(new URLSearchParams(location.search).get('view')==='mail'?'mytasks':null)||screenGet('track')||'home';return r==='template'?'projsettings':r;}catch{return'home';}});useEffect(()=>{screenSet('track',track);},[track]);const[autoNavReq,setAutoNavReq]=useState(null);const editAutomation=useCallback(ruleId=>{setAutoNavReq(ruleId?{ruleId}:{isNew:true});setTrack('projsettings');},[]);const[taskNavReq,setTaskNavReq]=useState(null);const openTaskAt=useCallback((trackId,taskId,sheetId)=>{setTrack(trackId);setTaskNavReq({taskId,sheetId,n:Date.now()});},[]);const dataReady=!!data;useEffect(()=>{if(!dataReady)return;let req=null;try{req=JSON.parse(sessionStorage.getItem(PENDING_TASK_KEY)||'null');sessionStorage.removeItem(PENDING_TASK_KEY);}catch{}if(!req||req.projId!==ACTIVE_PROJECT_ID)return;const trackId=trackIdForSheet(data,req.sheetId);if(trackId)openTaskAt(trackId,req.taskId,req.sheetId);},[dataReady]);useEffect(()=>{if(!dataReady||!PH_OPEN_LANDING)return;PH_OPEN_LANDING=false;if(canSeeExec()&&execLogTasks(data).some(t=>!execTaskClosed(t))&&(data.tracks||[]).some(t=>t.id==='execution'))setTrack('execution');},[dataReady]);const[searchQ,setSearchQ]=useState('');useEffect(()=>{const s=e=>{setSearchQ(e.detail&&e.detail.q||'');setTrack('search');};const hub=()=>setTrack('tasks');const gx=()=>setTrack('execution');/* Ctrl+K opens the search page from anywhere (and selects its box when already there) */const k=e=>{if(!(e.ctrlKey||e.metaKey)||e.code!=='KeyK')return;e.preventDefault();setTrack('search');setTimeout(()=>{const q=document.querySelector('.sr-q');if(q){q.focus();q.select();}},0);};document.addEventListener('keydown',k);window.addEventListener('ph:search',s);window.addEventListener('ph:go-hub',hub);window.addEventListener('ph:go-exec',gx);const gs=()=>setTrack('settings');window.addEventListener('ph:go-settings',gs);return()=>{window.removeEventListener('ph:go-settings',gs);document.removeEventListener('keydown',k);window.removeEventListener('ph:search',s);window.removeEventListener('ph:go-hub',hub);window.removeEventListener('ph:go-exec',gx);};},[]);useEffect(()=>{if(!data)return;const o=e=>{const{sheetId,taskId}=e.detail||{};const tr=trackIdForSheet(data,sheetId);if(tr)openTaskAt(tr,taskId,sheetId);};window.addEventListener('ph:open-task',o);return()=>window.removeEventListener('ph:open-task',o);},[data]);const[projListKey,setProjListKey]=useState(null);useEffect(()=>{const o=e=>setProjListKey(e.detail&&e.detail.key||null);window.addEventListener('ph:proj-list',o);return()=>window.removeEventListener('ph:proj-list',o);},[]);const[holdUi,setHoldUi]=useState(null);useEffect(()=>{const h=e=>setHoldUi(e.detail||{});window.addEventListener('ph:hold',h);return()=>window.removeEventListener('ph:hold',h);},[]);/* a hold opened from המשימות שלי in another project arrives after the switch */useEffect(()=>{if(!dataReady)return;let req=null;try{req=JSON.parse(sessionStorage.getItem('pm_pending_hold')||'null');sessionStorage.removeItem('pm_pending_hold');}catch{}if(req&&req.projId===ACTIVE_PROJECT_ID)setHoldUi(req.action==='release'?{release:req.holdId}:{edit:req.holdId});},[dataReady]);if(!data){return/*#__PURE__*/React.createElement("div",{style:{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:12,padding:40}},loadError?/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("div",{style:{fontSize:14,color:'var(--text-2)'}},"לא ניתן להתחבר לשרת השמירה המקומי"),window.showOpenFilePicker&&/*#__PURE__*/React.createElement("button",{onClick:openFileFallback,style:{background:'var(--accent)',color:'#fff',border:'none',borderRadius:6,padding:'8px 16px',fontSize:13,cursor:'pointer',fontFamily:'inherit'}},"פתח קובץ נתונים...")):/*#__PURE__*/React.createElement("div",{style:{fontSize:14,color:'var(--text-2)'}},"טוען..."));}/* quick access: only the compact window, no sidebar or pages */HOLD_INDEX=buildHoldIndex(data);const admPage=adminPageOf(data,track);if(QUICK_MODE)return/*#__PURE__*/React.createElement(QuickShell,{data:data,save:save});return/*#__PURE__*/React.createElement("div",{className:"shell"},/*#__PURE__*/React.createElement(ConfirmHost,null),projListKey&&React.createElement(ProjectListModal,{key:projListKey,data,save,listKey:projListKey,onClose:()=>setProjListKey(null)}),/*#__PURE__*/React.createElement(RegisterLinkUI.AutoLink,{data:data,save:save,canEdit:myOfficeRole()!=='viewer',hubCode:data.projectMeta?.code||(MY_PROJECTS.find(p=>p.id===ACTIVE_PROJECT_ID)||{}).code||''}),holdUi&&(holdUi.release||holdUi.delayApply)?React.createElement(HoldReleaseModal,{data,save,holdId:holdUi.release||holdUi.delayApply,mode:holdUi.delayApply?'delay':'release',onClose:()=>setHoldUi(null)}):holdUi?React.createElement(HoldModal,{data,save,holdId:holdUi.edit||null,onClose:()=>setHoldUi(null),onCreated:hd=>setHoldUi({delayApply:hd.id})}):null,readOnlyNotice?/*#__PURE__*/React.createElement("div",{role:"status",className:"ro-toast"},"צפייה בלבד — ברמת Viewer אין הרשאת עריכה"):null,saveError&&/*#__PURE__*/React.createElement("div",{style:{position:'fixed',top:0,left:0,right:0,zIndex:9999,background:'#DC2626',color:'#fff',fontSize:12,fontWeight:600,textAlign:'center',padding:'4px 0'}},"לא ניתן לשמור — השינויים האחרונים לא נשמרו"),externalNotice&&React.createElement("div",{style:{position:'fixed',top:saveError?22:0,left:0,right:0,zIndex:9999,background:'#2563EB',color:'#fff',fontSize:12,fontWeight:600,textAlign:'center',padding:'4px 0'}},"עודכן על ידי "+externalNotice),/*#__PURE__*/React.createElement(Sidebar,{track:track,setTrack:setTrack,tracks:data.tracks||[],data:data,save:save}),/*#__PURE__*/React.createElement("div",{className:"app"},/*#__PURE__*/React.createElement("div",{/* office-wide pages carry no project header */className:"proj-header"+(['home','mytasks','projects','portfolio','settings','search'].includes(track)?' hdr-home':'')},/*#__PURE__*/React.createElement("div",{className:"proj-top"},(()=>{/* the same code badge the sidebar shows for this project */const hp=MY_PROJECTS.find(p=>p.id===ACTIVE_PROJECT_ID)||{};const code=data.projectMeta?.code||hp.code||'';const color=data.projectMeta?.color||hp.color||'#2563EB';return /*#__PURE__*/React.createElement("span",{className:"sb-proj-badge proj-code-badge",style:{background:hexBg(color),color:color,border:`1px solid ${color}40`}},code);})(),editName?/*#__PURE__*/React.createElement("input",{className:"proj-name-input",autoFocus:true,value:nameDraft,onChange:e=>setNameDraft(e.target.value),onBlur:commitName,onKeyDown:e=>{if(e.key==='Enter')commitName();if(e.key==='Escape')setEditName(false);}}):/*#__PURE__*/React.createElement("span",{className:"proj-name",onClick:()=>{setNameDraft(data.projectName);setEditName(true);}},data.projectName),/*#__PURE__*/React.createElement("button",{className:"icon-btn",title:"מועדפים"},/*#__PURE__*/React.createElement(Ic,{n:"star"})),/*#__PURE__*/React.createElement(ProjectStatusSelect,{data:data,save:save}),/*#__PURE__*/React.createElement(ProjectStageButton,{data:data,save:save,onOpen:()=>setTrack('overview')}),/*#__PURE__*/React.createElement("div",{className:"hdr-right"},/*#__PURE__*/React.createElement("div",{className:"undo-pair"},/*#__PURE__*/React.createElement(UndoRedoBtn,{icon:"↩",tooltip:"ביטול (Ctrl+Z)",listTitle:"פעולות אחרונות — לחיצה חוזרת עד לשם",newestLast:true,items:pastStack,disabled:!pastStack.length,onApply:()=>undoTo(1),onGoTo:undoTo}),/*#__PURE__*/React.createElement(UndoRedoBtn,{icon:"↪",tooltip:"שחזור (Ctrl+Y)",listTitle:"שחזור — לחיצה משחזרת עד לשם",items:futureStack,disabled:!futureStack.length,onApply:()=>redoTo(1),onGoTo:redoTo})),/*#__PURE__*/React.createElement(ProjectShareControls,{data:data,save:save}))),admPage&&/*#__PURE__*/React.createElement("div",{className:"sheet-tabs",style:{borderTop:'1px solid var(--border)'}},/*#__PURE__*/React.createElement(ProjectHeaderNav,{track:admPage,setTrack:t=>setTrack(t==='list'?'overview':t),items:ADMIN_HEADER_NAV})),/* the project strip belongs to מבט על and the pages it links to — not to tracks, ניהול תכנון or the template */!admPage&&['overview','contacts','data','notes','projsettings'].includes(track)&&/*#__PURE__*/React.createElement("div",{className:"sheet-tabs",style:{borderTop:'1px solid var(--border)'}},React.createElement(ProjectHeaderNav,{track:track,setTrack:setTrack}))),!['home','mytasks','projects','portfolio','settings','search'].includes(track)&&React.createElement(HoldBanner,{data}),/*#__PURE__*/React.createElement("div",{style:{display:'flex',flexDirection:'column',flex:1,overflow:'hidden'}},admPage==='list'&&/*#__PURE__*/React.createElement(TrackView,{key:'adm-list',data:data,save:save,trackId:'ongoing',onEditAutomation:editAutomation,taskNavReq:taskNavReq,onTaskNavConsumed:()=>setTaskNavReq(null)}),admPage==='archive'&&/*#__PURE__*/React.createElement("div",{style:{flex:1,overflow:'auto'}},/*#__PURE__*/React.createElement(ArchiveView,{data:data,save:save})),!admPage&&track==='overview'&&/*#__PURE__*/React.createElement(OverviewPage,{data:data,save:save,onNavigateToTasks:()=>setTrack('ongoing'),onNavigateToData:()=>setTrack('data')}),!admPage&&track==='contacts'&&/*#__PURE__*/React.createElement(ContactsView,{data:data,save:save}),!admPage&&track==='data'&&/*#__PURE__*/React.createElement(ProjectDataView,{data:data,save:save}),track==='notes'&&/*#__PURE__*/React.createElement(NotepadTab,{data:data,save:save}),!admPage&&track==='calcs'&&window.CalculatorsUI&&React.createElement(window.CalculatorsUI.CalculatorsPage,{data:data,save:save,me:CURRENT_USER_LABEL}),track==='projsettings'&&React.createElement(TemplateView,{data:data,save:save,autoNavReq:autoNavReq,onAutoNavConsumed:()=>setAutoNavReq(null),details:React.createElement(ProjectSettingsPage,{data:data,save:save})}),!admPage&&track==='tasks'&&/*#__PURE__*/React.createElement(NihulHubView,{data:data,save:save,onNavigateToOngoing:()=>setTrack('ongoing'),onEditAutomation:editAutomation,onOpenTask:openTaskAt}),!admPage&&(data.tracks||[]).some(t=>t.id===track)&&/*#__PURE__*/React.createElement(TrackView,{data:data,save:save,trackId:track,onEditAutomation:editAutomation,taskNavReq:taskNavReq,onTaskNavConsumed:()=>setTaskNavReq(null)}),React.createElement(MailToast,{data:data,save:save,quiet:track==='mytasks'}),track==='mytasks'&&React.createElement(React.Fragment,null,React.createElement(MailSuggestionsPanel,{data:data,save:save}),/*#__PURE__*/React.createElement(MyTasksTable,{data:data,save:save,onOpenTask:openTaskAt})),track==='search'&&React.createElement(SearchPage,{data,initialQ:searchQ}),track==='home'&&/*#__PURE__*/React.createElement(HomeView,{data:data,save:save,onNavigate:setTrack,onOpenTask:openTaskAt}),track==='projects'&&/*#__PURE__*/React.createElement(ProjectsDirectoryView,{data:data,save:save}),track==='portfolio'&&/*#__PURE__*/React.createElement(HomeView,{data:data,save:save,onNavigate:setTrack,onOpenTask:openTaskAt,scope:'all'}),track==='settings'&&/*#__PURE__*/React.createElement(OfficeSettingsView,{data:data,save:save}))));}if(isSignedOut())location.replace('login.html');else ME_READY.then(()=>loadProjectRegistry()).finally(()=>ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(PlanProvider,null,/*#__PURE__*/React.createElement(App,null))));
+/* live: the project as the screen shows it, always the newest; dirty: it holds something the server doesn't have yet */
+const live=useRef(null);const dirty=useRef(false);const flushing=useRef(null);const retry=useRef({timer:null,n:0});const[saveBusy,setSaveBusy]=useState(false);
+const put=useCallback(d=>{live.current=d;setData(d);},[]);
+React.useEffect(()=>{loadInitialData().then(d=>{baseDoc.current=d;put(d);}).catch(e=>setLoadError(e.reason==='unreadable'?'unreadable':true));},[]);const persist=useCallback(async d=>{if(fileHandleRef.current){try{const w=await fileHandleRef.current.createWritable();await w.write(JSON.stringify(d));await w.close();setSaveError(false);}catch{setSaveError(true);}return;}live.current=d;dirty.current=true;return flush();},[]);
+/* One save at a time. What is edited meanwhile waits and goes out together in the next one, so a save can never
+   carry a copy older than the merge before it. The server refuses a save from a stale version (412): someone saved
+   since this tab last read. Then re-read, merge against baseDoc (the version this tab last agreed with) and try again.
+   baseDoc and serverVersion move together, and only once the save is in; a failed one stays dirty and is tried again
+   by itself, after 2, 4, 8… up to 30 seconds, on focus and when the network is back. */
+const flush=useCallback(()=>{
+  if(flushing.current)return flushing.current;
+  if(!dirty.current)return Promise.resolve();
+  clearTimeout(retry.current.timer);
+  const run=async()=>{
+    saving.current=true;
+    const slow=setTimeout(()=>setSaveBusy(true),700);
+    try{
+      while(dirty.current){
+        dirty.current=false;
+        const sent=live.current;let out=sent,base=baseDoc.current,version=serverVersion;
+        for(let attempt=0;;attempt++){
+          try{version=await writeOpenDoc(out,version);break;}
+          catch(e){if(e.status!==412||attempt>=9)throw e;
+            const now=await readOpenDoc();const theirs=execMigrateFetched(now.doc);version=now.version;
+            out={...mergeDocs(base,out,theirs),_ts:Date.now(),_by:CURRENT_USER_LABEL};base=theirs;}
+        }
+        baseDoc.current=out;serverVersion=version;
+        if(out!==sent){
+          /* a colleague's work came in: put it under what was edited meanwhile. Undo is cleared, as in the check
+             below: its snapshots are from before the merge and would quietly remove that work. */
+          put(live.current===sent?out:mergeDocs(sent,live.current,out));
+          setPastStack([]);setFutureStack([]);
+        }
+      }
+      retry.current.n=0;setSaveError(false);
+    }catch(e){
+      dirty.current=true;
+      setSaveError(e.status===401?'signin':'failed');
+      retry.current.timer=setTimeout(flush,Math.min(30000,2000*2**retry.current.n++));
+    }finally{clearTimeout(slow);setSaveBusy(false);saving.current=false;flushing.current=null;}
+  };
+  return flushing.current=run();
+},[]);
+React.useEffect(()=>{UNSAVED.project=()=>dirty.current||saving.current;UNSAVED.stuck=()=>dirty.current&&!saving.current;
+  const now=()=>{if(dirty.current)flush();};window.addEventListener('online',now);
+  return()=>{window.removeEventListener('online',now);clearTimeout(retry.current.timer);UNSAVED.project=UNSAVED.stuck=()=>false;};},[]);
+/* a document made from `data`, the copy of the last render, put on top of anything that came in since */
+const onLive=d=>live.current&&live.current!==data?{...mergeDocs(data,d,live.current),_ts:d._ts,...(d._by?{_by:d._by}:{})}:d;
+const openFileFallback=useCallback(async()=>{if(!window.showOpenFilePicker)return;try{const[handle]=await window.showOpenFilePicker({types:[{description:'JSON',accept:{'application/json':['.json']}}]});const file=await handle.getFile();const text=await file.text();const parsed=text?JSON.parse(text):{};const d=repairPrecondsSheet(migrateData(Object.keys(parsed).length?parsed:makeDefaultData()));fileHandleRef.current=handle;setLoadError(false);timeAutoRan.current=false;put(d);}catch{}},[]);
+const save=useCallback(nd=>{if(myOfficeRole()==='viewer'){setReadOnlyNotice(Date.now());return;}const ad=syncLinkedStatuses(runAutomations(data,nd));const before=live.current||data;const d=onLive({...ad,_ts:Date.now(),_by:CURRENT_USER_LABEL});const label=detectActionLabel(data,nd);setPastStack(p=>[...p.slice(-(MAX_HIST-1)),{snapshot:{...before},label,at:Date.now()}]);setFutureStack([]);put(d);persist(d);try{if(window.Celebrate)Celebrate.onSave(data,nd);}catch(e){}},[data,persist]);PROJECT_OPS.data=data;PROJECT_OPS.save=save;/* Every 30 seconds and on focus: if someone else saved, merge their version into the screen. Not while a save is in flight or a field has focus — the next check does it. Undo is cleared: it restores whole snapshots and would quietly remove a colleague's change. */React.useEffect(()=>{const check=async()=>{if(!baseDoc.current||fileHandleRef.current)return;if(dirty.current){flush();return;}if(saving.current)return;const ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'||ae.isContentEditable))return;try{const r=await fetch(API_ENDPOINT,{headers:serverVersion?{'If-None-Match':serverVersion}:{}});if(dirty.current||saving.current)return;/* signed out: say so before anything is written */setSaveError(r.status===401?'signin':false);if(r.status!==200)return;const theirs=execMigrateFetched(await r.json());if(!theirs||!theirs.sheets||dirty.current||saving.current)return;serverVersion=r.headers.get('etag')||serverVersion;put(mergeDocs(baseDoc.current,live.current,theirs));baseDoc.current=theirs;setPastStack([]);setFutureStack([]);setExternalNotice(theirs._by||'משתמש אחר');setTimeout(()=>setExternalNotice(''),6000);}catch{}};window.addEventListener('focus',check);const iv=setInterval(check,30000);return()=>{window.removeEventListener('focus',check);clearInterval(iv);};},[]);
+const timeAutoRan=useRef(false);useLibViews();const seededViews=useRef(false);useEffect(()=>{if(seededViews.current||!LIB_VIEWS_READY)return;seededViews.current=true;seedOfficeViews().catch(()=>{});});/* "המשימות שלי בפרויקט" in ניהול תכנון: מסך תכנון with only this project shown */useEffect(()=>{const on=()=>{const others=MY_PROJECTS.filter(p=>p.real&&isMyProject(p)&&p.id!==ACTIVE_PROJECT_ID).map(p=>p.id);const hide=Object.fromEntries([...others,'__me'].map(id=>[id,true]));updatePersonal(d=>({...d,prefs:{...(d.prefs||{}),mtMode:'planner',mtHideProj:hide}})).catch(()=>{}).finally(()=>setTrack('mytasks'));};window.addEventListener('ph:open-my-planner',on);return()=>window.removeEventListener('ph:open-my-planner',on);},[]);/* a rule scoped to a library view waits for the library, or it would find no view and skip every task */const timeAutoWaitsLib=!LIB_VIEWS_READY&&!!data&&(data.automations||[]).some(r=>{const sc=autoNormScope(r.scope);return sc!=='all'&&sc.views.some(isLibViewId);});React.useEffect(()=>{if(!data||timeAutoRan.current||timeAutoWaitsLib)return;timeAutoRan.current=true;const res=runTimeBasedAutomations(data);if(res.changed){const d=onLive({...res.data,_ts:Date.now()});put(d);persist(d);}},[data,persist,timeAutoWaitsLib]);const undoTo=useCallback(steps=>{const n=Math.min(steps,pastStack.length);if(!n)return;const newPast=pastStack.slice(0,pastStack.length-n);const displaced=pastStack.slice(pastStack.length-n);// oldest→newest
+/* redo order: the next action first; each entry holds the state right after its action */const futureEntries=displaced.map((p,j)=>({label:p.label,at:p.at,snapshot:j<displaced.length-1?displaced[j+1].snapshot:{...data}}));const restored=onLive({...displaced[0].snapshot,_ts:Date.now()});setPastStack(newPast);setFutureStack(fut=>[...futureEntries,...fut].slice(0,MAX_HIST));put(restored);persist(restored);},[data,pastStack,persist]);const redoTo=useCallback(steps=>{const n=Math.min(steps,futureStack.length);if(!n)return;const displaced=futureStack.slice(0,n);const newFuture=futureStack.slice(n);const pastEntries=[{snapshot:{...data},label:displaced[0].label},...displaced.slice(1).map((f,i)=>({snapshot:displaced[i].snapshot,label:f.label}))];const restored=onLive({...displaced[n-1].snapshot,_ts:Date.now()});setPastStack(p=>[...p.slice(-(MAX_HIST-n)),...pastEntries]);setFutureStack(newFuture);put(restored);persist(restored);},[data,futureStack,persist]);React.useEffect(()=>{/* Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z by physical key, so a Hebrew layout works; inside a text field they stay the field's own undo */const handler=e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;if(document.querySelector('.mt-table-page:not(.mt-proj-only)'))return;if(e.code==='KeyZ'&&!e.shiftKey){e.preventDefault();undoTo(1);}else if(e.code==='KeyY'||e.code==='KeyZ'&&e.shiftKey){e.preventDefault();redoTo(1);}};document.addEventListener('keydown',handler);return()=>document.removeEventListener('keydown',handler);},[undoTo,redoTo]);const commitName=()=>{if(nameDraft.trim()){save({...data,projectName:nameDraft.trim()});syncProjectRegistry({name:nameDraft.trim()}).catch(()=>{});}setEditName(false);};/* top-level track: 'overview' | 'tasks' | 'projsettings' | one of data.tracks' ids */const[track,setTrack]=useState(()=>{try{const t=sessionStorage.getItem(PENDING_TRACK_KEY);sessionStorage.removeItem(PENDING_TRACK_KEY);const r=t||(new URLSearchParams(location.search).get('view')==='mail'?'mytasks':null)||screenGet('track')||'home';return r==='template'?'projsettings':r;}catch{return'home';}});useEffect(()=>{screenSet('track',track);},[track]);const[autoNavReq,setAutoNavReq]=useState(null);const editAutomation=useCallback(ruleId=>{setAutoNavReq(ruleId?{ruleId}:{isNew:true});setTrack('projsettings');},[]);const[taskNavReq,setTaskNavReq]=useState(null);const openTaskAt=useCallback((trackId,taskId,sheetId)=>{setTrack(trackId);setTaskNavReq({taskId,sheetId,n:Date.now()});},[]);const dataReady=!!data;useEffect(()=>{if(!dataReady)return;let req=null;try{req=JSON.parse(sessionStorage.getItem(PENDING_TASK_KEY)||'null');sessionStorage.removeItem(PENDING_TASK_KEY);}catch{}if(!req||req.projId!==ACTIVE_PROJECT_ID)return;const trackId=trackIdForSheet(data,req.sheetId);if(trackId)openTaskAt(trackId,req.taskId,req.sheetId);},[dataReady]);useEffect(()=>{if(!dataReady||!PH_OPEN_LANDING)return;PH_OPEN_LANDING=false;if(canSeeExec()&&execLogTasks(data).some(t=>!execTaskClosed(t))&&(data.tracks||[]).some(t=>t.id==='execution'))setTrack('execution');},[dataReady]);const[searchQ,setSearchQ]=useState('');useEffect(()=>{const s=e=>{setSearchQ(e.detail&&e.detail.q||'');setTrack('search');};const hub=()=>setTrack('tasks');const gx=()=>setTrack('execution');/* Ctrl+K opens the search page from anywhere (and selects its box when already there) */const k=e=>{if(!(e.ctrlKey||e.metaKey)||e.code!=='KeyK')return;e.preventDefault();setTrack('search');setTimeout(()=>{const q=document.querySelector('.sr-q');if(q){q.focus();q.select();}},0);};document.addEventListener('keydown',k);window.addEventListener('ph:search',s);window.addEventListener('ph:go-hub',hub);window.addEventListener('ph:go-exec',gx);const gs=()=>setTrack('settings');window.addEventListener('ph:go-settings',gs);return()=>{window.removeEventListener('ph:go-settings',gs);document.removeEventListener('keydown',k);window.removeEventListener('ph:search',s);window.removeEventListener('ph:go-hub',hub);window.removeEventListener('ph:go-exec',gx);};},[]);useEffect(()=>{if(!data)return;const o=e=>{const{sheetId,taskId}=e.detail||{};const tr=trackIdForSheet(data,sheetId);if(tr)openTaskAt(tr,taskId,sheetId);};window.addEventListener('ph:open-task',o);return()=>window.removeEventListener('ph:open-task',o);},[data]);const[projListKey,setProjListKey]=useState(null);useEffect(()=>{const o=e=>setProjListKey(e.detail&&e.detail.key||null);window.addEventListener('ph:proj-list',o);return()=>window.removeEventListener('ph:proj-list',o);},[]);const[holdUi,setHoldUi]=useState(null);useEffect(()=>{const h=e=>setHoldUi(e.detail||{});window.addEventListener('ph:hold',h);return()=>window.removeEventListener('ph:hold',h);},[]);/* a hold opened from המשימות שלי in another project arrives after the switch */useEffect(()=>{if(!dataReady)return;let req=null;try{req=JSON.parse(sessionStorage.getItem('pm_pending_hold')||'null');sessionStorage.removeItem('pm_pending_hold');}catch{}if(req&&req.projId===ACTIVE_PROJECT_ID)setHoldUi(req.action==='release'?{release:req.holdId}:{edit:req.holdId});},[dataReady]);if(!data){return/*#__PURE__*/React.createElement("div",{style:{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:12,padding:40}},loadError?/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("div",{style:{fontSize:14,color:'var(--text-2)'}},loadError==='unreadable'?"קובץ הפרויקט בשרת לא נקרא. שום דבר לא נכתב מעליו, ועותק שלו נשמר בצד. פנו למנהל המערכת.":"לא ניתן להתחבר לשרת השמירה המקומי"),loadError!=='unreadable'&&window.showOpenFilePicker&&/*#__PURE__*/React.createElement("button",{onClick:openFileFallback,style:{background:'var(--accent)',color:'#fff',border:'none',borderRadius:6,padding:'8px 16px',fontSize:13,cursor:'pointer',fontFamily:'inherit'}},"פתח קובץ נתונים...")):/*#__PURE__*/React.createElement("div",{style:{fontSize:14,color:'var(--text-2)'}},"טוען..."));}/* quick access: only the compact window, no sidebar or pages */HOLD_INDEX=buildHoldIndex(data);const admPage=adminPageOf(data,track);const saveBar=React.createElement(SaveBar,{error:saveError,busy:saveBusy,/* the check below: saves what is waiting, or sees that the sign-in is back */onRetry:()=>window.dispatchEvent(new Event('focus'))});if(QUICK_MODE)return React.createElement(React.Fragment,null,saveBar,/*#__PURE__*/React.createElement(QuickShell,{data:data,save:save}));return/*#__PURE__*/React.createElement("div",{className:"shell"},/*#__PURE__*/React.createElement(ConfirmHost,null),projListKey&&React.createElement(ProjectListModal,{key:projListKey,data,save,listKey:projListKey,onClose:()=>setProjListKey(null)}),/*#__PURE__*/React.createElement(RegisterLinkUI.AutoLink,{data:data,save:save,canEdit:myOfficeRole()!=='viewer',hubCode:data.projectMeta?.code||(MY_PROJECTS.find(p=>p.id===ACTIVE_PROJECT_ID)||{}).code||''}),holdUi&&(holdUi.release||holdUi.delayApply)?React.createElement(HoldReleaseModal,{data,save,holdId:holdUi.release||holdUi.delayApply,mode:holdUi.delayApply?'delay':'release',onClose:()=>setHoldUi(null)}):holdUi?React.createElement(HoldModal,{data,save,holdId:holdUi.edit||null,onClose:()=>setHoldUi(null),onCreated:hd=>setHoldUi({delayApply:hd.id})}):null,readOnlyNotice?/*#__PURE__*/React.createElement("div",{role:"status",className:"ro-toast"},"צפייה בלבד — ברמת Viewer אין הרשאת עריכה"):null,saveBar,externalNotice&&React.createElement("div",{style:{position:'fixed',top:saveError||REGISTRY_DOWN?34:0,left:0,right:0,zIndex:9999,background:'#2563EB',color:'#fff',fontSize:12,fontWeight:600,textAlign:'center',padding:'4px 0'}},"עודכן על ידי "+externalNotice),/*#__PURE__*/React.createElement(Sidebar,{track:track,setTrack:setTrack,tracks:data.tracks||[],data:data,save:save}),/*#__PURE__*/React.createElement("div",{className:"app"},/*#__PURE__*/React.createElement("div",{/* office-wide pages carry no project header */className:"proj-header"+(['home','mytasks','projects','portfolio','settings','search'].includes(track)?' hdr-home':'')},/*#__PURE__*/React.createElement("div",{className:"proj-top"},(()=>{/* the same code badge the sidebar shows for this project */const hp=MY_PROJECTS.find(p=>p.id===ACTIVE_PROJECT_ID)||{};const code=data.projectMeta?.code||hp.code||'';const color=data.projectMeta?.color||hp.color||'#2563EB';return /*#__PURE__*/React.createElement("span",{className:"sb-proj-badge proj-code-badge",style:{background:hexBg(color),color:color,border:`1px solid ${color}40`}},code);})(),editName?/*#__PURE__*/React.createElement("input",{className:"proj-name-input",autoFocus:true,value:nameDraft,onChange:e=>setNameDraft(e.target.value),onBlur:commitName,onKeyDown:e=>{if(e.key==='Enter')commitName();if(e.key==='Escape')setEditName(false);}}):/*#__PURE__*/React.createElement("span",{className:"proj-name",onClick:()=>{setNameDraft(data.projectName);setEditName(true);}},data.projectName),/*#__PURE__*/React.createElement("button",{className:"icon-btn",title:"מועדפים"},/*#__PURE__*/React.createElement(Ic,{n:"star"})),/*#__PURE__*/React.createElement(ProjectStatusSelect,{data:data,save:save}),/*#__PURE__*/React.createElement(ProjectStageButton,{data:data,save:save,onOpen:()=>setTrack('overview')}),/*#__PURE__*/React.createElement("div",{className:"hdr-right"},/*#__PURE__*/React.createElement("div",{className:"undo-pair"},/*#__PURE__*/React.createElement(UndoRedoBtn,{icon:"↩",tooltip:"ביטול (Ctrl+Z)",listTitle:"פעולות אחרונות — לחיצה חוזרת עד לשם",newestLast:true,items:pastStack,disabled:!pastStack.length,onApply:()=>undoTo(1),onGoTo:undoTo}),/*#__PURE__*/React.createElement(UndoRedoBtn,{icon:"↪",tooltip:"שחזור (Ctrl+Y)",listTitle:"שחזור — לחיצה משחזרת עד לשם",items:futureStack,disabled:!futureStack.length,onApply:()=>redoTo(1),onGoTo:redoTo})),/*#__PURE__*/React.createElement(ProjectShareControls,{data:data,save:save}))),admPage&&/*#__PURE__*/React.createElement("div",{className:"sheet-tabs",style:{borderTop:'1px solid var(--border)'}},/*#__PURE__*/React.createElement(ProjectHeaderNav,{track:admPage,setTrack:t=>setTrack(t==='list'?'overview':t),items:ADMIN_HEADER_NAV})),/* the project strip belongs to מבט על and the pages it links to — not to tracks, ניהול תכנון or the template */!admPage&&['overview','contacts','data','notes','projsettings'].includes(track)&&/*#__PURE__*/React.createElement("div",{className:"sheet-tabs",style:{borderTop:'1px solid var(--border)'}},React.createElement(ProjectHeaderNav,{track:track,setTrack:setTrack}))),!['home','mytasks','projects','portfolio','settings','search'].includes(track)&&React.createElement(HoldBanner,{data}),/*#__PURE__*/React.createElement("div",{style:{display:'flex',flexDirection:'column',flex:1,overflow:'hidden'}},admPage==='list'&&/*#__PURE__*/React.createElement(TrackView,{key:'adm-list',data:data,save:save,trackId:'ongoing',onEditAutomation:editAutomation,taskNavReq:taskNavReq,onTaskNavConsumed:()=>setTaskNavReq(null)}),admPage==='archive'&&/*#__PURE__*/React.createElement("div",{style:{flex:1,overflow:'auto'}},/*#__PURE__*/React.createElement(ArchiveView,{data:data,save:save})),!admPage&&track==='overview'&&/*#__PURE__*/React.createElement(OverviewPage,{data:data,save:save,onNavigateToTasks:()=>setTrack('ongoing'),onNavigateToData:()=>setTrack('data')}),!admPage&&track==='contacts'&&/*#__PURE__*/React.createElement(ContactsView,{data:data,save:save}),!admPage&&track==='data'&&/*#__PURE__*/React.createElement(ProjectDataView,{data:data,save:save}),track==='notes'&&/*#__PURE__*/React.createElement(NotepadTab,{data:data,save:save}),!admPage&&track==='calcs'&&window.CalculatorsUI&&React.createElement(window.CalculatorsUI.CalculatorsPage,{data:data,save:save,me:CURRENT_USER_LABEL}),track==='projsettings'&&React.createElement(TemplateView,{data:data,save:save,autoNavReq:autoNavReq,onAutoNavConsumed:()=>setAutoNavReq(null),details:React.createElement(ProjectSettingsPage,{data:data,save:save})}),!admPage&&track==='tasks'&&/*#__PURE__*/React.createElement(NihulHubView,{data:data,save:save,onNavigateToOngoing:()=>setTrack('ongoing'),onEditAutomation:editAutomation,onOpenTask:openTaskAt}),!admPage&&(data.tracks||[]).some(t=>t.id===track)&&/*#__PURE__*/React.createElement(TrackView,{data:data,save:save,trackId:track,onEditAutomation:editAutomation,taskNavReq:taskNavReq,onTaskNavConsumed:()=>setTaskNavReq(null)}),React.createElement(MailToast,{data:data,save:save,quiet:track==='mytasks'}),track==='mytasks'&&React.createElement(React.Fragment,null,React.createElement(MailSuggestionsPanel,{data:data,save:save}),/*#__PURE__*/React.createElement(MyTasksTable,{data:data,save:save,onOpenTask:openTaskAt})),track==='search'&&React.createElement(SearchPage,{data,initialQ:searchQ}),track==='home'&&/*#__PURE__*/React.createElement(HomeView,{data:data,save:save,onNavigate:setTrack,onOpenTask:openTaskAt}),track==='projects'&&/*#__PURE__*/React.createElement(ProjectsDirectoryView,{data:data,save:save}),track==='portfolio'&&/*#__PURE__*/React.createElement(HomeView,{data:data,save:save,onNavigate:setTrack,onOpenTask:openTaskAt,scope:'all'}),track==='settings'&&/*#__PURE__*/React.createElement(OfficeSettingsView,{data:data,save:save}))));}if(isSignedOut())location.replace('login.html');else ME_READY.then(()=>loadProjectRegistry()).finally(()=>ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(PlanProvider,null,/*#__PURE__*/React.createElement(App,null))));
 </script>
 <script src="i18n-dict.js"></script>
 <script src="i18n.js"></script>

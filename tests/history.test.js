@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createHistory, MASS_DELETE } = require('../tools/local-server/history');
+const { createHistory, backupsToDrop, MASS_DELETE } = require('../tools/local-server/history');
 
 function setup() {
   const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ph-hist-'));
@@ -93,4 +93,48 @@ test('purge removes archived tasks for good', () => {
   save(doc([task('a', 'א'), task('b', 'ב')]), doc([]));
   assert.strictEqual(h.purge('ph01', ['a']), 1);
   assert.deepStrictEqual(h.readArchive('ph01').map(r => r.id), ['b']);
+});
+
+test('kept backups: the newest 60, one a day for a month, one a week for a year', () => {
+  const now = Date.parse('2026-12-31T12:00:00Z'), HALF = 30 * 60 * 1000;
+  // two years of a copy every half hour of an 8-hour day, dropped as they come, as the server does
+  let names = [];
+  for (let day = 730; day >= 0; day--) for (let i = 0; i < 16; i++) {
+    const at = now - day * 864e5 - (15 - i) * HALF;
+    names.push(new Date(at).toISOString().replace(/[:.]/g, '-') + '.json.gz');
+    const drop = new Set(backupsToDrop(names, at));
+    names = names.filter(n => !drop.has(n));
+  }
+  const age = n => (now - Date.parse(n.slice(0, 10))) / 864e5;
+  assert.ok(names.length > 120 && names.length < 160, String(names.length));
+  for (let d = 0; d < 30; d++) assert.ok(names.some(n => Math.floor(age(n)) === d), 'a copy from ' + d + ' days ago');
+  for (let w = 5; w < 51; w++) assert.ok(names.some(n => age(n) >= w * 7 && age(n) < (w + 1) * 7), 'a copy from ' + w + ' weeks ago');
+  assert.ok(names.every(n => age(n) <= 367));
+});
+
+test('a copy from before gzipping, and a file that is not a copy, are left alone', () => {
+  assert.deepStrictEqual(backupsToDrop(['notes.json', '2026-12-30T10-00-00-000Z.json'], Date.parse('2026-12-31')), []);
+});
+
+test('a save that leaves less than half of the document is backed up first', () => {
+  const { h, save } = setup();
+  const big = doc([task('a', 'א', { description: 'x'.repeat(6000) })]);
+  save(doc([task('a', 'א')]), big);
+  save(big, doc([task('a', 'א')]));
+  const last = h.listBackups('ph01').find(b => /before-shrink/.test(b.name));
+  assert.strictEqual(JSON.parse(h.readBackup('ph01', last.name)).sheets[0].tasks[0].description.length, 6000);
+  assert.strictEqual(last.size, Buffer.byteLength(JSON.stringify(big))); // the size of what is inside, not of the gzip
+});
+
+test('other documents are backed up too, but not sign-in keys', () => {
+  const { DATA_DIR, h } = setup();
+  for (const f of ['hub_projects.json', 'mcp_oauth.json', 'mail_tokens.json', 'personal/abc.json']) {
+    fs.mkdirSync(path.dirname(path.join(DATA_DIR, f)), { recursive: true });
+    fs.writeFileSync(path.join(DATA_DIR, f), '{"a":1}');
+    h.beforeFile(path.join(DATA_DIR, f));
+    h.beforeFile(path.join(DATA_DIR, f));
+  }
+  const root = path.join(DATA_DIR, 'backups', '_files');
+  assert.deepStrictEqual(fs.readdirSync(root).sort(), ['hub_projects', 'personal__abc']);
+  assert.strictEqual(fs.readdirSync(path.join(root, 'hub_projects')).length, 1);
 });

@@ -48,7 +48,7 @@ const bare = s => norm(s).replace(/[וי]/g, '');
 class ToolError extends Error {}
 
 module.exports = function createMcp(ctx) {
-  const { DATA_DIR, STATIC_ROOT, SITE_MODE, APPS, PROJECTS_DIR, personalFileOf, readJson, writeJsonAtomic, sendJson, readRequestBody, readRequestBuffer, saveAttachment } = ctx;
+  const { DATA_DIR, STATIC_ROOT, SITE_MODE, APPS, PROJECTS_DIR, personalFileOf, readJson, readJsonOrNew = readJson, writeJsonAtomic, sendJson, readRequestBody, readRequestBuffer, saveAttachment } = ctx;
   const STORE_FILE = path.join(DATA_DIR, 'mcp_oauth.json');
   const REGISTRY = APPS['hub-projects'];
 
@@ -96,13 +96,20 @@ module.exports = function createMcp(ctx) {
 
   /* ── which projects: the page's rule (shared or own, then team membership unless admin) ── */
   const fileOf = id => id === PH01_ID ? APPS['project-hub-01'] : path.join(PROJECTS_DIR, id + '.json');
+  const readable = new Map(); // file → its size and time when it was last read whole
+  function isReadable(file) {
+    const st = fs.statSync(file), key = st.size + '-' + st.mtimeMs;
+    if (readable.get(file) !== key) { readJson(file); readable.set(file, key); }
+    return true;
+  }
   function projectsFor(me, reg) {
     const ph = { id: PH01_ID, name: 'אולם ספורט לוד', code: 'PH01', color: '#2563EB', ...(reg.ph01 || {}) };
     const list = [ph, ...(reg.projects || []).filter(p => p.visibility === 'shared' || p.ownerId === me.id)];
     const admin = ROLE_RANK[me.role] >= ROLE_RANK.admin;
     return list.map(p => ({ id: p.id, name: p.name, code: p.code, file: fileOf(p.id) }))
       .filter(p => fs.existsSync(p.file))
-      .filter(p => admin || (readJson(p.file).team || []).some(m => m.staffId === me.id));
+      // one project whose file cannot be read must not stop the others from being listed
+      .filter(p => { try { return admin ? isReadable(p.file) : (readJson(p.file).team || []).some(m => m.staffId === me.id); } catch (e) { return false; } });
   }
   // the page's memberAccess: my own team row with no access set counts as manager
   const managesProject = (doc, me) => (doc.team || []).some(m => m.staffId === me.id && (m.access || 'manager') === 'manager');
@@ -1924,7 +1931,7 @@ module.exports = function createMcp(ctx) {
   let store = null;
   function loadStore() {
     if (!store) {
-      store = readJson(STORE_FILE);
+      store = readJsonOrNew(STORE_FILE);
       store.clients = store.clients || {};
       store.codes = store.codes || {};
       store.tokens = store.tokens || {};
