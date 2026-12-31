@@ -193,3 +193,9 @@ test('meeting minutes without pictures: no drawing in the file', () => {
   const parts = unzip(LX.buildMeetingXlsx(meeting({ appendix: { title: 'x', pics: [] } })));
   assert.ok(!parts['xl/drawings/drawing1.xml'] && !/<drawing|<rowBreaks/.test(parts['xl/worksheets/sheet1.xml'].text));
 });
+
+test('a picture added to the minutes goes through the size limit before it is uploaded', () => {
+  const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'project_hub_01.html'), 'utf8');
+  assert.match(page, /const MTG_PHOTO_PX=1600,MTG_PHOTO_BYTES=400\*1024;/);
+  assert.match(page, /const light=await mtgPhotoLight\(f\);const url=await uploadAttachment\(light,light\.name\)/);
+});

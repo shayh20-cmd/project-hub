@@ -4944,6 +4944,23 @@ function MtgPhoto({p,head=null,onWidth,onRemove}){
 /* a picture for the Excel file: redrawn as a JPEG of at most 1400px, whatever it was uploaded as */
 const mtgPhotoBytes=url=>new Promise((ok,no)=>{const im=new Image();im.onerror=()=>no(new Error('image'));im.onload=()=>{const k=Math.min(1,1400/Math.max(im.naturalWidth||1,im.naturalHeight||1));const c=document.createElement('canvas');c.width=Math.max(1,Math.round((im.naturalWidth||600)*k));c.height=Math.max(1,Math.round((im.naturalHeight||400)*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
   c.toBlob(b=>b?b.arrayBuffer().then(a=>ok({data:new Uint8Array(a),w:im.naturalWidth||c.width,h:im.naturalHeight||c.height}),no):no(new Error('image')),'image/jpeg',.88);};im.src=url;});
+/* A minutes picture is stored light: at most 1600px on its long side (sharp across an A4 page) and 400KB.
+   One that is already within both goes up untouched; otherwise it is redrawn, first with less detail, then smaller. */
+const MTG_PHOTO_PX=1600,MTG_PHOTO_BYTES=400*1024;
+async function mtgPhotoLight(f){
+  const u=URL.createObjectURL(f);
+  try{
+    const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error(tx('לא ניתן לקרוא את התמונה')));i.src=u;});
+    const W=im.naturalWidth||1200,H=im.naturalHeight||800,long=Math.max(W,H);
+    if(f.size<=MTG_PHOTO_BYTES&&long<=MTG_PHOTO_PX&&/^image\/(jpeg|png|webp)$/.test(f.type))return f;
+    let best=null;
+    for(const px of[MTG_PHOTO_PX,1280,1000]){const k=Math.min(1,px/long);const c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+      for(const q of[.86,.74,.62]){const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',q));if(b&&(!best||b.size<best.size))best=b;if(best&&best.size<=MTG_PHOTO_BYTES)break;}
+      if(best&&best.size<=MTG_PHOTO_BYTES)break;}
+    if(!best)throw new Error(tx('לא ניתן לקרוא את התמונה'));
+    return new File([best],String(f.name||'image').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
+  }finally{URL.revokeObjectURL(u);}
+}
 /* where the pictures go: in their row, or in an appendix. Minutes from before the choice existed keep their appendix */
 const mtgPhotosInline=m=>m.photosIn==='inline';
 const mtgHasPhotos=m=>(m.items||[]).some(it=>(it.photos||[]).length);
@@ -4991,7 +5008,7 @@ function MeetingTable({data,save,meeting,onChange}){
   const uploadPhotos=async(itemId,files)=>{
     for(const f of Array.from(files||[]).filter(f=>/^image\//.test(f.type))){
       setSending(s=>({...s,[itemId]:(s[itemId]||0)+1}));
-      try{const url=await uploadAttachment(f,f.name);onChange(prev=>({...(mtgHasPhotos(prev)?{}:{photosIn:'inline'}),items:(prev.items||[]).map(it=>it.id===itemId?{...it,photos:[...(it.photos||[]),{id:uid(),url,name:f.name}]}:it)}));}
+      try{const light=await mtgPhotoLight(f);const url=await uploadAttachment(light,light.name);onChange(prev=>({...(mtgHasPhotos(prev)?{}:{photosIn:'inline'}),items:(prev.items||[]).map(it=>it.id===itemId?{...it,photos:[...(it.photos||[]),{id:uid(),url,name:f.name}]}:it)}));}
       catch(err){alert(tx('העלאת התמונה נכשלה')+': '+err.message);}
       finally{setSending(s=>({...s,[itemId]:(s[itemId]||1)-1}));}
     }

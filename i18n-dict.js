@@ -4416,6 +4416,7 @@ Object.assign(HE_EN, {
 "הגדל את התמונה": "Make the image larger",
 "לכל רוחב העמודה": "Full column width",
 "לכל רוחב העמוד": "Full page width",
+"לא ניתן לקרוא את התמונה": "The image could not be read",
 "גרור לשינוי הגודל": "Drag to resize",
 "מעלה תמונה…": "Uploading image…",
 "נספח {l} · סעיף {n}": "Appendix {l} · Item {n}",
