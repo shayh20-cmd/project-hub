@@ -336,7 +336,7 @@
       row(r, 26, [cell(r, 0, m.appendix.title, 1)]); merges.push(`A${r}:E${r}`); r++;
       for (const p of m.appendix.pics) {
         row(r, heightOf(linesIn(p.caption, wide(0, 4))), [cell(r, 0, p.caption, 3)]); merges.push(`A${r}:E${r}`); r++;
-        row(r, place(p, 0, r, colPx.reduce((a, b) => a + b, 0) - 12, 440), []); r++;
+        row(r, place(p, 0, r, colPx.reduce((a, b) => a + b, 0) - 12, 530), []); r++;
       }
     }
     const last = r - 1;

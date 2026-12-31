@@ -2217,13 +2217,13 @@ tr:hover .mtg-orig-btn,.mtg-orig-btn:focus-visible,.mtg-orig-btn.on{opacity:.75}
 .mtg-add{margin-top:10px;border:1px dashed #bbb;background:none;border-radius:6px;padding:5px 12px;font:inherit;font-size:12px;color:#555;cursor:pointer}
 .mtg-appendix{margin-top:28px;break-before:page}
 .mtg-app-title{font-size:14px;font-weight:700;margin-bottom:10px}
-.mtg-app-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mtg-app-grid{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px}
 .mtg-fig{margin:0;position:relative;break-inside:avoid}
-.mtg-fig img{width:100%;max-height:90mm;object-fit:contain;border:1px solid #ddd}
 .mtg-fig figcaption{font-size:11px;color:#333;margin-bottom:4px}.mtg-fig figcaption span{display:block;color:#666}.mtg-fig figcaption b{display:block;overflow-wrap:anywhere}
 .mtg-phs{order:10;flex:0 0 100%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:4px 0}
 .mtg-ph{position:relative;max-width:100%;box-sizing:border-box;break-inside:avoid;line-height:0}
 .mtg-ph img{display:block;width:100%;height:auto;max-height:220mm;object-fit:contain;border:1px solid #ddd;box-sizing:border-box}
+.mtg-ph-i{position:relative}.mtg-fig{line-height:1.5}.mtg-fig img{max-height:90mm}.mtg-fig.is-big img{max-height:215mm}
 .mtg-ph-t{position:absolute;top:4px;inset-inline-end:4px;display:flex;gap:2px;opacity:0}.mtg-ph:hover .mtg-ph-t,.mtg-ph:focus-within .mtg-ph-t{opacity:1}
 .mtg-ph-t button{width:22px;height:22px;padding:0;border:none;border-radius:4px;background:rgba(0,0,0,.6);color:#fff;font:600 12px/1 Heebo,system-ui,sans-serif;cursor:pointer}.mtg-ph-t button:hover{background:#000}
 .mtg-ph-h{position:absolute;bottom:0;inset-inline-end:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--accent) 50%);opacity:0}[dir="rtl"] .mtg-ph-h{cursor:nesw-resize;transform:scaleX(-1)}
@@ -2231,7 +2231,6 @@ tr:hover .mtg-orig-btn,.mtg-orig-btn:focus-visible,.mtg-orig-btn.on{opacity:.75}
 @media (hover:none){.mtg-ph-t,.mtg-ph-h{opacity:1}.mtg-ph-t button{width:30px;height:30px}.mtg-ph-h{width:28px;height:28px}}
 .mtg-ph-up{font-size:11px;line-height:1.5;color:#666}
 .mtg-ph-opt{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);cursor:pointer}.mtg-ph-opt input{accent-color:var(--accent);margin:0}
-.mtg-fig-x{position:absolute;top:4px;inset-inline-end:4px;border:none;background:rgba(0,0,0,.55);color:#fff;border-radius:4px;cursor:pointer;font-size:11px}
 .mtg-pp{position:relative;display:inline-block}
 .mtg-pop{position:absolute;top:calc(100% + 4px);inset-inline-start:0;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:200;min-width:230px;max-height:280px;overflow-y:auto;padding:6px 0;font-size:12px}
 .mtg-pop-row{display:flex;align-items:center;gap:6px;padding:6px 12px;cursor:pointer}
@@ -4924,20 +4923,23 @@ function MtgText({value,onChange,onKeyDown,placeholder,dataId,bold}){
     React.createElement("div",{className:"mtg-text-print meeting-print-only"+(bold?" mtg-text-b":""),"data-i18n-skip":""},value||''));
 }
 /* A picture inside its minutes row. Its width is kept as a share of the column (w, percent), so it reads the same
-   on the screen and on the page; with no w it shows at its own size, up to the whole column. */
+   on the screen and on the page; with no w it shows at its own size, up to the whole column. In the appendix it
+   has a width of its own (aw, a share of the page), half a page until changed. */
 const mtgPhotoW=w=>Math.max(10,Math.min(100,Math.round(w)));
-function MtgPhoto({p,onWidth,onRemove}){
+function MtgPhoto({p,head=null,onWidth,onRemove}){
   const h=React.createElement;const box=useRef(null);const[drag,setDrag]=useState(null);
   const now=()=>{const b=box.current;return b&&b.parentElement.clientWidth?b.offsetWidth/b.parentElement.clientWidth*100:100;};
   const start=e=>{e.preventDefault();e.stopPropagation();const x0=e.clientX,w0=now(),full=box.current.parentElement.clientWidth||1,dir=IS_LTR()?1:-1;let w=null;
     const move=ev=>{w=mtgPhotoW(w0+(ev.clientX-x0)*dir/full*100);setDrag(w);};
     const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);setDrag(null);if(w!=null)onWidth(w);};
     window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);};
-  const w=drag!=null?drag:p.w;const btn=(txt,title,act)=>h("button",{type:"button",title,"aria-label":title,onClick:act},txt);
-  return h("div",{ref:box,className:"mtg-ph"+(drag!=null?" is-drag":""),style:w?{width:w+'%'}:null},
-    h("img",{src:p.url,alt:"",draggable:false}),
-    h("div",{className:"mtg-ph-t meeting-print-hide"},btn("−","הקטן את התמונה",()=>onWidth(mtgPhotoW(now()-10))),btn("+","הגדל את התמונה",()=>onWidth(mtgPhotoW(now()+10))),btn("↔","לכל רוחב העמודה",()=>onWidth(100)),btn("✕","הסר תמונה",onRemove)),
-    h("span",{className:"mtg-ph-h meeting-print-hide",title:"גרור לשינוי הגודל",onPointerDown:start}));
+  const w=drag!=null?drag:head?p.aw||50:p.w;const btn=(txt,title,act)=>h("button",{type:"button",title,"aria-label":title,onClick:act},txt);
+  /* two halves and the 12px between them fill a line of the appendix */
+  return h(head?"figure":"div",{ref:box,className:"mtg-ph"+(head?" mtg-fig":"")+(head&&w>50?" is-big":"")+(drag!=null?" is-drag":""),style:w?{width:head?'calc('+w+'% - '+(12-.12*w).toFixed(2)+'px)':w+'%'}:null},
+    head&&h("figcaption",{"data-i18n-skip":""},h("span",null,head.ref),h("b",null,head.text)),
+    h("div",{className:"mtg-ph-i"},h("img",{src:p.url,alt:"",draggable:false}),
+    h("div",{className:"mtg-ph-t meeting-print-hide"},btn("−","הקטן את התמונה",()=>onWidth(mtgPhotoW(now()-10))),btn("+","הגדל את התמונה",()=>onWidth(mtgPhotoW(now()+10))),btn("↔",head?"לכל רוחב העמוד":"לכל רוחב העמודה",()=>onWidth(100)),btn("✕","הסר תמונה",onRemove)),
+    h("span",{className:"mtg-ph-h meeting-print-hide",title:"גרור לשינוי הגודל",onPointerDown:start})));
 }
 /* a picture for the Excel file: redrawn as a JPEG of at most 1400px, whatever it was uploaded as */
 const mtgPhotoBytes=url=>new Promise((ok,no)=>{const im=new Image();im.onerror=()=>no(new Error('image'));im.onload=()=>{const k=Math.min(1,1400/Math.max(im.naturalWidth||1,im.naturalHeight||1));const c=document.createElement('canvas');c.width=Math.max(1,Math.round((im.naturalWidth||600)*k));c.height=Math.max(1,Math.round((im.naturalHeight||400)*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
@@ -4994,7 +4996,7 @@ function MeetingTable({data,save,meeting,onChange}){
       finally{setSending(s=>({...s,[itemId]:(s[itemId]||1)-1}));}
     }
   };
-  const sizePhoto=(itemId,photoId,w)=>onChange(prev=>({items:(prev.items||[]).map(it=>it.id===itemId?{...it,photos:(it.photos||[]).map(p=>p.id===photoId?{...p,w}:p)}:it)}));
+  const sizePhoto=(itemId,photoId,patch)=>onChange(prev=>({items:(prev.items||[]).map(it=>it.id===itemId?{...it,photos:(it.photos||[]).map(p=>p.id===photoId?{...p,...patch}:p)}:it)}));
   /* Ctrl+V in a row: a screenshot becomes a picture of that row. Text (also from Word or Excel, which send a picture along) pastes as text */
   const pastePhoto=itemId=>e=>{const c=e.clipboardData;if(!c)return;const fs=Array.from(c.files||[]).filter(f=>/^image\//.test(f.type));if(!fs.length||String(c.getData('text/plain')||'').trim())return;e.preventDefault();e.stopPropagation();uploadPhotos(itemId,fs);};
   const removePhoto=(itemId,photoId)=>onChange(prev=>({items:(prev.items||[]).map(it=>it.id===itemId?{...it,photos:(it.photos||[]).filter(p=>p.id!==photoId)}:it)}));
@@ -5072,7 +5074,7 @@ function MeetingTable({data,save,meeting,onChange}){
     quick(e.item),
     !isSub&&h("button",{className:"mtg-subadd meeting-print-hide",title:"הוסף תת סעיף (או Tab בתחילת סעיף חדש)",onClick:()=>insertAt(its=>endOf(its,e.item.id)+1,mtgNewItem(e.item.sectionId,e.item.id))},"+ תת סעיף"),
     menu(e.item,isSub),
-    (sending[e.item.id]>0||inline&&(e.item.photos||[]).length>0)&&h("div",{className:"mtg-phs"},inline&&(e.item.photos||[]).map(p=>h(MtgPhoto,{key:p.id,p,onWidth:w=>sizePhoto(e.item.id,p.id,w),onRemove:()=>removePhoto(e.item.id,p.id)})),sending[e.item.id]>0&&h("span",{className:"mtg-ph-up meeting-print-hide"},"מעלה תמונה…")));
+    (sending[e.item.id]>0||inline&&(e.item.photos||[]).length>0)&&h("div",{className:"mtg-phs"},inline&&(e.item.photos||[]).map(p=>h(MtgPhoto,{key:p.id,p,onWidth:w=>sizePhoto(e.item.id,p.id,{w}),onRemove:()=>removePhoto(e.item.id,p.id)})),sending[e.item.id]>0&&h("span",{className:"mtg-ph-up meeting-print-hide"},"מעלה תמונה…")));
   const dropPhotos=itemId=>({onDragOver:e=>{if(!dragSec&&e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files'))e.preventDefault();},onDrop:e=>{if(dragSec||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();e.stopPropagation();const fs=Array.from(e.dataTransfer.files);if(!fs.some(f=>/^image\//.test(f.type))){alert(tx('אפשר לצרף רק תמונות'));return;}uploadPhotos(itemId,fs);}});
   const itemCells=x=>[
     h("td",{key:'d'},line(x,false),x.subs.map(s=>line(s,true))),
@@ -5112,10 +5114,7 @@ function MeetingTable({data,save,meeting,onChange}){
     openExec.length>0&&canSeeExec()&&h("button",{className:"mtg-add meeting-print-hide",style:{marginInlineStart:8},title:"מוסיף נושא \"פריטים פתוחים\" עם כל פריטי הביצוע הפתוחים, או מרענן אותו אם כבר קיים",onClick:pullOpenExec},"+ משוך פריטים פתוחים"),
     appendix.length>0&&h("div",{className:"mtg-appendix"},
       h("div",{className:"mtg-app-title"},"נספח תמונות"),
-      h("div",{className:"mtg-app-grid"},appendix.map((a,k)=>h("figure",{key:a.photo.id,className:"mtg-fig"},
-        h("figcaption",{"data-i18n-skip":""},h("span",null,mtgAppHead(a,k,meeting).ref),h("b",null,mtgAppHead(a,k,meeting).text)),
-        h("img",{src:a.photo.url,alt:""}),
-        h("button",{className:"mtg-fig-x meeting-print-hide",title:"הסר תמונה",onClick:()=>removePhoto(a.item.id,a.photo.id)},"✕"))))),
+      h("div",{className:"mtg-app-grid"},appendix.map((a,k)=>h(MtgPhoto,{key:a.photo.id,p:a.photo,head:mtgAppHead(a,k,meeting),onWidth:aw=>sizePhoto(a.item.id,a.photo.id,{aw}),onRemove:()=>removePhoto(a.item.id,a.photo.id)})))),
     createItemFor&&h(CreateItemDialog,{data,save,item:items.find(it=>it.id===createItemFor.id),meeting,onClose:()=>setCreateItemFor(null),onCreate:(sheetId,groupId,title,taskId)=>{updateItem(createItemFor.id,{itemType:createItemFor.type,createdTaskTrackId:sheetId,createdTaskId:taskId||null});setCreateItemFor(null);}}),
     linkFor&&h(MtgTaskLinkDialog,{data,onClose:()=>setLinkFor(null),onPick:c=>{updateItem(linkFor,{linkedTaskId:c.taskId,linkedTaskSheetId:c.sheetId});setLinkFor(null);}}));
 }
@@ -5237,7 +5236,7 @@ const exportExcel=async()=>{const LX=window.ListExport;if(!LX||!LX.buildMeetingX
   const pics={};let lost=0;await Promise.all((m.items||[]).flatMap(it=>it.photos||[]).map(async p=>{try{pics[p.id]={...(await mtgPhotoBytes(p.url)),pct:p.w||null};}catch(e){lost++;}}));
   const inl=mtgPhotosInline(m);const picsOf=it=>inl?(it.photos||[]).map(p=>pics[p.id]).filter(Boolean):[];
   const sections=meetingRows(m).map(r=>({number:r.number,title:r.section.title||'',items:r.items.flatMap(x=>[{number:x.number,text:text(x.item),sub:false,responsible:resp(x.item),due:due(x.item),pics:picsOf(x.item)},...x.subs.map(sb=>({number:sb.number,text:text(sb.item),sub:true,responsible:resp(sb.item),due:due(sb.item),pics:picsOf(sb.item)}))])}));
-  const appendix=inl?null:{title:tx('נספח תמונות'),pics:photoAppendix(m).map((a,k)=>{const t=mtgAppHead(a,k,m);return pics[a.photo.id]&&{...pics[a.photo.id],caption:t.ref+(t.text?' — '+t.text:'')};}).filter(Boolean)};
+  const appendix=inl?null:{title:tx('נספח תמונות'),pics:photoAppendix(m).map((a,k)=>{const t=mtgAppHead(a,k,m);return pics[a.photo.id]&&{...pics[a.photo.id],pct:a.photo.aw||50,caption:t.ref+(t.text?' — '+t.text:'')};}).filter(Boolean)};
   const pName=data.projectName||'';
   const bytes=LX.buildMeetingXlsx({rtl:!IS_LTR(),sheetName:tx('סיכום ישיבה'),title:pName||tx('סיכום ישיבה'),subject:m.title||tx('סיכום ישיבה'),date:mtgDate(m.date),pageLabel:tx('עמוד {p} מתוך {n}'),
     labels:{number:'#',topic:tx('נושא'),description:tx('תיאור'),responsible:tx('אחראי'),due:tx('לטיפול'),participants:tx('משתתפים')+':',date:tx('תאריך')+':'},
