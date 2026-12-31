@@ -4669,6 +4669,8 @@ const stopHoldOf=id=>(HOLD_INDEX.byTask.get(id)||[]).find(h=>h.kind==='stop');
    someone already ticked it done, because the matter isn't over */
 function linkedStates(links){return links.map(l=>{const x=linkedState(l.task),sub=submissionOf(l.task,l.refs);const waiting=!!sub&&sub.state==='waiting';
   return{...l,x,sub,waiting,open:!x.done||waiting,hold:stopHoldOf(l.task.id),status:waiting&&x.done?'I':taskStatusEff(l.task)};});}
+/* what the newest update of the linked tasks says, in its own words ('נשלח לרפרנט'); '' when it has none */
+const lastWordOf=states=>{const last=states.map(s=>s.x.latest).filter(Boolean).reduce((a,e)=>a&&(a.date||'')>(e.date||'')?a:e,null);return last&&(last.title||last.note||'').trim()||'';};
 /* the one line of סטטוס אישור: a stuck task first, then the one that has waited longest */
 function approvalSummary(req,links,disciplines,statuses){
   const states=linkedStates(links);const total=links.length;const open=states.filter(s=>s.open);
@@ -4677,7 +4679,7 @@ function approvalSummary(req,links,disciplines,statuses){
   if(taskStatusEff(req)==='C')return{...base,kind:'approved',text:tx('האישור התקבל')};
   if(stopHoldOf(req.id))return held(stopHoldOf(req.id));
   if(!total)return{...base,kind:'none',text:tx('אין משימה מקושרת')};
-  if(!open.length)return states.some(s=>s.sub&&s.sub.state==='approved')?{...base,kind:'approved',text:tx('האישור התקבל')}:{...base,kind:'ask',text:tx('כל המשימות הסתיימו')};
+  if(!open.length)return states.some(s=>s.sub&&s.sub.state==='approved')?{...base,kind:'approved',text:tx('האישור התקבל')}:{...base,kind:'ask',text:[asTyped(lastWordOf(states)),tx('כל המשימות הסתיימו')].filter(Boolean).join(' · ')};
   const live=open.filter(s=>!s.hold);if(!live.length)return held(open[0].hold);
   const days=s=>s.waiting?s.sub.days:s.x.days??-1;
   const w=[...live].sort((a,b)=>(b.status==='S')-(a.status==='S')||days(b)-days(a))[0];
