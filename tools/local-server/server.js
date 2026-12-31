@@ -75,10 +75,59 @@ function personalFileOf(user) {
   return path.join(PERSONAL_DIR, require('crypto').createHash('sha256').update(who).digest('hex').slice(0, 32) + '.json');
 }
 
-function readJson(filePath) {
+/* היום של הצוות in המשימות שלי shows a manager what colleagues planned for today. Closed until the office has been
+   told: nobody's plan leaves the server, and the page shows nothing of it. To open it, make this true
+   (or set TEAM_TODAY=on in the app's environment). */
+const TEAM_TODAY_OPEN = process.env.TEAM_TODAY === 'on';
+
+/* A file that is not there is an empty document. A file that is there but cannot be read is NOT:
+   answering {} for it let the next save replace a whole project, or the office's project list, with
+   an empty one. It throws instead, so nothing is written over it, and a copy is set aside once
+   (<file>.unreadable-<hash>) for whoever repairs it. */
+class UnreadableFile extends Error {
+  constructor(filePath, cause) {
+    super('The data file ' + path.basename(filePath) + ' could not be read, so nothing was written over it');
+    this.code = 'UNREADABLE';
+    this.cause = cause;
+  }
+}
+function setAside(filePath) {
   try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    const bytes = fs.readFileSync(filePath);
+    const copy = filePath + '.unreadable-' + require('crypto').createHash('sha1').update(bytes).digest('hex').slice(0, 10);
+    if (!fs.existsSync(copy)) {
+      fs.writeFileSync(copy, bytes);
+      console.error('unreadable data file, a copy was set aside:', copy);
+    }
+    return true;
   } catch (e) {
+    return false;
+  }
+}
+function readJson(filePath) {
+  let raw;
+  try {
+    raw = fs.readFileSync(filePath, 'utf8');
+  } catch (e) {
+    if (e.code === 'ENOENT') return {};
+    throw new UnreadableFile(filePath, e);
+  }
+  try {
+    const doc = JSON.parse(raw.replace(/^\uFEFF/, ''));
+    if (doc && typeof doc === 'object') return doc;
+    throw new Error('not a document');
+  } catch (e) {
+    setAside(filePath);
+    throw new UnreadableFile(filePath, e);
+  }
+}
+/* For files that hold no one's work and are rebuilt by use (sign-in keys, the archive's index): an
+   unreadable one starts over, but only once a copy of it is safely aside. */
+function readJsonOrNew(filePath) {
+  try {
+    return readJson(filePath);
+  } catch (e) {
+    if (!setAside(filePath)) throw e;
     return {};
   }
 }
@@ -226,16 +275,23 @@ function versionOf(filePath) {
 }
 
 async function handleApi(req, res, appName, user) {
-  return handleJsonFile(req, res, APPS[appName], appName === 'project-hub-01' ? projectHook('ph01', APPS[appName], user) : null);
+  if (appName === 'project-hub-01') return handleJsonFile(req, res, APPS[appName], { beforeWrite: projectHook('ph01', APPS[appName], user), keeps: 'sheets' });
+  return handleJsonFile(req, res, APPS[appName], { keeps: appName === 'hub-projects' ? 'projects' : null });
 }
 
 /* A project's save first hands the old and new documents to the history (archive of
    removed tasks, backups, large-removal log) — see history.js. */
 const { createHistory } = require('./history');
-const history = createHistory({ DATA_DIR, readJson, writeJsonAtomic });
+const history = createHistory({ DATA_DIR, readJson: readJsonOrNew, writeJsonAtomic });
 const projectIdOfFile = file => file === APPS['project-hub-01'] ? 'ph01' : path.basename(file, '.json');
 function projectHook(projId, filePath, user) {
   return (oldDoc, newDoc) => history.beforeSave(projId, filePath, oldDoc, newDoc, user && user.name);
+}
+/* Every other document (the project list with roles and the office library, personal tasks, filing maps…)
+   gets a backup too: the way every module writes. A project's own file goes through beforeSave instead. */
+function writeJson(filePath, data) {
+  try { history.beforeFile(filePath); } catch (e) { console.error('backup:', e.message); }
+  writeJsonAtomic(filePath, data);
 }
 const fileOfProject = id => id === 'ph01' ? APPS['project-hub-01'] : path.join(PROJECTS_DIR, id + '.json');
 
@@ -264,17 +320,27 @@ function handleBackups(req, res, m) {
   if (req.method !== 'GET') { sendJson(res, 405, { error: 'Method not allowed' }); return; }
   const projId = m[1];
   if (!m[2]) { sendJson(res, 200, { backups: history.listBackups(projId).reverse() }); return; }
-  const file = path.join(history.BACKUP_DIR, projId, m[2]);
-  if (!fs.existsSync(file)) { sendJson(res, 404, { error: 'Not found' }); return; }
-  res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + projId + '-' + m[2] + '"', 'Cache-Control': 'no-store' });
-  fs.createReadStream(file).pipe(res);
+  const copy = history.readBackup(projId, m[2]);
+  if (!copy) { sendJson(res, 404, { error: 'Not found' }); return; }
+  res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': copy.length, 'Content-Disposition': 'attachment; filename="' + projId + '-' + m[2] + '"', 'Cache-Control': 'no-store' });
+  res.end(copy);
 }
 
-async function handleJsonFile(req, res, filePath, beforeWrite = null) {
+/* What a save may never drop: a project's stages, the office's project list, a person's task list. A body
+   without them is a broken client or an error page, not somebody's edit, so it is refused. Removing the
+   tasks inside them is still allowed (the history backs up first). */
+function dropsEverything(keeps, oldDoc, newDoc) {
+  if (!keeps || !Array.isArray(oldDoc[keeps]) || !oldDoc[keeps].length) return false;
+  return !Array.isArray(newDoc[keeps]) || (keeps === 'sheets' && !newDoc.sheets.length);
+}
+
+async function handleJsonFile(req, res, filePath, { beforeWrite = null, keeps = null } = {}) {
   if (req.method === 'GET') {
     const version = versionOf(filePath);
     if (req.headers['if-none-match'] === version) { res.writeHead(304, { ETag: version }); res.end(); return; }
-    const json = JSON.stringify(readJson(filePath));
+    let doc;
+    try { doc = readJson(filePath); } catch (e) { sendJson(res, 500, { ok: false, error: 'unreadable' }); return; }
+    const json = JSON.stringify(doc);
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(json), ETag: version, 'Cache-Control': 'no-cache' });
     res.end(json);
     return;
@@ -282,12 +348,16 @@ async function handleJsonFile(req, res, filePath, beforeWrite = null) {
   if (req.method === 'POST') {
     try {
       const raw = await readRequestBody(req);
-      const data = raw ? JSON.parse(raw) : {};
+      const data = raw ? JSON.parse(raw) : null;
+      if (!data || typeof data !== 'object' || Array.isArray(data)) { sendJson(res, 400, { ok: false, error: 'A document was expected' }); return; }
       const ifMatch = req.headers['if-match'];
       const current = versionOf(filePath);
+      let old;
+      try { old = readJson(filePath); } catch (e) { sendJson(res, 500, { ok: false, error: 'unreadable' }); return; }
       if (ifMatch && ifMatch !== current) { sendJson(res, 412, { ok: false, error: 'stale', version: current }); return; }
-      if (beforeWrite) { try { beforeWrite(readJson(filePath), data); } catch (e) { console.error('history:', e.message); } }
-      writeJsonAtomic(filePath, data);
+      if (dropsEverything(keeps, old, data)) { sendJson(res, 422, { ok: false, error: 'incomplete', missing: keeps }); return; }
+      if (beforeWrite) { try { beforeWrite(old, data); } catch (e) { console.error('history:', e.message); } }
+      if (beforeWrite) writeJsonAtomic(filePath, data); else writeJson(filePath, data);
       const version = versionOf(filePath);
       res.setHeader('ETag', version);
       sendJson(res, 200, { ok: true, version });
@@ -309,7 +379,8 @@ const PROJECT_APPS = ['project-hub-01', 'project-hub'];
 function handleProjectList(res) {
   const list = PROJECT_APPS
     .map(id => {
-      const d = readJson(APPS[id]);
+      let d = null;
+      try { d = readJson(APPS[id]); } catch (e) { return null; }
       if (!d || !d.projectName) return null;
       return { id, name: d.projectName };
     })
@@ -353,7 +424,7 @@ function principalFrom(req) {
 // serve-handler answers /page.html with a redirect to /page (cleanUrls), so both forms pass.
 // The two translation files the pages load are allowed by exact name; no other script is.
 const CLOUD_PAGE = /^\/[A-Za-z0-9_-]+(\.html)?$/;
-const CLOUD_ASSETS = new Set(['/i18n.js', '/i18n-dict.js', '/react-18.3.1.min.js', '/react-dom-18.3.1.min.js', '/supabase-js-2.112.4.min.js', '/register-link.js', '/register-link-ui.js', '/register-directory-ui.js', '/list-export.js', '/celebrate.js', '/calc-rules.js', '/calc-export.js', '/calculators-ui.js', '/hub.webmanifest', '/hub-sw.js', '/icon-192.png', '/icon-512.png', '/icon-512-maskable.png', '/icon-new-task-192.png', '/ProjectHub-Setup.cmd', '/qa-app.ico', '/qa-new-task.ico', '/claude-hub-skill.zip']);
+const CLOUD_ASSETS = new Set(['/i18n.js', '/i18n-dict.js', '/react-18.3.1.min.js', '/react-dom-18.3.1.min.js', '/supabase-js-2.112.4.min.js', '/register-link.js', '/register-link-ui.js', '/register-directory-ui.js', '/list-export.js', '/celebrate.js', '/task-rules.js', '/calc-rules.js', '/calc-export.js', '/calculators-ui.js', '/hub.webmanifest', '/hub-sw.js', '/icon-192.png', '/icon-512.png', '/icon-512-maskable.png', '/icon-new-task-192.png', '/ProjectHub-Setup.cmd', '/qa-app.ico', '/qa-new-task.ico', '/claude-hub-skill.zip']);
 // The install files of the Project Hub app (manifest, service worker, icons) hold no data, and the browser
 // fetches a manifest without cookies — so they are served before sign-in.
 // The quick-access installer downloads its two icons without a browser session, so those are public too.
@@ -427,16 +498,16 @@ function serveGzipped(req, res, pathname) {
 /* Project Hub as a Claude connector (MCP + OAuth); see mcp.js. */
 const mcp = require('./mcp')({
   DATA_DIR, STATIC_ROOT, SITE_MODE, APPS, PROJECTS_DIR, LOCAL_USER_NAME, personalFileOf,
-  readJson, writeJsonAtomic, sendJson, readRequestBody, readRequestBuffer, saveAttachment,
+  readJson, readJsonOrNew, writeJsonAtomic: writeJson, sendJson, readRequestBody, readRequestBuffer, saveAttachment,
   beforeProjectWrite: (file, oldDoc, newDoc, who) => history.beforeSave(projectIdOfFile(file), file, oldDoc, newDoc, who)
 });
 
 /* The Outlook add-in's task pane and its key; see outlook.js. */
-const outlook = require('./outlook')({ DATA_DIR, STATIC_ROOT, SITE_MODE, LOCAL_USER_NAME, readJson, writeJsonAtomic, sendJson, readRequestBody, readRequestBuffer, saveAttachment, mcp });
+const outlook = require('./outlook')({ DATA_DIR, STATIC_ROOT, SITE_MODE, LOCAL_USER_NAME, readJson, readJsonOrNew, writeJsonAtomic: writeJson, sendJson, readRequestBody, readRequestBuffer, saveAttachment, mcp });
 
 /* Mail suggestions (the scanner's intake and the tray in המשימות שלי); see mail.js. Mail of a thread linked
    to a task is logged there through the add-in's links. */
-const mail = require('./mail')({ DATA_DIR, LOCAL_USER_NAME, readJson, writeJsonAtomic, sendJson, readRequestBody, mcp, outlook });
+const mail = require('./mail')({ DATA_DIR, LOCAL_USER_NAME, readJson, readJsonOrNew, writeJsonAtomic: writeJson, sendJson, readRequestBody, mcp, outlook });
 
 /* The one-click installers of the filing helper and the mail scanner, built per request; see installers.js. */
 const installers = require('./installers')({ STATIC_ROOT, SITE_MODE });
@@ -516,13 +587,18 @@ function handleRequest(req, res) {
     return;
   }
   if (url.pathname === '/api/personal') {
-    handleJsonFile(req, res, personalFileOf(user)).catch(e => sendJson(res, 500, { error: e.message }));
+    handleJsonFile(req, res, personalFileOf(user), { keeps: 'tasks' }).catch(e => sendJson(res, 500, { error: e.message }));
+    return;
+  }
+  if (url.pathname === '/api/team-today' && req.method === 'GET') {
+    if (!TEAM_TODAY_OPEN) { sendJson(res, 200, { open: false }); return; }
+    try { sendJson(res, 200, { open: true, people: mcp.teamToday(user.email, user.name) }); } catch (e) { sendJson(res, 500, { error: e.message }); }
     return;
   }
   const projMatch = url.pathname.match(PROJECT_ROUTE);
   if (projMatch) {
     const file = path.join(PROJECTS_DIR, projMatch[1] + '.json');
-    handleJsonFile(req, res, file, projectHook(projMatch[1], file, user)).catch(e => sendJson(res, 500, { error: e.message }));
+    handleJsonFile(req, res, file, { beforeWrite: projectHook(projMatch[1], file, user), keeps: 'sheets' }).catch(e => sendJson(res, 500, { error: e.message }));
     return;
   }
   const arcMatch = url.pathname.match(ARCHIVE_ROUTE);

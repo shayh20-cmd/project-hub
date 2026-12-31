@@ -81,9 +81,25 @@ Each app's document is one JSON file, keyed in the `APPS` map and served at `/ap
 (`project-hub-01`, `planning-dashboard`, `spec-library`, `hub-projects`, …). Saves send
 `If-Match` with the version they started from; a stale save gets 412 and the page re-reads,
 merges three ways and retries. Open tabs re-check the document every 30 seconds and on
-focus, and merge other people's saves. `/api/version` is the deployed page's version (size
+focus, and merge other people's saves. The open project saves one at a time through
+App's queue (`flush`); every other write to a shared document (another project, the registry, the
+personal list) goes through `changeDoc` / `changeProject` / `changeRegistry`, which read, change and
+save with `If-Match` and try again on 412. Don't POST a document any other way. The server refuses a
+document without its stages, answers 500 for a file it can't read (never an empty document) and keeps
+backups in `DATA_DIR/backups` (`history.js`). `/api/version` is the deployed page's version (size
 and mtime of `project_hub_01.html`), used to offer a refresh after a deploy. Other routes: `/api/upload/<app>` and `/data/attachments/…` (attachments), `/api/hub-project/<id>`,
 `/api/projects`, `/api/personal`, `/api/me`, `/api/register-config`, `/api/snip` (local only).
+
+**Task rules.** `task-rules.js` holds the one list of words that sets a new task's discipline from
+its title; the page, `capture.html` and `tools/local-server/mcp.js` all use it. "תקוע" is only ever
+set by hand: nothing in the code or an automation may set it, and lateness comes from the due date.
+
+**My plan.** A person's plan (`prefs.plan` in their personal document) maps a task to `{b, d}`.
+`{b:'back', d}` is "remind me on": the task sits under בהמשך until `d`, then returns to היום by
+itself. The page and `tools/local-server/my-plan.js` both read it; keep them in step.
+`/api/team-today` shows what colleagues planned for today, filtered on the server to projects the
+asker manages, without anyone who turned `shareToday` off. It is closed (`TEAM_TODAY_OPEN` in
+`server.js`, or the app setting `TEAM_TODAY=on`) until the office has been told.
 
 **The register.** `register-link.js` is the client for KKarcDB.Api (KKarcDB on Supabase), signed
 in with a Supabase token. `register-link-ui.js` renders the facts card, the consultants table and

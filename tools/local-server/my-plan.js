@@ -13,12 +13,13 @@ const WHEN = { today: 'היום', tomorrow: 'מחר', week: 'השבוע', later:
 /* where a task was placed: today (or an earlier day still open), this week, later — or nowhere */
 function sectionOf(p, today) {
   if (!p) return null;
+  if (p.b === 'back') return p.d <= today ? 'today' : 'later'; // להזכיר לי ב…: in היום again from its date
   if (p.b === 'later') return 'later';
   if (p.b === 'today' || p.d <= today) return 'today';
   return 'week';
 }
 /* the day it was planned for, when that day has passed and the task is still open (נדחה) */
-const rolledOf = (p, today) => p && p.b !== 'later' && p.d < today ? p.d : null;
+const rolledOf = (p, today) => p && p.b !== 'later' && p.b !== 'back' && p.d < today ? p.d : null;
 function entryFor(when, today) {
   switch (when) {
     case 'today': return { b: 'today', d: today };

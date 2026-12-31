@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const myPlan = require('./my-plan');
+const TaskRules = require('../../task-rules');
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const ACCESS_TTL = 12 * 3600 * 1000;
@@ -48,7 +49,7 @@ const bare = s => norm(s).replace(/[וי]/g, '');
 class ToolError extends Error {}
 
 module.exports = function createMcp(ctx) {
-  const { DATA_DIR, STATIC_ROOT, SITE_MODE, APPS, PROJECTS_DIR, personalFileOf, readJson, writeJsonAtomic, sendJson, readRequestBody, readRequestBuffer, saveAttachment } = ctx;
+  const { DATA_DIR, STATIC_ROOT, SITE_MODE, APPS, PROJECTS_DIR, personalFileOf, readJson, readJsonOrNew = readJson, writeJsonAtomic, sendJson, readRequestBody, readRequestBuffer, saveAttachment } = ctx;
   const STORE_FILE = path.join(DATA_DIR, 'mcp_oauth.json');
   const REGISTRY = APPS['hub-projects'];
 
@@ -96,13 +97,20 @@ module.exports = function createMcp(ctx) {
 
   /* ── which projects: the page's rule (shared or own, then team membership unless admin) ── */
   const fileOf = id => id === PH01_ID ? APPS['project-hub-01'] : path.join(PROJECTS_DIR, id + '.json');
+  const readable = new Map(); // file → its size and time when it was last read whole
+  function isReadable(file) {
+    const st = fs.statSync(file), key = st.size + '-' + st.mtimeMs;
+    if (readable.get(file) !== key) { readJson(file); readable.set(file, key); }
+    return true;
+  }
   function projectsFor(me, reg) {
     const ph = { id: PH01_ID, name: 'אולם ספורט לוד', code: 'PH01', color: '#2563EB', ...(reg.ph01 || {}) };
     const list = [ph, ...(reg.projects || []).filter(p => p.visibility === 'shared' || p.ownerId === me.id)];
     const admin = ROLE_RANK[me.role] >= ROLE_RANK.admin;
     return list.map(p => ({ id: p.id, name: p.name, code: p.code, file: fileOf(p.id) }))
       .filter(p => fs.existsSync(p.file))
-      .filter(p => admin || (readJson(p.file).team || []).some(m => m.staffId === me.id));
+      // one project whose file cannot be read must not stop the others from being listed
+      .filter(p => { try { return admin ? isReadable(p.file) : (readJson(p.file).team || []).some(m => m.staffId === me.id); } catch (e) { return false; } });
   }
   // the page's memberAccess: my own team row with no access set counts as manager
   const managesProject = (doc, me) => (doc.team || []).some(m => m.staffId === me.id && (m.access || 'manager') === 'manager');
@@ -366,6 +374,7 @@ module.exports = function createMcp(ctx) {
           due: t.dueDate || undefined, days_late: late ? myPlan.daysBetween(t.dueDate, today) : undefined,
           planned: p ? myPlan.SECTIONS[myPlan.sectionOf(p, today)] : undefined,
           planned_for: p && p.b === 'tomorrow' && p.d > today ? p.d : undefined,
+          reminder_on: p && p.b === 'back' && p.d > today ? p.d : undefined,
           rolled_from: myPlan.rolledOf(p, today) || undefined,
           update_waiting_days: x.delay != null ? x.delay : undefined,
           shared_with: x.others && x.others.length ? x.others : undefined,
@@ -407,6 +416,45 @@ module.exports = function createMcp(ctx) {
     }
     // as the screen lists a heading: execution items last, each part by deadline
     return rows.sort((a, b) => (a.exec ? 1 : 0) - (b.exec ? 1 : 0) || (a.due || '9').localeCompare(b.due || '9'));
+  }
+  /* היום של הצוות (המשימות שלי): what each colleague planned for today in the projects this person manages.
+     A plan is private, so all the filtering is here: of a colleague's plan only the open tasks under היום, in
+     those projects, leave the server; not the week, not other projects, not personal tasks, and nothing of a
+     person who turned the sharing off (prefs.shareToday === false), who looks like one with no plan. */
+  function teamToday(email, name) {
+    const reg = readJson(REGISTRY), who = { email, name };
+    const c = { me: identify(who, reg), who, reg };
+    const today = todayISO(), roster = [...officeData().staff, ...(Array.isArray(reg.officeStaff) ? reg.officeStaff : [])];
+    const people = new Map(), plans = new Map();
+    const planToday = staffId => {
+      if (plans.has(staffId)) return plans.get(staffId);
+      let plan = null;
+      const mail = String((roster.find(s => s && s.id === staffId) || {}).email || '').trim();
+      if (mail) try {
+        const doc = readJson(personalFileOf({ email: mail }));
+        if (!doc.prefs || doc.prefs.shareToday !== false) plan = planOf(doc);
+      } catch (e) { /* a file that can't be read shares nothing */ }
+      plans.set(staffId, plan);
+      return plan;
+    };
+    for (const p of projectsFor(c.me, reg)) {
+      const doc = migratedExec(readJson(p.file));
+      if (!managesProject(doc, c.me)) continue;
+      const mates = (doc.team || []).filter(m => m.staffId && m.staffId !== c.me.id);
+      for (const m of mates) if (!people.has(m.staffId)) people.set(m.staffId, { id: m.staffId, name: identify({ email: (roster.find(s => s && s.id === m.staffId) || {}).email, name: m.name }, reg).name || m.name || '', tasks: [] });
+      const add = (t, sheetId, exec) => {
+        for (const m of mates) {
+          const plan = planToday(m.staffId), at = plan && plan[p.id + ':' + t.id];
+          if (at && myPlan.sectionOf(at, today) === 'today') people.get(m.staffId).tasks.push({ id: t.id, projectId: p.id, sheetId, title: (t.exNo ? t.exNo + ' ' : '') + (t.title || ''), due: t.dueDate || '', ...(exec ? { exec: true } : {}) });
+        }
+      };
+      eachTask(doc, (t, s) => { if (isOpen(t)) add(t, s.id, false); });
+      const ex = execItemsOf(doc, c, today);
+      for (const t of ex ? ex.open : []) add(t, ex.sheet.id, true);
+    }
+    const out = [...people.values()];
+    out.forEach(x => x.tasks.sort((a, b) => (a.due || '9').localeCompare(b.due || '9')));
+    return out.sort((a, b) => !a.tasks.length - !b.tasks.length || a.name.localeCompare(b.name, 'he'));
   }
   /* one open task to place in the plan: { key, id, title, code } */
   function planTarget(c, personal, x) {
@@ -481,7 +529,8 @@ module.exports = function createMcp(ctx) {
     const task = {
       id: uid(), groupId: group ? group.id : null, title, statusId: 'N',
       priority: pickOption(pris, x.priority, 'priority') || '',
-      discipline: pickOption(discs, x.discipline, 'discipline'),
+      // none given: by the words of the title, like a task added in the page (the page's automations don't run here)
+      discipline: pickOption(discs, x.discipline, 'discipline') || (inSections(doc) ? null : TaskRules.disciplineFor(title, discs).id || null),
       startDate: start, dueDate: due, comment: String(x.note || '').trim(),
       ...(x.description ? { description: esc(x.description).replace(/\n/g, '<br>') } : {}),
       ...(x.mail_url ? { mails: [{ url: String(x.mail_url), added: todayISO() }] } : {}),
@@ -968,7 +1017,7 @@ module.exports = function createMcp(ctx) {
     {
       name: 'create_tasks',
       title: 'Add tasks',
-      description: 'Add one or more tasks to one project. Call get_project first, show the user the list you are about to add (title, stage, discipline, owner, due) and add only after they confirm. Defaults: the project\'s default stage, start today, due in 14 days, status "לא התחיל".',
+      description: 'Add one or more tasks to one project. Call get_project first, show the user the list you are about to add (title, stage, discipline, owner, due) and add only after they confirm. Defaults: the project\'s default stage, start today, due in 14 days, status "לא התחיל", and the discipline by the words of the title (ARCH when no word decides), so omit discipline unless the user names one.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -1155,7 +1204,7 @@ module.exports = function createMcp(ctx) {
         properties: {
           section: { type: 'string', enum: Object.keys(myPlan.SECTIONS), description: 'Only one heading: today (היום), week (השבוע), later (בהמשך)' },
           project: { type: 'string', description: 'Only one project (code, name or id), or "אישי" for the personal tasks' },
-          include_attention: { type: 'boolean', description: 'Also list דורש תשומת לב: late (באיחור), near (יעד קרוב), stuck (עדכון מתעכב), urgent (דחוף). A task already in the plan carries planned' },
+          include_attention: { type: 'boolean', description: 'Also list דורש תשומת לב: late (באיחור), near (יעד קרוב), stuck (תקוע או עדכון מתעכב), urgent (דחוף). A task already in the plan carries planned' },
           include_rest: { type: 'boolean', description: 'Also list the open tasks that are neither planned nor pressing (שאר המשימות)' }
         },
         additionalProperties: false
@@ -1924,7 +1973,7 @@ module.exports = function createMcp(ctx) {
   let store = null;
   function loadStore() {
     if (!store) {
-      store = readJson(STORE_FILE);
+      store = readJsonOrNew(STORE_FILE);
       store.clients = store.clients || {};
       store.codes = store.codes || {};
       store.tokens = store.tokens || {};
@@ -2433,5 +2482,5 @@ document.querySelectorAll('input[type=file]').forEach(function(inp){inp.onchange
     try { authorize(req, res, url, user); } catch (e) { console.error('authorize', e); if (!res.headersSent) sendJson(res, 500, { error: 'server_error' }); }
   }
 
-  return { handlePublic, handleAuthorize, handleConnection, whoAmI, mailContext, runToolAs, mailLog, mailLogEdit, taskLog, projectDoc, attachToTask, execInfo, attachToExec, ToolError, _test: { identify, projectsFor, projList, stagesOf, findStage, officeData, handleRpc } };
+  return { handlePublic, handleAuthorize, handleConnection, whoAmI, teamToday, mailContext, runToolAs, mailLog, mailLogEdit, taskLog, projectDoc, attachToTask, execInfo, attachToExec, ToolError, _test: { identify, projectsFor, projList, stagesOf, findStage, officeData, handleRpc } };
 };

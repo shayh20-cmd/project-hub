@@ -60,3 +60,44 @@ test('a save that removes tasks archives them, backs up first and serves both', 
     s.proc.kill();
   }
 });
+
+test('an empty document never replaces a project, the project list or a personal list', async () => {
+  const s = start();
+  try {
+    await s.ready;
+    const send = (p, body) => fetch(s.base + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+    const good = { '/api/project-hub-01': doc([t('a', 'א')]), '/api/hub-project/ptest01': doc([t('b', 'ב')]), '/api/hub-projects': { projects: [{ id: 'ptest01' }] }, '/api/personal': { tasks: [{ id: 'x' }], prefs: {} } };
+    for (const [p, body] of Object.entries(good)) {
+      assert.strictEqual((await send(p, body)).status, 200);
+      for (const bad of [{}, { error: 'x' }, '', '[]', 'null', ...(body.sheets ? [{ sheets: [] }] : [])]) assert.ok((await send(p, bad)).status >= 400, p + ' ' + JSON.stringify(bad));
+      assert.deepStrictEqual(await (await fetch(s.base + p)).json(), body);
+    }
+    // removing every task is an edit, and stays allowed
+    assert.strictEqual((await send('/api/project-hub-01', doc([]))).status, 200);
+    assert.strictEqual((await send('/api/personal', { tasks: [], prefs: {} })).status, 200);
+  } finally {
+    s.proc.kill();
+  }
+});
+
+test('a file that cannot be read is an error, is not written over, and is set aside', async () => {
+  const s = start();
+  try {
+    await s.ready;
+    fs.mkdirSync(path.join(s.DATA_DIR, 'projects'), { recursive: true });
+    for (const [p, f] of [['/api/project-hub-01', 'project_hub_01.json'], ['/api/hub-projects', 'hub_projects.json'], ['/api/hub-project/ptest01', 'projects/ptest01.json']]) {
+      const file = path.join(s.DATA_DIR, f), broken = '{"sheets":[{"id":"s1"';
+      assert.deepStrictEqual(await (await fetch(s.base + p)).json(), {}); // no file yet: an empty document, as before
+      fs.writeFileSync(file, broken);
+      assert.strictEqual((await fetch(s.base + p)).status, 500);
+      const save = await fetch(s.base + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projects: [], sheets: [{ id: 's' }] }) });
+      assert.strictEqual(save.status, 500);
+      assert.strictEqual(fs.readFileSync(file, 'utf8'), broken);
+      const aside = fs.readdirSync(path.dirname(file)).filter(n => n.startsWith(path.basename(file) + '.unreadable-'));
+      assert.strictEqual(aside.length, 1);
+      assert.strictEqual(fs.readFileSync(path.join(path.dirname(file), aside[0]), 'utf8'), broken);
+    }
+  } finally {
+    s.proc.kill();
+  }
+});

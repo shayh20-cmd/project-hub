@@ -25,7 +25,7 @@ test('the sections and the entries a move writes match the page', () => {
   for (const today of [TODAY, '2030-05-18' /* Saturday */, '2030-05-19' /* Sunday */]) {
     const pg = page(today);
     for (const [when, label] of Object.entries(P.WHEN)) assert.deepStrictEqual(P.entryFor(when, today), pg.planEntryFor(label, today), today + ' ' + when);
-    for (const b of ['today', 'tomorrow', 'week', 'later']) for (const d of ['2030-05-01', '2030-05-14', '2030-05-15', '2030-05-18', '2030-05-25']) {
+    for (const b of ['today', 'tomorrow', 'week', 'later', 'back']) for (const d of ['2030-05-01', '2030-05-14', '2030-05-15', '2030-05-18', '2030-05-25']) {
       assert.strictEqual(P.sectionOf({ b, d }, today), pg.mtpPlanOf({ id: 'x' }, { x: { b, d } }, today), [today, b, d].join(' '));
     }
   }
@@ -34,7 +34,7 @@ test('the sections and the entries a move writes match the page', () => {
 
 test('what needs attention matches the page', () => {
   const pg = page(TODAY);
-  const side = { 'באיחור': 'late', 'היום': 'near', 'מחר': 'near', 'השבוע': 'near', 'תקוע': 'stuck' };
+  const side = { 'באיחור': 'late', 'היום': 'near', 'מחר': 'near', 'השבוע': 'near', 'תקוע': 'stuck', 'עדכון מתעכב': 'stuck' };
   const histories = [
     [], [{ id: 'a', date: '2030-05-01', status: 'sent' }], [{ id: 'a', date: '2030-05-13', status: 'sent' }], [{ id: 'a', date: '2030-05-01', status: 'approved' }],
     [{ id: 'a', date: '2030-04-01', status: 'sent' }, { id: 'b', date: '2030-05-13', status: 'update', countDays: false }],

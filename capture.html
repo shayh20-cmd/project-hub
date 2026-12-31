@@ -196,25 +196,12 @@ footer .keys{font-size:11px; color:var(--text-3)}
   <div class="sub" id="doneSub"></div>
 </div>
 
+<script src="/task-rules.js"></script>
 <script>
 'use strict';
 /* the project is chosen at runtime — see apiFor() */
 
 /* ---- mirrored logic (copy in tests/capture-logic.test.js) ---- */
-/* Hints are matched against whole words, never raw substrings: "אש" sits inside
-   "מאשרת" and "מים" inside "ההסכמים", so substring matching guessed nonsense.
-   A hint of 4+ chars may match a word prefix (קונסטרוקצ → קונסטרוקציה);
-   shorter ones must equal the word outright. */
-const DISC_HINTS = [
-  ['STRC', ['קונסטרוקצ','בטון','יסודות','שלד']],
-  ['ELEC', ['חשמל','תאורה','מתח']],
-  ['PLUM', ['אינסטלצ','סניטר','ביוב','ניקוז','מים']],
-  ['SAFE', ['בטיחות','כיבוי','מתזים','ספרינקלר']],
-  ['HVAC', ['מיזוג','אוורור','vrf']],
-  ['TRAF', ['תנועה','חניה','חנייה','חניון']],
-  ['LAND', ['נוף','גינון']],
-  ['ACSS', ['נגישות']],
-];
 function stemWord(w){
   // Hebrew clitic prefixes (ה ו ב ל כ מ ש) glue onto nouns: "לקונסטרוקציה" vs "קונסטרוקציה".
   return (w.length >= 4 && 'הובלכמש'.indexOf(w[0]) !== -1) ? w.slice(1) : w;
@@ -246,16 +233,9 @@ function matchTasks(text, tasks){
     .slice(0, 3)
     .map(x => x.t);
 }
+/* the discipline by the words of the text — task-rules.js, the same rules as in the hub */
 function guessDiscipline(text, disciplines){
-  const has = id => (disciplines||[]).some(d => d.id === id);
-  const words = [];
-  variantsOf(text).forEach(v => v.forEach(w => words.push(w.toLowerCase())));
-  for (const [id, hints] of DISC_HINTS) {
-    if (!has(id)) continue;
-    const hit = hints.some(h => words.some(w => w === h || (h.length >= 4 && w.indexOf(h) === 0)));
-    if (hit) return id;
-  }
-  return has('ARCH') ? 'ARCH' : ((disciplines||[])[0]||{}).id || '';
+  return TaskRules.disciplineFor(text, disciplines).id || ((disciplines||[])[0]||{}).id || '';
 }
 function routeCapture({status, taskId, kind}){
   if (kind === 'principle') return 'principle';

@@ -75,10 +75,10 @@ const mailNote = mail => 'מהמייל: ' + [mail.from.name || mail.from.email, 
 
 module.exports = function createOutlook(ctx) {
   const { DATA_DIR, STATIC_ROOT, SITE_MODE, LOCAL_USER_NAME, readJson, writeJsonAtomic, sendJson, readRequestBody, readRequestBuffer, saveAttachment, mcp } = ctx;
-  const tokens = createTokens(path.join(DATA_DIR, 'outlook_tokens.json'), { readJson, writeJsonAtomic }, 'pho_');
+  const tokens = createTokens(path.join(DATA_DIR, 'outlook_tokens.json'), { readJson: ctx.readJsonOrNew || readJson, writeJsonAtomic }, 'pho_');
   // the filing helper's own key (Settings → תיוק מהיר), apart from the add-in's: issuing one never ends the other. It
   // opens only what the helper calls; a helper installed with the add-in's key goes on working with it.
-  const helperTokens = createTokens(path.join(DATA_DIR, 'filing_helper_tokens.json'), { readJson, writeJsonAtomic }, 'phf_');
+  const helperTokens = createTokens(path.join(DATA_DIR, 'filing_helper_tokens.json'), { readJson: ctx.readJsonOrNew || readJson, writeJsonAtomic }, 'phf_');
   const HELPER_ROUTES = ['/api/outlook/me', '/api/outlook/filing-next', '/api/outlook/inbox-batch'];
   const LINKS = path.join(DATA_DIR, 'outlook_links.json');
   const now = () => new Date().toISOString();
