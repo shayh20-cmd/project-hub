@@ -374,6 +374,7 @@ module.exports = function createMcp(ctx) {
           due: t.dueDate || undefined, days_late: late ? myPlan.daysBetween(t.dueDate, today) : undefined,
           planned: p ? myPlan.SECTIONS[myPlan.sectionOf(p, today)] : undefined,
           planned_for: p && p.b === 'tomorrow' && p.d > today ? p.d : undefined,
+          reminder_on: p && p.b === 'back' && p.d > today ? p.d : undefined,
           rolled_from: myPlan.rolledOf(p, today) || undefined,
           update_waiting_days: x.delay != null ? x.delay : undefined,
           shared_with: x.others && x.others.length ? x.others : undefined,
@@ -415,6 +416,45 @@ module.exports = function createMcp(ctx) {
     }
     // as the screen lists a heading: execution items last, each part by deadline
     return rows.sort((a, b) => (a.exec ? 1 : 0) - (b.exec ? 1 : 0) || (a.due || '9').localeCompare(b.due || '9'));
+  }
+  /* היום של הצוות (המשימות שלי): what each colleague planned for today in the projects this person manages.
+     A plan is private, so all the filtering is here: of a colleague's plan only the open tasks under היום, in
+     those projects, leave the server; not the week, not other projects, not personal tasks, and nothing of a
+     person who turned the sharing off (prefs.shareToday === false), who looks like one with no plan. */
+  function teamToday(email, name) {
+    const reg = readJson(REGISTRY), who = { email, name };
+    const c = { me: identify(who, reg), who, reg };
+    const today = todayISO(), roster = [...officeData().staff, ...(Array.isArray(reg.officeStaff) ? reg.officeStaff : [])];
+    const people = new Map(), plans = new Map();
+    const planToday = staffId => {
+      if (plans.has(staffId)) return plans.get(staffId);
+      let plan = null;
+      const mail = String((roster.find(s => s && s.id === staffId) || {}).email || '').trim();
+      if (mail) try {
+        const doc = readJson(personalFileOf({ email: mail }));
+        if (!doc.prefs || doc.prefs.shareToday !== false) plan = planOf(doc);
+      } catch (e) { /* a file that can't be read shares nothing */ }
+      plans.set(staffId, plan);
+      return plan;
+    };
+    for (const p of projectsFor(c.me, reg)) {
+      const doc = migratedExec(readJson(p.file));
+      if (!managesProject(doc, c.me)) continue;
+      const mates = (doc.team || []).filter(m => m.staffId && m.staffId !== c.me.id);
+      for (const m of mates) if (!people.has(m.staffId)) people.set(m.staffId, { id: m.staffId, name: identify({ email: (roster.find(s => s && s.id === m.staffId) || {}).email, name: m.name }, reg).name || m.name || '', tasks: [] });
+      const add = (t, sheetId, exec) => {
+        for (const m of mates) {
+          const plan = planToday(m.staffId), at = plan && plan[p.id + ':' + t.id];
+          if (at && myPlan.sectionOf(at, today) === 'today') people.get(m.staffId).tasks.push({ id: t.id, projectId: p.id, sheetId, title: (t.exNo ? t.exNo + ' ' : '') + (t.title || ''), due: t.dueDate || '', ...(exec ? { exec: true } : {}) });
+        }
+      };
+      eachTask(doc, (t, s) => { if (isOpen(t)) add(t, s.id, false); });
+      const ex = execItemsOf(doc, c, today);
+      for (const t of ex ? ex.open : []) add(t, ex.sheet.id, true);
+    }
+    const out = [...people.values()];
+    out.forEach(x => x.tasks.sort((a, b) => (a.due || '9').localeCompare(b.due || '9')));
+    return out.sort((a, b) => !a.tasks.length - !b.tasks.length || a.name.localeCompare(b.name, 'he'));
   }
   /* one open task to place in the plan: { key, id, title, code } */
   function planTarget(c, personal, x) {
@@ -2442,5 +2482,5 @@ document.querySelectorAll('input[type=file]').forEach(function(inp){inp.onchange
     try { authorize(req, res, url, user); } catch (e) { console.error('authorize', e); if (!res.headersSent) sendJson(res, 500, { error: 'server_error' }); }
   }
 
-  return { handlePublic, handleAuthorize, handleConnection, whoAmI, mailContext, runToolAs, mailLog, mailLogEdit, taskLog, projectDoc, attachToTask, execInfo, attachToExec, ToolError, _test: { identify, projectsFor, projList, stagesOf, findStage, officeData, handleRpc } };
+  return { handlePublic, handleAuthorize, handleConnection, whoAmI, teamToday, mailContext, runToolAs, mailLog, mailLogEdit, taskLog, projectDoc, attachToTask, execInfo, attachToExec, ToolError, _test: { identify, projectsFor, projList, stagesOf, findStage, officeData, handleRpc } };
 };

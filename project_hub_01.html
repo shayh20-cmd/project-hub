@@ -1436,6 +1436,19 @@ html[data-appearance="dark"] .adm-err{color:#F87171;}
 .mtp-plink{border:none;background:none;color:var(--accent);font-family:inherit;font-size:11.5px;cursor:pointer;padding:0 2px;}
 .mtp-popt .mtp-plink{opacity:0;}.mtp-popt:hover .mtp-plink{opacity:1;}
 .mtp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:4px 24px 40px;align-items:stretch;overflow:auto;}
+.mtp.one-side{grid-template-columns:minmax(0,920px);}
+.mtp-pline{display:flex;align-items:flex-start;gap:10px;padding-inline-end:24px;}.mtp-pline .mtp-pbar{flex:1;min-width:0;}
+.mtp-sides{display:inline-flex;gap:6px;padding-top:4px;margin-inline-start:auto;flex-shrink:0;}
+.mtp-side-b{border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text-2);font:inherit;font-size:12px;padding:4px 10px;cursor:pointer;white-space:nowrap;}
+.mtp-side-b:hover{border-color:var(--accent);color:var(--accent);}
+.mtp-side-b.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
+@media (max-width:900px){.mtp-pline{flex-direction:column-reverse;align-items:stretch;gap:0;padding:0;}.mtp-sides{padding:4px 24px 6px;margin:0;}.mtp-side-b{flex:1;min-height:34px;}}
+.mtp-hid{padding:0 24px 8px;margin-top:-2px;}
+.mtp-hid-b{border:none;background:none;padding:2px 0;font:inherit;font-size:12px;color:var(--text-2);cursor:pointer;}
+.mtp-hid-b .mtp-plink{margin-inline-start:8px;}
+.mtp-hid-l{max-width:720px;margin-top:4px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--bg);}
+.mtp-hid-l .mtp-row{display:grid;gap:5px;}
+.mtp-hid-f{display:flex;gap:14px;flex-wrap:wrap;padding:2px;}.mtp-hid-f .mtp-plink{padding:2px 0;}
 @media (max-width:900px){.mtp{grid-template-columns:minmax(0,1fr);}}
 .mtp-pane{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;min-width:0;}
 .mtp-plan{border-top:3px solid var(--accent);}
@@ -1486,6 +1499,20 @@ html[data-appearance="dark"] .mtp-ask-s{color:#FBBF24;}html[data-appearance="dar
 .mtp-pop-item.on{font-weight:700;}
 .mtp-pop-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
 .mtp-pop-check{width:14px;flex-shrink:0;color:var(--accent);}
+.mtp-act.mtp-clock{display:inline-flex;align-items:center;justify-content:center;}
+.mtp-c-act .mtp-pop-wrap{width:auto;}
+.mtp-pop-btn:focus-visible .mtp-clock,.mtp-pop-btn[aria-expanded="true"] .mtp-clock{opacity:1;}
+.mtp-pop-h{padding:6px 10px 4px;font-size:12px;font-weight:700;color:var(--text-2);}
+.mtp-pop-d{margin-inline-start:auto;padding-inline-start:16px;color:var(--text-3);font-size:11.5px;}
+.mtp-pop-date input{margin-inline-start:auto;font:inherit;font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);padding:2px 5px;width:124px;}
+.mtp-pop-note{max-width:230px;padding:6px 10px;font-size:11.5px;color:var(--text-3);border-top:1px solid var(--border);margin-top:4px;}
+.mtp-back{display:inline-flex;align-items:center;gap:3px;flex-shrink:0;font-size:11px;color:var(--accent);white-space:nowrap;}
+.mtp-exmain>.mtp-title{flex:0 1 auto;}
+.mtp-team-day .mtp-rest-h{font-size:12.5px;}
+.mtp-td{padding:2px 2px 6px;}.mtp-td-h{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:2px;}
+.mtp-td-r{display:flex;align-items:center;gap:7px;padding:3px 0;padding-inline-start:26px;font-size:12.5px;min-width:0;}
+.mtp-td-r .mtp-td-t{font-weight:400;}
+.mtp-share{margin-top:4px;padding:4px 2px;}
 .mtp-pop-sep{height:1px;background:var(--border);margin:4px 0;}
 .mtp-exsep{display:flex;align-items:center;gap:8px;margin:8px 2px 4px;font-size:10.5px;font-weight:600;color:var(--text-3);}
 .mtp-exsep::after{content:'';flex:1;border-top:1px dashed var(--border-strong);}
@@ -3495,10 +3522,11 @@ function planDateBucket(t,today){const d=t.dueDate;const started=!!t.startDate&&
 if(d){if(d<today)return'באיחור';if(d===today)return'היום';if(d===isoPlusDays(today,1))return'מחר';if(d<=weekEndOf(today))return'השבוע';return started?'השבוע':'בהמשך';}
 if(started)return'השבוע';return t.startDate?'בהמשך':'לא מתוכנן';}
 function planBucketOf(t,plan,today){const p=plan&&plan[planKeyOf(t)];const auto=planDateBucket(t,today);if(!p)return auto;
+if(p.b==='back')return p.d<=today?'היום':'בהמשך';/* להזכיר לי ב…: out of היום until its date, whatever the deadline */
 const mine=p.b==='later'?'בהמשך':p.d<today||p.b==='today'||p.d===today?'היום':p.b==='tomorrow'?'מחר':'השבוע';
 if(mine==='היום')return'היום';return PLAN_BUCKETS.indexOf(auto)<PLAN_BUCKETS.indexOf(mine)?auto:mine;}
 /* a plan for a day that has passed, the task still open — shown as נדחה */
-const planRolledOf=(t,plan,today)=>{const p=plan&&plan[planKeyOf(t)];return!!p&&p.b!=='later'&&p.d<today?p.d:null;};
+const planRolledOf=(t,plan,today)=>{const p=plan&&plan[planKeyOf(t)];return!!p&&p.b!=='later'&&p.b!=='back'&&p.d<today?p.d:null;};
 const planEntryFor=(bucket,today)=>bucket==='היום'?{b:'today',d:today}:bucket==='מחר'?{b:'tomorrow',d:isoPlusDays(today,1)}:bucket==='השבוע'?{b:'week',d:weekEndOf(today)}:bucket==='בהמשך'?{b:'later',d:today}:null;
 const PlanCtx=React.createContext(null);
 /* the plan as last rendered — filters that only get the task read it */let PLAN_LIVE={};
@@ -3511,7 +3539,7 @@ const setPlan=(t,bucket)=>{const k=planKeyOf(t);const entry=planEntryFor(bucket,
 /* the order a user dragged the bucket headers into (באיחור / תקוע / ...), per grouping field */
 const bucketOrder=doc&&doc.prefs&&doc.prefs.bucketOrder||{};
 const setBucketOrder=(field,order)=>{const apply=d=>({...d,prefs:{...(d&&d.prefs||{}),bucketOrder:{...(d&&d.prefs&&d.prefs.bucketOrder||{}),[field]:order}}});setDoc(d=>apply(d||{tasks:[],prefs:{}}));updatePersonal(apply).catch(()=>{});};
-const setPlanEntry=(t,entry)=>{const k=planKeyOf(t);const apply=d=>{const cur={...(d&&d.prefs&&d.prefs.plan||{})};if(entry)cur[k]=entry;else delete cur[k];return{...d,prefs:{...(d&&d.prefs||{}),plan:cur}};};setDoc(d=>apply(d||{tasks:[],prefs:{}}));updatePersonal(apply).catch(()=>{});};const value={plan,ready:!!doc,setPlan,setPlanEntry,bucketOrder,setBucketOrder,isManual:t=>!!plan[planKeyOf(t)],bucketOf:t=>planBucketOf(t,plan,todayISO()),rolledOf:t=>planRolledOf(t,plan,todayISO()),plannedToday:t=>{const p=plan[planKeyOf(t)];return!!p&&p.b!=='later'&&(p.b==='today'||p.d<=todayISO());}};
+const setPlanEntry=(t,entry)=>{const k=planKeyOf(t);const apply=d=>{const cur={...(d&&d.prefs&&d.prefs.plan||{})};if(entry)cur[k]=entry;else delete cur[k];return{...d,prefs:{...(d&&d.prefs||{}),plan:cur}};};setDoc(d=>apply(d||{tasks:[],prefs:{}}));updatePersonal(apply).catch(()=>{});};const value={plan,ready:!!doc,setPlan,setPlanEntry,bucketOrder,setBucketOrder,isManual:t=>!!plan[planKeyOf(t)],bucketOf:t=>planBucketOf(t,plan,todayISO()),rolledOf:t=>planRolledOf(t,plan,todayISO()),plannedToday:t=>{const p=plan[planKeyOf(t)];return!!p&&p.b!=='later'&&(p.b==='today'||p.d<=todayISO());/* a reminder (back) counts from its day on */}};
 return React.createElement(PlanCtx.Provider,{value},children);}/* completed tasks fold into a הושלמו row — except in המשימות שלי, where they stay in place *//* the user's choice (a checkbox in every list toolbar): completed tasks in their own section, or in place among the rest */window.__doneSep=(()=>{try{return localStorage.getItem('ph-done-separate')!=='0';}catch(e){return true;}})();/* Dragging a column edge to the edge of the screen: the list scrolls along, and the extra scroll counts toward the new width — otherwise the last column can't grow past the window */const colDragScroll=(anchor,onTick)=>{let sc=null;for(let n=anchor;n&&n!==document.body;n=n.parentElement){const o=getComputedStyle(n).overflowX;if(o==='auto'||o==='scroll'){sc=n;break;}}if(!sc)return{extra:()=>0,track:()=>{},stop:()=>{}};const s0=sc.scrollLeft;let x=null;const timer=setInterval(()=>{if(x==null)return;const r=sc.getBoundingClientRect();if(x<r.left+40)sc.scrollLeft-=10;else if(x>r.right-40)sc.scrollLeft+=10;else return;onTick();},16);return{extra:()=>IS_LTR()?sc.scrollLeft-s0:s0-sc.scrollLeft,track:ev=>{x=ev.clientX;},stop:()=>clearInterval(timer)};};const setDoneSepPref=on=>{window.__doneSep=on;try{localStorage.setItem('ph-done-separate',on?'1':'0');}catch(e){}window.dispatchEvent(new Event('ph-done-sep'));};function DoneSepToggle(){const[on,setOn]=useState(window.__doneSep!==false);return/*#__PURE__*/React.createElement("label",{className:"sp-nav-item",style:{cursor:'pointer'},title:"משימות שהושלמו מוצגות בסקשן נפרד בתחתית הרשימה"},/*#__PURE__*/React.createElement("input",{type:"checkbox",checked:on,onChange:e=>{setOn(e.target.checked);setDoneSepPref(e.target.checked);},style:{cursor:'pointer',width:14,height:14,accentColor:'var(--accent)',flexShrink:0}}),"משימות שהושלמו בנפרד");}const isDoneBase=(sheet,t)=>sheet.id!=='__mytasks'&&taskStatusEff(t)==='C';const inDoneSec=(sheet,t)=>window.__doneSep!==false&&isDoneBase(sheet,t);/* a row can carry its own status list (המשימות שלי: each task its project's) */function TaskRow(props){const lists=useContext(ListsCtx);const el=React.createElement(TaskRowInner,props);return lists.statusesOf?React.createElement(ListsCtx.Provider,{value:{...lists,statuses:lists.statusesOf(props.task)||lists.statuses}},el):el;}function TaskRowInner({task,onUpdate,onCellUpdate=null,onDelete,autoFocus=false,fields=[],visibleColIds=[],daysThreshold=null,sortState=null,onTaskDragStart,onTaskDragEnd,taskDragSrc,taskDragTarget,taskDragInto=false,onTaskNest=null,subDrag=null,onSubDragStart=null,onTaskDragOver,onTaskDrop,selectedIds,onSelect,onDuplicate,onShowDetail,expandSignal,onCollapseAll,rowCls=''}){const extraCells=useContext(ExtraCellsCtx);const linkCtx=useContext(TrackLinkCtx);const linkOpen=useRef(null);const stageOpen=useRef(null);const stageCtx=useContext(StageCtx);const checklist=isReqRow(linkCtx,task);const linkedTasks=checklist?linkCtx.linkedTo(task.id):[];const ownUpdates=checklist?task.events||[]:[];const hasLinkRows=linkedTasks.length>0||ownUpdates.length>0;const planCtx=useContext(PlanCtx);/* ☀ = I chose today (or an earlier day still open), not a task its deadline pulled into היום */const plannedToday=!!planCtx&&planCtx.plannedToday(task);/* a value changed in a column cell — with several tasks selected it applies to all of them */const cellUpdate=onCellUpdate||onUpdate;/* the row drags only from its ⠿ handle, so text in it can be selected */const[dragArmed,setDragArmed]=useState(false);useEffect(()=>{if(!dragArmed)return;const off=()=>setDragArmed(false);window.addEventListener('mouseup',off);return()=>window.removeEventListener('mouseup',off);},[dragArmed]);const[editTitle,setEditTitle]=useState(autoFocus);useEffect(()=>{if(autoFocus)setEditTitle(true);},[autoFocus]);const[title,setTitle]=useState(task.title);const[panelSubId,setPanelSubId]=useState(null);const events=task.events||[];const isProcess=events.length>0;const[expanded,setExpandedRaw]=useState(()=>getExpandedTaskIds().has(task.id));const setExpanded=valOrFn=>setExpandedRaw(prev=>{const next=typeof valOrFn==='function'?valOrFn(prev):valOrFn;setTaskExpandedPersisted(task.id,next);return next;});useEffect(()=>{if(expandSignal&&expandSignal.ids.has(task.id))setExpanded(expandSignal.expand);},[expandSignal]);const[addingSub,setAddingSub]=useState(false);const[taskMenuPos,setTaskMenuPos]=useState(null);const inputRef=useRef(null);useEffect(()=>{if(autoFocus&&inputRef.current)inputRef.current.focus();},[]);useEffect(()=>{if(editTitle&&inputRef.current)inputRef.current.focus();},[editTitle]);const{priorities}=useContext(ListsCtx);/* Sort subtask array by active sortState — mirrors top-level sort logic */const sortSubtasks=arr=>{const order=Object.fromEntries([...priorities.map((p,i)=>[p.id,i]),['',priorities.length]]);return[...arr].sort((a,b)=>{if(!!a.done!==!!b.done)return a.done?1:-1;if(!sortState?.length)return 0;for(const{column,dir}of sortState){const va=column==='priority'?order[a.priority??'']:a[column]??'';const vb=column==='priority'?order[b.priority??'']:b[column]??'';const cmp=va<vb?-1:va>vb?1:0;if(cmp!==0)return dir==='asc'?cmp:-cmp;}return 0;});};/* תקוע is only ever chosen by a person: nothing here works it out from dates or updates */const _baseStatusId=taskStatusEff(task);const taskEffectiveStatusId=_baseStatusId;const commitTitle=()=>{if(title.trim())onUpdate({...task,title:title.trim()});else onDelete();setEditTitle(false);};const subtasks=task.subtasks||[];const doneCount=subtasks.filter(s=>s.done).length;const addSubtask=()=>{setAddingSub(true);setExpanded(true);};const addSubTitled=t=>onUpdate({...task,subtasks:[...subtasks,{id:uid(),title:t,done:false,statusId:'N',priority:'',discipline:'',events:[]}]});const updateSubtask=s=>onUpdate({...task,subtasks:subtasks.map(x=>x.id===s.id?s:x)});const addSubToMain=sub=>{/* Add sub into the process subtask's own subtasks (not top-level) */const procSub=subtasks.find(s=>s.id===panelSubId);if(!procSub)return;const nested=procSub.subtasks||[];if(nested.find(x=>x.id===sub.id))return;// already there
 const updated={...procSub,subtasks:[...nested,sub]};updateSubtask(updated);};const deleteSubtask=async id=>{const s=subtasks.find(x=>x.id===id);if(s?.isPrinciple&&!(await askConfirm(PRINCIPLE_UNLINK_CONFIRM_SUBTASK)))return;onUpdate({...task,subtasks:subtasks.filter(x=>x.id!==id)});};return/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("tr",{className:`t-row${_baseStatusId==='C'?' task-done':''}${taskPausedNow(task.id)?' t-hold':''}${expanded?' t-expanded':''}${taskDragSrc===task.id?' t-drag-src':''}${taskDragTarget===task.id?taskDragInto?' t-drag-into':' t-drag-over':''}${selectedIds?.has(task.id)?' t-selected':''}${rowCls}`,"data-task-id":task.id,draggable:dragArmed,onDragStart:e=>{e.stopPropagation();e.dataTransfer.effectAllowed='move';onTaskDragStart?.(task.id);},onDragEnd:e=>{e.stopPropagation();setDragArmed(false);onTaskDragEnd?.();},onDragOver:e=>{e.preventDefault();e.stopPropagation();/* the middle of the row drops into the task (as subtasks); its top and bottom edges reorder */const r=e.currentTarget.getBoundingClientRect();const into=!!onTaskNest&&!checklist&&e.clientY>r.top+r.height*.28&&e.clientY<r.bottom-r.height*.28;onTaskDragOver?.(task.id,into);},onDrop:e=>{e.preventDefault();e.stopPropagation();if(taskDragTarget===task.id&&taskDragInto&&onTaskNest)onTaskNest(task.id);else onTaskDrop?.(task.id);},onClick:e=>{if(e.target.closest('button,input,textarea,select,a,[contenteditable]'))return;onSelect?.(task.id,e.ctrlKey||e.metaKey);},
 /* Right-click opens the same menu as the 3-dot button, at the cursor instead of the button's own position. */
@@ -16627,6 +16655,7 @@ function stuckAnswerUndo(task, before, after) {
 const mtpPlanOf = (t, plan, today) => {
   const p = plan && plan[planKeyOf(t)];
   if (!p) return null;
+  if (p.b === 'back') return p.d <= today ? 'today' : 'later';
   if (p.b === 'later') return 'later';
   if (p.b === 'today' || p.d <= today) return 'today';
   return 'week';
@@ -16723,6 +16752,123 @@ function MtpPop({
     style: pos
   }, children(close)));
 }
+const MtpClock = () => React.createElement('svg', { width: 13, height: 13, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, React.createElement('circle', { cx: 8, cy: 8, r: 6.5 }), React.createElement('path', { d: 'M8 4.4V8l2.4 1.6' }));
+/* the date a reminder brings a task back on, while that day is still ahead */
+const mtpBackOf = (t, plan, today) => {
+  const p = plan && plan[planKeyOf(t)];
+  return p && p.b === 'back' && p.d > today ? p.d : null;
+};
+/* להזכיר לי ב…: takes a task out of my היום until a date, and it comes back by itself. Only my plan changes. */
+function MtpRemind({ t, onRemind }) {
+  const h = React.createElement, today = todayISO();
+  const opts = [['מחר', isoPlusDays(today, 1)], ['בתחילת השבוע', isoPlusDays(weekEndOf(today), 1)], ['בעוד שבוע', isoPlusDays(today, 7)]].filter((o, i, l) => l.findIndex(x => x[1] === o[1]) === i);
+  return h(MtpPop, {
+    label: h("span", { className: "mtp-act mtp-clock" }, h(MtpClock)),
+    title: "להזכיר לי ב…"
+  }, close => h(React.Fragment, null, h("div", { className: "mtp-pop-h" }, "להזכיר לי ב…"), opts.map(([label, d]) => h("button", {
+    key: label,
+    type: "button",
+    role: "option",
+    "aria-selected": false,
+    className: "mtp-pop-item",
+    onClick: () => {
+      close();
+      onRemind(t, d);
+    }
+  }, h("span", null, label), h("span", { className: "mtp-pop-d" }, mtpDate(d)))), h("label", { className: "mtp-pop-item mtp-pop-date" }, h("span", null, "תאריך אחר"), h("input", {
+    type: "date",
+    min: isoPlusDays(today, 1),
+    "aria-label": "תאריך אחר",
+    onChange: e => {
+      const v = e.target.value;
+      if (v > today && v < '2100') {
+        close();
+        onRemind(t, v);
+      }
+    }
+  })), h("div", { className: "mtp-pop-note" }, "יורדת מ\"היום\" שלך וחוזרת לבד. היעד לא זז.")));
+}
+const MtpBackTag = ({ d }) => React.createElement("span", {
+  className: "mtp-back",
+  title: tx('חוזרת ל"היום" ב־{d}', { d: mtpDate(d) })
+}, React.createElement(MtpClock), mtpDate(d));
+/* one small line for what the hidden projects keep off the screen: the tasks due today, and on a click the late ones too */
+function MtHiddenLine({ list, render, onShowProjects }) {
+  const h = React.createElement, today = todayISO();
+  const [open, setOpen] = useState(false);
+  const [late, setLate] = useState(false);
+  const due = list.filter(t => t.dueDate === today), past = list.filter(t => t.dueDate && t.dueDate < today);
+  if (!due.length) return null;
+  return h("div", { className: "mtp-hid" }, h("button", {
+    type: "button",
+    className: "mtp-hid-b",
+    "aria-expanded": open,
+    onClick: () => setOpen(o => !o)
+  }, h("span", null, due.length === 1 ? 'משימה מוסתרת אחת ליעד היום' : tx('{n} משימות מוסתרות ליעד היום', { n: due.length })), h("span", { className: "mtp-plink" }, open ? "סגור" : "הצג")), open && h("div", { className: "mtp-hid-l" }, due.map(render), late && past.map(render), h("div", { className: "mtp-hid-f" }, !late && past.length > 0 && h("button", {
+    type: "button",
+    className: "mtp-plink",
+    onClick: () => setLate(true)
+  }, past.length === 1 ? 'ועוד מוסתרת אחת שכבר באיחור' : tx('ועוד {n} מוסתרות שכבר באיחור', { n: past.length })), h("button", {
+    type: "button",
+    className: "mtp-plink",
+    onClick: onShowProjects
+  }, "החזר את הפרויקטים לתצוגה"))));
+}
+/* one side of the screen, or both: a second click on the same button brings the other side back */
+function MtSideButtons({ side, onSide }) {
+  const h = React.createElement;
+  return h("div", { className: "mtp-sides", role: "group", "aria-label": "מה להציג" }, [['plan', 'רק התכנון שלי'], ['attn', 'דורש תשומת לב']].map(([id, label]) => h("button", {
+    key: id,
+    type: "button",
+    className: 'mtp-side-b' + (side === id ? ' on' : ''),
+    "aria-pressed": side === id,
+    title: side === id ? 'לחיצה נוספת מחזירה את שני הצדדים' : 'מציג רק את הצד הזה',
+    onClick: () => onSide(side === id ? '' : id)
+  }, label)));
+}
+/* היום של הצוות: what colleagues planned for today, in the projects I manage. The server decides what is sent
+   (teamToday in mcp.js): only today's tasks, only of those projects, and nothing of a person who turned it off.
+   Until the office is told about it the server answers open: false and nothing of this shows. */
+function useTeamToday(on) {
+  const [day, setDay] = useState(null);
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    const load = () => {
+      if (!document.hidden) fetch('/api/team-today').then(r => r.ok ? r.json() : null).then(d => alive && d && setDay(d)).catch(() => {});
+    };
+    load();
+    const iv = setInterval(load, 60000);
+    window.addEventListener('focus', load);
+    return () => {
+      alive = false;
+      clearInterval(iv);
+      window.removeEventListener('focus', load);
+    };
+  }, [on]);
+  return day && day.open ? day : null;
+}
+function MtTeamDay({ day, projects, show, open, onOpen, share, onShare, onTask }) {
+  const h = React.createElement, today = todayISO();
+  const people = day.people.map(p => ({ ...p, tasks: p.tasks.filter(t => projects.some(x => x.id === t.projectId)) }));
+  const n = people.reduce((a, p) => a + p.tasks.length, 0);
+  const av = p => h("span", { key: p.id, className: "mtp-av", style: { background: staffColor(p.id) }, title: p.name, "data-i18n-skip": "" }, staffInitials(p.name || '?'));
+  return h("div", { className: "mtp-sec mtp-a-rest mtp-team-day" }, show && day.people.length > 0 && h("button", {
+    type: "button",
+    className: "mtp-sec-h mtp-rest-h",
+    "aria-expanded": open,
+    onClick: () => onOpen(!open)
+  }, h("span", { className: 'mtp-chev' + (open ? ' open' : ''), "aria-hidden": "true" }, "▸"), h("span", null, "היום של הצוות"), h("span", { className: "mtp-n" }, n), h("span", { className: "mtp-avs" }, people.filter(p => p.tasks.length).slice(0, 6).map(av)), h("span", { className: "mtp-pane-s" }, "רק בפרויקטים בניהולך")), show && open && people.map(p => h("div", { key: p.id, className: "mtp-td" }, h("div", { className: "mtp-td-h" }, av(p), h("b", { "data-i18n-skip": "" }, p.name), !p.tasks.length && h("span", { className: "mtp-pane-s" }, "אין תכנון להצגה")), p.tasks.map(t => {
+    const due = mtpDueTag({ dueDate: t.due }, today);
+    const x = projects.find(q => q.id === t.projectId);
+    return h("div", { key: t.projectId + ':' + t.id, className: "mtp-td-r" }, h("span", {
+      className: "sb-proj-badge mt-badge",
+      style: { background: hexBg(x.color), color: x.color, border: `1px solid ${x.color}40` },
+      title: x.name,
+      "data-i18n-skip": ""
+    }, x.code), h("button", { type: "button", className: "mtp-title mtp-td-t", "data-i18n-skip": "", title: t.title, onClick: () => onTask(t) }, t.title || '—'), due && h("span", { className: 'mtp-tag ' + due.cls }, due.text));
+  }))), h("label", { className: "mtp-uchk mtp-share" }, h("input", { type: "checkbox", checked: share, onChange: e => onShare(e.target.checked) }), share ? "מנהלי הפרויקטים רואים מה תכננתי להיום" : "התכנון שלי להיום לא מוצג לאף אחד"));
+}
 function MtpRow({
   t,
   pri,
@@ -16741,7 +16887,9 @@ function MtpRow({
   onPlan,
   onDone,
   note,
-  meBadge = null
+  meBadge = null,
+  back = null,
+  onRemind = null
 }) {
   const h = React.createElement;
   const due = mtpDueTag(t, today);
@@ -16749,7 +16897,7 @@ function MtpRow({
   return h("div", {
     className: 'mtp-row' + (planned && !inPlan ? ' is-planned' : '') + (showWho ? ' with-who' : '') + (inPlan ? ' in-plan' : ''),
     style: {
-      gridTemplateColumns: ['12px', '40px', 'minmax(0,1fr)', showStage && '118px', '44px', showWho && '44px', '92px', inPlan ? '48px' : canEdit ? '76px' : '64px'].filter(Boolean).join(' ')
+      gridTemplateColumns: ['12px', '40px', 'minmax(0,1fr)', showStage && '118px', '44px', showWho && '44px', '92px', inPlan ? onRemind ? '72px' : '48px' : canEdit ? '76px' : '64px'].filter(Boolean).join(' ')
     },
     draggable: canEdit,
     onDragStart: e => {
@@ -16776,6 +16924,14 @@ function MtpRow({
       title: t.title,
       onClick: () => onOpen(t)
     }, t.title || '—');
+    const stuck = !t.__exec && !note && taskStatusEff(t) === 'S';
+    if (stuck || back && inPlan && !t.__exec) return h("span", {
+      className: "mtp-exmain"
+    }, btn, stuck && h("span", {
+      className: "mtp-tag stuck"
+    }, "תקוע"), back && inPlan && h(MtpBackTag, {
+      d: back
+    }));
     if (!t.__exec) return btn;
     const ty = execItemView(t, today).type;
     return h("span", {
@@ -16785,7 +16941,9 @@ function MtpRow({
     }, (EXEC_TYPES[ty] || {}).label || ty), t.exNo && h("span", {
       className: "ex-num",
       "data-i18n-skip": ""
-    }, t.exNo), btn);
+    }, t.exNo), btn, back && inPlan && h(MtpBackTag, {
+      d: back
+    }));
   })(), showStage && h("span", {
     className: "mtp-c mtp-c-stage"
   }, t.__src !== 'me' && t.__stage && h("span", {
@@ -16875,12 +17033,17 @@ function MtpRow({
     title: tx('בתכנית שלך · {b}', {
       b: tx(MTP_PLAN.find(x => x.id === planned).label)
     })
-  }, planned === 'today' ? '☀ ' : '', tx(MTP_PLAN.find(x => x.id === planned).label)), canEdit && !inPlan && !planned && h("button", {
+  }, back ? h(MtpBackTag, {
+    d: back
+  }) : [planned === 'today' ? '☀ ' : '', tx(MTP_PLAN.find(x => x.id === planned).label)].join('')), canEdit && !inPlan && !planned && h("button", {
     type: "button",
     className: "mtp-add",
     title: "הוסף לתכנון של היום",
     onClick: () => onPlan(t, 'היום')
-  }, "+ היום"), canEdit && h("button", {
+  }, "+ היום"), canEdit && inPlan && onRemind && h(MtpRemind, {
+    t,
+    onRemind
+  }), canEdit && h("button", {
     type: "button",
     className: "mtp-act",
     title: "סמן כהושלמה",
@@ -17002,7 +17165,10 @@ function MtPlanner({
   onAddTask = null,
   meBadge = null,
   onAnswer = null,
-  disciplinesOf = null
+  disciplinesOf = null,
+  onRemind = null,
+  side = '',
+  teamDay = null
 }) {
   const h = React.createElement;
   const planCtx = useContext(PlanCtx);
@@ -17109,6 +17275,8 @@ function MtPlanner({
     today,
     planned: mtpPlanOf(t, plan, today),
     inPlan: true,
+    back: mtpBackOf(t, plan, today),
+    onRemind: onRemind && mtpPlanOf(t, plan, today) === 'today' ? onRemind : null,
     canEdit,
     onOpen,
     onPlan: setPlan,
@@ -17137,6 +17305,7 @@ function MtPlanner({
     today,
     planned: mtpPlanOf(t, plan, today),
     inPlan: false,
+    back: mtpBackOf(t, plan, today),
     canEdit,
     onOpen,
     onPlan: setPlan,
@@ -17173,8 +17342,8 @@ function MtPlanner({
   }, attn[a.id].length)), rowsOf('a-' + a.id, attn[a.id], attnRow(a)));
   const anyAttn = counts.some(c => c.n);
   return h("div", {
-    className: "mtp"
-  }, h("section", {
+    className: 'mtp' + (side ? ' one-side' : '')
+  }, side !== 'attn' && h("section", {
     className: "mtp-pane mtp-plan",
     "aria-label": "התכנון שלי"
   }, h("div", {
@@ -17233,7 +17402,7 @@ function MtPlanner({
     }
   })), planned[b.id].length ? rowsOf('p-' + b.id, planned[b.id], planRow) : !(b.id === 'later' && adding) && h("div", {
     className: "mtp-empty"
-  }, b.id === 'today' ? 'גרור לכאן משימות, או "+ היום" מהצד של תשומת הלב' : 'גרור לכאן משימות')))), h("section", Object.assign({
+  }, b.id === 'today' ? 'גרור לכאן משימות, או "+ היום" מהצד של תשומת הלב' : 'גרור לכאן משימות'))), teamDay), side !== 'plan' && h("section", Object.assign({
     className: 'mtp-pane mtp-attn' + (over === 'attn' ? ' is-over' : ''),
     "aria-label": "דורש תשומת לב"
   }, canEdit ? dropZone('attn', t => setPlan(t, null)) : {}), h("div", {
@@ -17854,6 +18023,7 @@ function MyTasksTable({
   const mtPrefs = personal && personal.prefs || {};
   const hideProj = mtPrefs.mtHideProj || {};
   const mtMode = projectOnly || mtPrefs.mtMode === 'planner' ? 'planner' : 'personal';
+  const teamToday = useTeamToday(!projectOnly && mtMode === 'planner');
   const setMtPref = (k, v) => {
     setPersonal(d => ({
       ...d,
@@ -18151,6 +18321,30 @@ function MyTasksTable({
       })
     });
   };
+  /* להזכיר לי ב…: my plan alone changes, never the deadline or the status */
+  const remindOn = (t, d) => {
+    if (!planCtx) return;
+    const was = planCtx.plan[planKeyOf(t)] || null;
+    const entry = {
+      b: 'back',
+      d
+    };
+    planCtx.setPlanEntry(t, entry);
+    mtRecord({
+      undo: () => planCtx.setPlanEntry(t, was),
+      redo: () => planCtx.setPlanEntry(t, entry),
+      label: tx('תזכורת "{t}"', {
+        t: t.title || ''
+      })
+    });
+    setAnswered({
+      text: tx('{t} תחזור ל"היום" ב־{d}', {
+        t: asTyped(t.title || tx('ללא שם')),
+        d: mtpDate(d)
+      }),
+      undo: 'ביטול'
+    });
+  };
   /* undo the newest n; redo order keeps the next action first */
   const mtUndo = n => {
     const k = Math.min(n, mtPast.length);
@@ -18416,74 +18610,7 @@ function MyTasksTable({
     meetingId: it.kind === 'mtg' ? it.id : null
   });
   const waiting = projects.length > loaded.length;
-  return /*#__PURE__*/React.createElement("div", {
-    className: "mt-table-page" + (projectOnly ? " mt-proj-only" : "")
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "mt-table-head"
-  }, /*#__PURE__*/React.createElement("h1", {
-    className: "pj-h1"
-  }, "\u05D4\u05DE\u05E9\u05D9\u05DE\u05D5\u05EA \u05E9\u05DC\u05D9"), /*#__PURE__*/React.createElement("span", {
-    className: "mt-table-sub"
-  }, "\u05DE\u05E9\u05D9\u05DE\u05D5\u05EA \u05DE\u05DB\u05DC \u05D4\u05E4\u05E8\u05D5\u05D9\u05E7\u05D8\u05D9\u05DD \u05E9\u05DC\u05DA \u05D5\u05DE\u05E9\u05D9\u05DE\u05D5\u05EA \u05D0\u05D9\u05E9\u05D9\u05D5\u05EA \xB7 \"+ \u05D4\u05D5\u05E1\u05E3 \u05DE\u05E9\u05D9\u05DE\u05D4\" \u05D9\u05D5\u05E6\u05E8 \u05DE\u05E9\u05D9\u05DE\u05D4 \u05D0\u05D9\u05E9\u05D9\u05EA"), waiting && /*#__PURE__*/React.createElement("span", {
-    className: "mt-loading"
-  }, "\u05D8\u05D5\u05E2\u05DF \u05E4\u05E8\u05D5\u05D9\u05E7\u05D8\u05D9\u05DD\u2026"), React.createElement("div", {
-    className: "undo-pair mt-undo"
-  }, React.createElement(UndoRedoBtn, {
-    icon: "↩",
-    tooltip: "ביטול (Ctrl+Z)",
-    listTitle: "פעולות אחרונות — לחיצה חוזרת עד לשם",
-    newestLast: true,
-    items: mtPast,
-    disabled: !mtPast.length,
-    onApply: () => mtUndo(1),
-    onGoTo: mtUndo
-  }), React.createElement(UndoRedoBtn, {
-    icon: "↪",
-    tooltip: "שחזור (Ctrl+Y)",
-    listTitle: "שחזור — לחיצה משחזרת עד לשם",
-    items: mtFuture,
-    disabled: !mtFuture.length,
-    onApply: () => mtRedo(1),
-    onGoTo: mtRedo
-  })), React.createElement("div", {
-    className: "mtp-mode",
-    role: "tablist",
-    "aria-label": "תצוגה"
-  }, [['personal', 'משימות אישיות'], ['planner', 'מסך תכנון']].map(([id, label]) => React.createElement("button", {
-    key: id,
-    type: "button",
-    role: "tab",
-    "aria-selected": mtMode === id,
-    className: 'mtp-mode-b' + (mtMode === id ? ' on' : ''),
-    onClick: () => setMtPref('mtMode', id)
-  }, label)))), mtMode === 'planner' && React.createElement(MtProjectBar, {
-    items: projItems,
-    hidden: hideProj,
-    onChange: v => setMtPref('mtHideProj', v)
-  }), React.createElement(MtEventStrip, {
-    items: evItems,
-    onOpen: openEvent
-  }), React.createElement(HoldReviewBox, {
-    projects: loaded,
-    docOf,
-    data,
-    save,
-    reload: loadDoc
-  }), mtMode === 'personal' && React.createElement(MtAttnStrip, {
-    tasks: sheet.tasks,
-    priorities
-  }), (err || personalErr) && /*#__PURE__*/React.createElement("div", {
-    className: "np-err pj-err",
-    role: "alert"
-  }, err || personalErr), answered && ReactDOM.createPortal(React.createElement("div", {
-    className: "ro-toast mtp-undo",
-    role: "status"
-  }, React.createElement("span", {
-    "data-i18n-skip": ""
-  }, answered), React.createElement("button", {
-    type: "button",
-    onClick: () => mtUndoRef.current.undo(1)
-  }, "בטל עדכון")), document.body), mtMode === 'planner' ? React.createElement(MtPlanner, {
+  const planner = {
     onAnswer: canAnswerStuck() ? answerStuck : null,
     disciplinesOf: t => projList(docOf({
       id: t.__projId
@@ -18497,6 +18624,18 @@ function MyTasksTable({
     onTeamToo: v => setMtPref(projectOnly ? 'mtProjOthers' : 'mtTeamToo', v),
     teamLabel: projectOnly ? 'כולל משימות של אחרים בפרויקט ({n})' : null,
     onPlanChange: planRecorded,
+    onRemind: remindOn,
+    side: projectOnly ? '' : mtPrefs.mtSide || '',
+    teamDay: teamToday && React.createElement(MtTeamDay, {
+      day: teamToday,
+      projects: projItems.filter(p => p.id !== '__me' && !hideProj[p.id]),
+      show: !!mtPrefs.mtWhoPlan,
+      open: !!mtPrefs.mtTeamOpen,
+      onOpen: v => setMtPref('mtTeamOpen', v),
+      share: mtPrefs.shareToday !== false,
+      onShare: v => setMtPref('shareToday', v),
+      onTask: t => t.exec ? openExecItem(t.projectId, t.id) : openInProject({ __src: 'proj', __projId: t.projectId, __sheetId: t.sheetId, id: t.id })
+    }),
     whoPlan: !!mtPrefs.mtWhoPlan,
     whoAttn: !!mtPrefs.mtWhoAttn,
     onWho: (side, v) => setMtPref(side === 'plan' ? 'mtWhoPlan' : 'mtWhoAttn', v),
@@ -18571,7 +18710,104 @@ function MyTasksTable({
         } : {})
       }]);
     }
-  }) : personal ? /*#__PURE__*/React.createElement(ExtraCellsCtx.Provider, {
+  };
+  /* a row of the hidden line: the same row, with the same buttons, as on the attention side */
+  const hiddenRow = t => React.createElement(MtpRow, {
+    key: planKeyOf(t),
+    t,
+    pri: mtpPriLevel(t, priorities),
+    owners: planner.ownersOf(t),
+    priOpts: priorities,
+    teamOpts: planner.teamOf(t),
+    onSetPri: planner.onSetPri,
+    onSetOwners: planner.onSetOwners,
+    today,
+    planned: mtpPlanOf(t, plan, today),
+    back: mtpBackOf(t, plan, today),
+    inPlan: false,
+    canEdit: !!planCtx && myOfficeRole() !== 'viewer',
+    onOpen: planner.onOpen,
+    onPlan: planRecorded,
+    onDone: planner.onDone,
+    meBadge: planner.meBadge
+  });
+  return /*#__PURE__*/React.createElement("div", {
+    className: "mt-table-page" + (projectOnly ? " mt-proj-only" : "")
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "mt-table-head"
+  }, /*#__PURE__*/React.createElement("h1", {
+    className: "pj-h1"
+  }, "\u05D4\u05DE\u05E9\u05D9\u05DE\u05D5\u05EA \u05E9\u05DC\u05D9"), /*#__PURE__*/React.createElement("span", {
+    className: "mt-table-sub"
+  }, "\u05DE\u05E9\u05D9\u05DE\u05D5\u05EA \u05DE\u05DB\u05DC \u05D4\u05E4\u05E8\u05D5\u05D9\u05E7\u05D8\u05D9\u05DD \u05E9\u05DC\u05DA \u05D5\u05DE\u05E9\u05D9\u05DE\u05D5\u05EA \u05D0\u05D9\u05E9\u05D9\u05D5\u05EA \xB7 \"+ \u05D4\u05D5\u05E1\u05E3 \u05DE\u05E9\u05D9\u05DE\u05D4\" \u05D9\u05D5\u05E6\u05E8 \u05DE\u05E9\u05D9\u05DE\u05D4 \u05D0\u05D9\u05E9\u05D9\u05EA"), waiting && /*#__PURE__*/React.createElement("span", {
+    className: "mt-loading"
+  }, "\u05D8\u05D5\u05E2\u05DF \u05E4\u05E8\u05D5\u05D9\u05E7\u05D8\u05D9\u05DD\u2026"), React.createElement("div", {
+    className: "undo-pair mt-undo"
+  }, React.createElement(UndoRedoBtn, {
+    icon: "↩",
+    tooltip: "ביטול (Ctrl+Z)",
+    listTitle: "פעולות אחרונות — לחיצה חוזרת עד לשם",
+    newestLast: true,
+    items: mtPast,
+    disabled: !mtPast.length,
+    onApply: () => mtUndo(1),
+    onGoTo: mtUndo
+  }), React.createElement(UndoRedoBtn, {
+    icon: "↪",
+    tooltip: "שחזור (Ctrl+Y)",
+    listTitle: "שחזור — לחיצה משחזרת עד לשם",
+    items: mtFuture,
+    disabled: !mtFuture.length,
+    onApply: () => mtRedo(1),
+    onGoTo: mtRedo
+  })), React.createElement("div", {
+    className: "mtp-mode",
+    role: "tablist",
+    "aria-label": "תצוגה"
+  }, [['personal', 'משימות אישיות'], ['planner', 'מסך תכנון']].map(([id, label]) => React.createElement("button", {
+    key: id,
+    type: "button",
+    role: "tab",
+    "aria-selected": mtMode === id,
+    className: 'mtp-mode-b' + (mtMode === id ? ' on' : ''),
+    onClick: () => setMtPref('mtMode', id)
+  }, label)))), mtMode === 'planner' && !projectOnly && React.createElement("div", {
+    className: "mtp-pline"
+  }, React.createElement(MtProjectBar, {
+    items: projItems,
+    hidden: hideProj,
+    onChange: v => setMtPref('mtHideProj', v)
+  }), React.createElement(MtSideButtons, {
+    side: mtPrefs.mtSide || '',
+    onSide: v => setMtPref('mtSide', v)
+  })), mtMode === 'planner' && !projectOnly && React.createElement(MtHiddenLine, {
+    list: [...tasks, ...execPlanned].filter(t => hideProj[projOfTask(t)] && (planner.teamToo || t.mtScope !== 'בניהולי')),
+    render: hiddenRow,
+    onShowProjects: () => setMtPref('mtHideProj', {})
+  }), React.createElement(MtEventStrip, {
+    items: evItems,
+    onOpen: openEvent
+  }), React.createElement(HoldReviewBox, {
+    projects: loaded,
+    docOf,
+    data,
+    save,
+    reload: loadDoc
+  }), mtMode === 'personal' && React.createElement(MtAttnStrip, {
+    tasks: sheet.tasks,
+    priorities
+  }), (err || personalErr) && /*#__PURE__*/React.createElement("div", {
+    className: "np-err pj-err",
+    role: "alert"
+  }, err || personalErr), answered && ReactDOM.createPortal(React.createElement("div", {
+    className: "ro-toast mtp-undo",
+    role: "status"
+  }, React.createElement("span", {
+    "data-i18n-skip": ""
+  }, answered.text || answered), React.createElement("button", {
+    type: "button",
+    onClick: () => mtUndoRef.current.undo(1)
+  }, answered.undo || "בטל עדכון")), document.body), mtMode === 'planner' ? React.createElement(MtPlanner, planner) : personal ? /*#__PURE__*/React.createElement(ExtraCellsCtx.Provider, {
     value: cells
   }, /*#__PURE__*/React.createElement(ListsCtx.Provider, {
     value: {

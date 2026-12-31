@@ -75,6 +75,11 @@ function personalFileOf(user) {
   return path.join(PERSONAL_DIR, require('crypto').createHash('sha256').update(who).digest('hex').slice(0, 32) + '.json');
 }
 
+/* היום של הצוות in המשימות שלי shows a manager what colleagues planned for today. Closed until the office has been
+   told: nobody's plan leaves the server, and the page shows nothing of it. To open it, make this true
+   (or set TEAM_TODAY=on in the app's environment). */
+const TEAM_TODAY_OPEN = process.env.TEAM_TODAY === 'on';
+
 /* A file that is not there is an empty document. A file that is there but cannot be read is NOT:
    answering {} for it let the next save replace a whole project, or the office's project list, with
    an empty one. It throws instead, so nothing is written over it, and a copy is set aside once
@@ -583,6 +588,11 @@ function handleRequest(req, res) {
   }
   if (url.pathname === '/api/personal') {
     handleJsonFile(req, res, personalFileOf(user), { keeps: 'tasks' }).catch(e => sendJson(res, 500, { error: e.message }));
+    return;
+  }
+  if (url.pathname === '/api/team-today' && req.method === 'GET') {
+    if (!TEAM_TODAY_OPEN) { sendJson(res, 200, { open: false }); return; }
+    try { sendJson(res, 200, { open: true, people: mcp.teamToday(user.email, user.name) }); } catch (e) { sendJson(res, 500, { error: e.message }); }
     return;
   }
   const projMatch = url.pathname.match(PROJECT_ROUTE);
