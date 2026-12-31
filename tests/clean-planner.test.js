@@ -23,8 +23,7 @@ test('the licensing mark of a row is never saved on the task', () => {
 });
 
 test('the row and the question row both show the licensing tag', () => {
-  assert.ok(cut('function MtpRow({', 'function MtpAskRow({').includes('t.__lic && h(MtpLicTag)'));
-  assert.ok(cut('function MtpAskRow({', 'function MtPlanner({').includes('t.__lic && h(MtpLicTag)'));
+  assert.ok(cut('function MtpRow({', 'function MtPlanner({').includes('t.__lic && h(MtpLicTag)'));
 });
 
 test('no display checkbox is left on the planner itself', () => {
@@ -40,11 +39,19 @@ test('every kind of row on a side takes its columns from the one list', () => {
   const planner = cut('function MtpRow({', '/* quick buttons for the projects shown in');
   assert.ok(!/gridTemplateColumns: (?!mtpCols\(|cols\b)/.test(planner));
   const cols = touch => new Function('MTP_TOUCH', cut('const mtpCols', 'function MtpRow({') + 'return mtpCols;')(touch);
-  assert.strictEqual(cols(false)(false, false).split(' ').length, 6);
-  assert.strictEqual(cols(false)(false, true).split(' ').length, 7);
+  assert.strictEqual(cols(false)(false, false).split(' ').length, 5);
+  assert.strictEqual(cols(false)(false, true).split(' ').length, 6);
 });
 
 test('only דחוף is on the screen: its own list, and the one priority written on a row', () => {
   assert.ok(cut('function MtPlanner({', '/* quick buttons for the projects shown in').includes("filter(t => levelOf(t) === 'urgent')"));
   assert.ok(!page.includes('כולל עדיפות גבוהה'));
+});
+
+test('one row for a task in every section; an open update is answered from its time label', () => {
+  assert.ok(!page.includes('MtpAskRow'));
+  const row = cut('function MtpRow({', 'function MtPlanner({');
+  assert.ok(row.includes('h(MtpMenuList, { items: answers, close })'));
+  assert.ok(row.includes("ask.onAnswer(t, 'done', ball.cur.id, null) : onDone(t)"));
+  assert.ok(cut('function MtTeamDay({', '/* grip, project').includes('mtpCols(true, true)'));
 });

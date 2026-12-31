@@ -4407,6 +4407,9 @@ Object.assign(HE_EN, {
 "משימה אחת": "1 task",
 "מוסתרות בגלל סינון": "Hidden by the filter",
 "אין התאמה במשימות המוצגות": "No match in the tasks shown",
+"{n} ימים בלי עדכון": "{n} days no update",
+"יעד {d}": "Due {d}",
+"לחיצה לתשובה": "click to answer",
 });
 
 window.I18N_HE_EN = HE_EN;

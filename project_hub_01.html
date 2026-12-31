@@ -1376,7 +1376,7 @@ html[data-appearance="dark"] .mtp-tag.pri-high{color:#FDBA74;}
 .mtp-a-exec{margin-bottom:6px;}
 .mtp-c{display:flex;align-items:center;min-width:0;}
 .mtp-c .mtp-tag{width:100%;box-sizing:border-box;text-align:center;overflow:hidden;text-overflow:ellipsis;}
-.mtp-c-who{justify-content:center;}
+.mtp-c-who{justify-content:center;}.mtp-disc{font-size:11px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .mtp-c-act{justify-content:flex-end;gap:2px;}
 .mtp-c-act>.mtp-tag,.mtp-c-act>.mtp-add{width:66px;flex:none;margin:0;box-sizing:border-box;padding-inline:4px;text-align:center;overflow:hidden;text-overflow:ellipsis;}
 /* the attention side: the plan button, ▾ and ✓ each keep a place of their own, also when one of them isn't there */
@@ -1384,10 +1384,9 @@ html[data-appearance="dark"] .mtp-tag.pri-high{color:#FDBA74;}
 /* the tags beside a title stand at the end of its column, one under the other */
 .mtp-exmain>.mtp-tag,.mtp-exmain>.mtp-back{width:50px;padding-inline:2px;box-sizing:border-box;text-align:center;justify-content:center;}.mtp-exmain>.mtp-title+.mtp-tag,.mtp-exmain>.mtp-title+.mtp-back{margin-inline-start:auto;}
 .mtp-row .mt-badge-pick{font-size:8.5px;letter-spacing:0;font-family:Heebo,system-ui,sans-serif;font-weight:700;}
-.mtp-row>.mt-badge,.mtp-td-r>.mt-badge{width:48px;padding:0 2px;min-width:0;box-sizing:border-box;text-align:center;overflow:hidden;}
+.mtp-row>.mt-badge{width:48px;padding:0 2px;min-width:0;box-sizing:border-box;text-align:center;overflow:hidden;}
 html[dir="ltr"] .mtp-exmain>.mtp-tag,html[dir="ltr"] .mtp-exmain>.mtp-back{width:60px;}
 .mtp-row>.mtp-c-stage{grid-row:2;grid-column:3/-2;}.mtp-pane,.mtp-hid-l{container-type:inline-size;}
-.mtp-td-r>.mtp-tag{width:92px;box-sizing:border-box;text-align:center;overflow:hidden;text-overflow:ellipsis;}
 .mtp-avs{display:inline-flex;align-items:center;}
 .mtp-av{width:20px;height:20px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--surface);box-sizing:border-box;flex-shrink:0;}
 .mtp-av+.mtp-av{margin-inline-start:-6px;}
@@ -1498,12 +1497,6 @@ html[data-appearance="dark"] .adm-err{color:#F87171;}
 .mtp-title{flex:1;min-width:0;text-align:start;border:none;background:none;padding:0;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--text);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .mtp-title:hover{color:var(--accent);text-decoration:underline;}
 .mtp-tag{font-size:11px;padding:1px 7px;border-radius:6px;white-space:nowrap;flex-shrink:0;color:var(--text-2);border:1px solid var(--border);}
-.mtp-ask>.mtp-c-act{grid-column:-2/-1;}@container (min-width:500px){.mtp-row>.mtp-ask-t{grid-column:3/-2;display:grid;grid-template-columns:subgrid;column-gap:5px;}.mtp-ask-t>.mtp-ask-s{grid-column:1/-1;}}
-.mtp-ask-t{display:flex;flex-direction:column;gap:1px;min-width:0;}.mtp-ask-t .mtp-title{flex:none;max-width:100%;}
-.mtp-ask-s{font-size:11px;color:#B45309;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.mtp-ask-s b{font-weight:600;color:#DC2626;}
-html[data-appearance="dark"] .mtp-ask-s{color:#FBBF24;}html[data-appearance="dark"] .mtp-ask-s b{color:#F87171;}
-.mtp-ask-b{display:flex;gap:4px;align-items:center;}.mtp-ask-b .mtp-pop-wrap{width:auto;}
-.mtp-ans{font:inherit;font-size:11.5px;font-weight:600;color:var(--accent);background:none;border:1px solid var(--border);border-radius:6px;padding:3px 7px;cursor:pointer;white-space:nowrap;}.mtp-ans:hover{border-color:var(--accent);background:rgba(37,99,235,.06);}
 .fin-offer{max-width:min(640px,calc(100vw - 24px));}.qk-fin{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:12.5px;color:var(--text-2);}
 .mtp-undo{display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);}.mtp-undo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.mtp-undo button{font:inherit;color:#93C5FD;background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;white-space:nowrap;}
 .mtp-tag.bad{background:rgba(220,38,38,.1);color:#DC2626;border-color:transparent;}
@@ -1517,7 +1510,9 @@ html[data-appearance="dark"] .mtp-ask-s{color:#FBBF24;}html[data-appearance="dar
 .mtp-pop-wrap{display:flex;width:100%;min-width:0;}
 .mtp-pop-btn{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;padding:0;border:none;background:none;font-family:inherit;cursor:pointer;border-radius:6px;}
 .mtp-pop-btn:hover .mtp-tag,.mtp-pop-btn:hover .mtp-avs,.mtp-pop-btn:focus-visible .mtp-tag{box-shadow:0 0 0 1px var(--border-strong);}
-.mtp-ghost{opacity:0;color:var(--text-3);}
+.mtp-ghost{opacity:0;color:var(--text-3);background:var(--surface);}/* takes no room: on hover it lies over the end of the title */
+.mtp-exmain>.mtp-pop-wrap{width:50px;flex:none;}.mtp-exmain>.mtp-pop-wrap .mtp-tag{width:50px;padding-inline:2px;box-sizing:border-box;text-align:center;}.mtp-exmain>.mtp-pop-wrap:has(.mtp-ghost){margin-inline-start:-56px;pointer-events:none;}.mtp-row:hover .mtp-pop-wrap:has(.mtp-ghost),.mtp-pop-wrap:has(.mtp-ghost):focus-within{pointer-events:auto;}
+.mtp-row>.mtp-exmain>.mtp-title,.mtp-row>.mtp-title{flex:1 1 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;line-height:1.3;}.mtp-c-due .mtp-tag{padding-inline:3px;}html[dir="ltr"] .mtp-exmain>.mtp-pop-wrap,html[dir="ltr"] .mtp-exmain>.mtp-pop-wrap .mtp-tag{width:60px;}html[dir="ltr"] .mtp-exmain>.mtp-pop-wrap:has(.mtp-ghost){margin-inline-start:-66px;}
 .mtp-row:hover .mtp-ghost,.mtp-pop-btn:focus-visible .mtp-ghost{opacity:1;}
 .mtp-pop{position:fixed;z-index:1300;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:4px;min-width:150px;max-width:244px;max-height:280px;overflow-y:auto;box-shadow:var(--shadow-lg);}
 .mtp-pop-item{display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;border:none;background:none;font-family:inherit;font-size:12.5px;color:var(--text);text-align:start;cursor:pointer;border-radius:6px;}
@@ -1535,21 +1530,15 @@ html[data-appearance="dark"] .mtp-ask-s{color:#FBBF24;}html[data-appearance="dar
 .mtp-back{display:inline-flex;align-items:center;gap:3px;flex-shrink:0;font-size:11px;color:var(--accent);white-space:nowrap;}
 .mtp-exmain>.mtp-title{flex:0 1 auto;}
 .mtp-act.mtp-later{display:inline-flex;align-items:center;justify-content:center;width:18px;font-size:11px;opacity:1;}.mtp-c-act .mtp-pop-wrap,.mtp-c-act .mtp-pop-btn{align-items:center;}
-/* the answers of עדכון מתעכב show on the row the mouse or the keyboard is on */
-@media (hover:hover){.mtp-row.mtp-ask{position:relative;}
-.mtp-ask .mtp-ask-b{position:absolute;inset-inline-end:120px;top:0;bottom:0;padding-inline-start:28px;background:var(--surface);opacity:0;pointer-events:none;}.mtp-ask.is-planned .mtp-ask-b{background:var(--bg);}
-.mtp-ask:hover .mtp-ask-b,.mtp-ask:focus-within .mtp-ask-b,.mtp-ask:has(.mtp-ask-b [aria-expanded="true"]) .mtp-ask-b{opacity:1;pointer-events:auto;}}
 @media (hover:none){.mtp-pop-item{min-height:36px;}.mtp-pop{max-height:min(340px,calc(100dvh - 80px));}}
 /* on a phone, or when a side is narrow, the title has a line of its own, and the tags and the buttons are under it */
 @container (max-width:499px){.mtp .mtp-row,.mtp-hid-l .mtp-row{display:flex;flex-wrap:wrap;row-gap:2px;padding:8px 10px;}.mtp-row>.mtp-grip{display:none;}
 .mtp-row>.mtp-title,.mtp-row>.mtp-exmain{flex:1 1 calc(100% - 60px);}
-.mtp-row>.mtp-ask-t{display:contents;}.mtp-ask-t>.mtp-exmain{flex:1 1 calc(100% - 60px);}.mtp-ask-t>.mtp-ask-s{order:1;flex:1 1 96px;}.mtp-row>.mtp-c-due{width:92px;order:1;}.mtp-row>.mtp-c-who{width:44px;order:2;}.mtp-row>.mtp-c-pri{width:50px;order:3;}.mtp-row>.mtp-c-stage{flex:1 1 100%;}.mtp-ask .mtp-ask-b{top:auto;bottom:6px;}.mtp-row .mtp-c-act{margin-inline-start:auto;order:5;}}
+.mtp-row>.mtp-c-due{width:106px;order:1;}.mtp-row>.mtp-c-who{width:58px;order:2;}.mtp-row>.mtp-c-stage{flex:1 1 100%;}.mtp-row .mtp-c-act{margin-inline-start:auto;order:5;}}
 @media (max-width:900px){.mtp-row .mtp-title{font-size:14px;line-height:1.5;}.mtp-row .mtp-add{min-height:32px;}
 .mtp-sides .mtp-pop-btn .mtp-side-b{min-height:34px;gap:4px;display:inline-flex;align-items:center;justify-content:center;}}
 .mtp-team-day .mtp-rest-h{font-size:12.5px;}
 .mtp-td{padding:2px 2px 6px;}.mtp-td-h{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:2px;}
-.mtp-td-r{display:flex;align-items:center;gap:7px;padding:3px 0;padding-inline-start:26px;font-size:12.5px;min-width:0;}
-.mtp-td-r .mtp-td-t{font-weight:400;}
 .mtp-side-g{display:contents;}.mtp-sides .mtp-pop-wrap{width:auto;}
 .mtp-opts+.mtp-opts{border-top:1px solid var(--border);margin-top:4px;padding-top:2px;}
 .mtp-opt input{width:15px;height:15px;flex-shrink:0;accent-color:var(--accent);}
@@ -17060,16 +17049,44 @@ function MtTeamDay({ day, projects, open, onOpen, onTask }) {
   }, h("span", { className: 'mtp-chev' + (open ? ' open' : ''), "aria-hidden": "true" }, "▸"), h("span", null, "היום של הצוות"), h("span", { className: "mtp-n" }, n), h("span", { className: "mtp-avs" }, people.filter(p => p.tasks.length).slice(0, 6).map(av)), h("span", { className: "mtp-pane-s" }, "רק בפרויקטים בניהולך")), open && people.map(p => h("div", { key: p.id, className: "mtp-td" }, h("div", { className: "mtp-td-h" }, av(p), h("b", { "data-i18n-skip": "" }, p.name), !p.tasks.length && h("span", { className: "mtp-pane-s" }, "אין תכנון להצגה")), p.tasks.map(t => {
     const due = mtpDueTag({ dueDate: t.due }, today);
     const x = projects.find(q => q.id === t.projectId);
-    return h("div", { key: t.projectId + ':' + t.id, className: "mtp-td-r" }, h("span", {
+    return h("div", { key: t.projectId + ':' + t.id, className: "mtp-row in-plan with-who", style: { gridTemplateColumns: mtpCols(true, true) } }, h("span", { className: "mtp-grip" }), h("span", {
       className: "sb-proj-badge mt-badge",
       style: { background: hexBg(x.color), color: x.color, border: `1px solid ${x.color}40` },
       title: x.name,
       "data-i18n-skip": ""
-    }, x.code), h("button", { type: "button", className: "mtp-title mtp-td-t", "data-i18n-skip": "", title: t.title, onClick: () => onTask(t) }, t.title || '—'), due && h("span", { className: 'mtp-tag ' + due.cls }, due.text));
+    }, x.code), h("button", { type: "button", className: "mtp-title", "data-i18n-skip": "", title: t.title, onClick: () => onTask(t) }, t.title || '—'), h("span", { className: "mtp-c mtp-c-who" }, av(p)), h("span", { className: "mtp-c mtp-c-due" }, due && h("span", { className: 'mtp-tag ' + due.cls, title: mtpDueTitle(t.due) }, due.text)), h("span", { className: "mtp-c mtp-c-act" }));
   }))));
 }
-/* grip, project, title, priority, owners, date, buttons: one width for each, so the rows line up. The stage stands under the title */
-const mtpCols = (inPlan, who) => ['12px', '48px', 'minmax(0,1fr)', '50px', who && '44px', '92px', MTP_TOUCH ? '110px' : inPlan ? '72px' : '110px'].filter(Boolean).join(' ');
+/* grip, project, title and its tags, who has it, the time label, buttons: every section of a side
+   writes a task in these same columns, so only its heading and colours differ. The stage stands under the title */
+const mtpCols = (inPlan, who) => ['12px', '48px', 'minmax(0,1fr)', who && '58px', '106px', MTP_TOUCH ? '110px' : inPlan ? '72px' : '110px'].filter(Boolean).join(' ');
+const mtpDueTitle = d => tx('יעד {d}', { d: tx(mtpDate(d)) });
+const mtpNoUpdate = n => tx('{n} ימים בלי עדכון', { n });
+/* the days since the update that is open, less the time the task was on hold */
+const mtpAskDays = (t, { cur }, today) => {
+  if (t.mtDelay != null) return t.mtDelay;
+  const start = evCountStart(t.events) || cur;
+  return start.date ? Math.max(0, daysLessHolds(t.id, start.date, evCountEnd(t.events, today))) : 0;
+};
+const mtpAnswers = (t, { cur, ours }, { disciplines, onAnswer }) => {
+  const say = kind => () => onAnswer(t, kind, cur.id, null);
+  return [{ id: 'still', label: ours ? 'עדיין בעבודה' : 'עדיין שם', act: say('still') }, ours ? {
+    id: 'moved',
+    label: 'העברתי ל…',
+    sub: close => visOpts(disciplines).filter(d => d.id !== cur.assignee).map(d => React.createElement("button", {
+      key: d.id,
+      type: "button",
+      role: "option",
+      "aria-selected": false,
+      className: "mtp-pop-item",
+      "data-i18n-skip": "",
+      onClick: () => {
+        close();
+        onAnswer(t, 'moved', cur.id, d.id);
+      }
+    }, React.createElement("span", { className: "mtp-pop-dot", style: { background: d.color } }), nameForLang(d.label)))
+  } : { id: 'back', label: 'חזר אלינו', act: say('back') }, { id: 'done', label: 'הסתיים', act: say('done') }];
+};
 function MtpRow({
   t,
   pri,
@@ -17090,11 +17107,30 @@ function MtpRow({
   note,
   meBadge = null,
   back = null,
-  onRemind = null
+  onRemind = null,
+  ask = null
 }) {
   const h = React.createElement;
   const due = mtpDueTag(t, today);
   const key = planKeyOf(t);
+  /* an update that waits for an answer: who holds it, for how long, and what can be answered (a click on the time label) */
+  const ball = ask && stuckBallOf(t);
+  const holder = ball && !ball.ours ? discNameOf(ask.disciplines, ball.cur.assignee) : '';
+  const answers = ball && mtpAnswers(t, ball, ask);
+  const exType = t.__exec && execItemView(t, today).type;
+  const priTag = (() => {
+    /* only דחוף is written on the row; גבוהה shows on hover, where a click changes it */
+    const urgent = pri === 'urgent';
+    const tag = h("span", {
+      className: 'mtp-tag ' + (urgent ? 'pri-urgent' : 'mtp-ghost')
+    }, urgent ? 'דחוף' : pri === 'high' ? 'גבוהה' : '—');
+    if (!canEdit || !onSetPri || !priOpts) return urgent ? tag : null;
+    return h(MtpPop, {
+      label: tag,
+      title: "שנה עדיפות"
+    }, close => mtpPriItems(t, priOpts, onSetPri, close));
+  })();
+  const finish = () => ball ? ask.onAnswer(t, 'done', ball.cur.id, null) : onDone(t);
   return h("div", {
     className: 'mtp-row' + (planned && !inPlan ? ' is-planned' : '') + (showWho ? ' with-who' : '') + (inPlan ? ' in-plan' : ''),
     style: {
@@ -17117,56 +17153,36 @@ function MtpRow({
     },
     title: t.__src === 'me' ? null : t.mtProject,
     "data-i18n-skip": t.__src === 'me' ? null : ""
-  }, t.__src === 'me' ? 'אישי' : t.mtProjCode), (() => {
-    const btn = h("button", {
-      type: "button",
-      className: "mtp-title",
-      "data-i18n-skip": "",
-      title: t.title,
-      onClick: () => onOpen(t)
-    }, t.title || '—');
-    const stuck = !t.__exec && !note && taskStatusEff(t) === 'S';
-    if (!t.__exec && (stuck || t.__lic || back && inPlan)) return h("span", {
-      className: "mtp-exmain"
-    }, btn, back && inPlan && h(MtpBackTag, {
-      d: back
-    }), stuck && h("span", {
-      className: "mtp-tag stuck"
-    }, "תקוע"), t.__lic && h(MtpLicTag));
-    if (!t.__exec) return btn;
-    const ty = execItemView(t, today).type;
-    return h("span", {
-      className: "mtp-exmain"
-    }, h("span", {
-      className: 'ex-pill ex-pill-' + ty
-    }, (EXEC_TYPES[ty] || {}).label || ty), t.exNo && h("span", {
-      className: "ex-num",
-      "data-i18n-skip": ""
-    }, t.exNo), btn, back && inPlan && h(MtpBackTag, {
-      d: back
-    }));
-  })(), showStage && h("span", {
+  }, t.__src === 'me' ? 'אישי' : t.mtProjCode), h("span", {
+    className: "mtp-exmain"
+  }, t.__exec && h("span", {
+    className: 'ex-pill ex-pill-' + exType
+  }, (EXEC_TYPES[exType] || {}).label || exType), t.__exec && t.exNo && h("span", {
+    className: "ex-num",
+    "data-i18n-skip": ""
+  }, t.exNo), h("button", {
+    type: "button",
+    className: "mtp-title",
+    "data-i18n-skip": "",
+    title: t.title,
+    onClick: () => onOpen(t)
+  }, t.title || '—'), pri !== 'urgent' && priTag, back && inPlan && h(MtpBackTag, {
+    d: back
+  }), !t.__exec && taskStatusEff(t) === 'S' && h("span", {
+    className: "mtp-tag stuck"
+  }, "תקוע"), !t.__exec && t.__lic && h(MtpLicTag), pri === 'urgent' && priTag), showStage && h("span", {
     className: "mtp-c mtp-c-stage"
   }, t.__src !== 'me' && t.__stage && h("span", {
     className: "mtp-stage",
     "data-i18n-skip": "",
     title: t.__track ? t.__track + ' · ' + t.__stage : t.__stage
-  }, t.__track && t.__track !== 'ניהול תכנון' ? String(t.__track).replace(/^מסלול\s+/, '') + ' · ' + t.__stage : t.__stage)), h("span", {
-    className: "mtp-c mtp-c-pri"
-  }, (() => {
-    /* only דחוף is written on the row; גבוהה shows on hover, where a click changes it */
-    const urgent = pri === 'urgent';
-    const tag = h("span", {
-      className: 'mtp-tag ' + (urgent ? 'pri-urgent' : 'mtp-ghost')
-    }, urgent ? 'דחוף' : pri === 'high' ? 'גבוהה' : '—');
-    if (!canEdit || !onSetPri || !priOpts) return urgent ? tag : null;
-    return h(MtpPop, {
-      label: tag,
-      title: "שנה עדיפות"
-    }, close => mtpPriItems(t, priOpts, onSetPri, close));
-  })()), showWho && h("span", {
+  }, t.__track && t.__track !== 'ניהול תכנון' ? String(t.__track).replace(/^מסלול\s+/, '') + ' · ' + t.__stage : t.__stage)), showWho && h("span", {
     className: "mtp-c mtp-c-who"
-  }, canEdit && onSetOwners && teamOpts ? h(MtpPop, {
+  }, holder ? h("span", {
+    className: "mtp-disc",
+    "data-i18n-skip": "",
+    title: nameForLang(holder)
+  }, nameForLang(holder)) : canEdit && onSetOwners && teamOpts ? h(MtpPop, {
     label: h(MtpOwners, {
       owners
     }),
@@ -17199,19 +17215,25 @@ function MtpRow({
     owners
   })), h("span", {
     className: "mtp-c mtp-c-due"
-  }, note || due && h("span", {
-    className: 'mtp-tag ' + due.cls
+  }, answers ? h(MtpPop, {
+    label: h("span", {
+      className: 'mtp-tag ' + (due && due.cls === 'bad' ? 'bad' : 'warn')
+    }, mtpNoUpdate(mtpAskDays(t, ball, today)), h("span", { "aria-hidden": "true" }, " ▾")),
+    title: [holder && nameForLang(holder), mtpNoUpdate(mtpAskDays(t, ball, today)), due && due.cls === 'bad' && due.text, t.dueDate && mtpDueTitle(t.dueDate), tx('לחיצה לתשובה')].filter(Boolean).join(' · ')
+  }, close => h(MtpMenuList, { items: answers, close })) : note || due && h("span", {
+    className: 'mtp-tag ' + due.cls,
+    title: mtpDueTitle(t.dueDate)
   }, due.text)), h("span", {
     className: "mtp-c mtp-c-act"
   }, planned && !inPlan && mtpPlannedTag(planned, back), canEdit && !inPlan && !planned && mtpPlanButtons(t, onPlan), MTP_TOUCH && canEdit && h(MtpMenu, {
-    items: [!inPlan && !planned && mtpLaterMenu(t, onPlan), inPlan && onRemind && {
+    items: [...(answers || []), !inPlan && !planned && mtpLaterMenu(t, onPlan), inPlan && onRemind && {
       id: 'remind',
       label: 'להזכיר לי ב…',
       sub: close => h(MtpRemindList, { t, onRemind, close })
-    }, {
+    }, !ball && {
       id: 'done',
       label: 'סמן כהושלמה',
-      act: () => onDone(t)
+      act: finish
     }, onSetPri && priOpts && {
       id: 'pri',
       label: 'שנה עדיפות',
@@ -17229,7 +17251,7 @@ function MtpRow({
     className: "mtp-act",
     title: "סמן כהושלמה",
     "aria-label": "סמן כהושלמה",
-    onClick: () => onDone(t)
+    onClick: finish
   }, "✓"), !MTP_TOUCH && canEdit && inPlan && h("button", {
     type: "button",
     className: "mtp-act",
@@ -17274,115 +17296,6 @@ const mtpLaterMenu = (t, onPlan) => ({
   label: 'לתכנן לשבוע או להמשך',
   sub: close => mtpLaterItems(t, onPlan, close)
 });
-/* a row of עדכון מתעכב: who has it and for how long, and the answer */
-function MtpAskRow({
-  t,
-  today,
-  planned,
-  back = null,
-  cols,
-  disciplines,
-  onOpen,
-  onPlan,
-  onAnswer
-}) {
-  const h = React.createElement;
-  const { cur, ours } = stuckBallOf(t);
-  const who = discNameOf(disciplines, cur.assignee);
-  const start = evCountStart(t.events) || cur;
-  const n = t.mtDelay != null ? t.mtDelay : start.date ? Math.max(0, daysLessHolds(t.id, start.date, evCountEnd(t.events, today))) : 0;
-  const late = t.dueDate && t.dueDate < today;
-  const btn = (kind, label, title) => h("button", {
-    key: kind,
-    type: "button",
-    className: "mtp-ans",
-    title,
-    onClick: () => onAnswer(t, kind, cur.id, null)
-  }, label);
-  const moveList = close => visOpts(disciplines).filter(d => d.id !== cur.assignee).map(d => h("button", {
-      key: d.id,
-      type: "button",
-      role: "option",
-      "aria-selected": false,
-      className: "mtp-pop-item",
-      "data-i18n-skip": "",
-      onClick: () => {
-        close();
-        onAnswer(t, 'moved', cur.id, d.id);
-      }
-    }, h("span", {
-      className: "mtp-pop-dot",
-      style: {
-        background: d.color
-      }
-    }), nameForLang(d.label)));
-  return h("div", {
-    className: 'mtp-row mtp-ask' + (planned ? ' is-planned' : ''),
-    style: { gridTemplateColumns: cols },
-    draggable: true,
-    onDragStart: e => {
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/x-mtp', planKeyOf(t));
-    }
-  }, h("span", {
-    className: "mtp-grip",
-    "aria-hidden": "true"
-  }, "⠿"), h("span", {
-    className: "sb-proj-badge mt-badge",
-    style: {
-      background: hexBg(t.mtProjColor),
-      color: t.mtProjColor,
-      border: `1px solid ${t.mtProjColor}40`
-    },
-    title: t.mtProject,
-    "data-i18n-skip": ""
-  }, t.mtProjCode), h("span", {
-    className: "mtp-ask-t"
-  }, h("span", {
-    className: "mtp-exmain"
-  }, h("button", {
-    type: "button",
-    className: "mtp-title",
-    "data-i18n-skip": "",
-    title: t.title,
-    onClick: () => onOpen(t)
-  }, t.title || '—'), t.__lic && h(MtpLicTag)), h("span", {
-    className: "mtp-ask-s",
-    "data-i18n-skip": ""
-  }, h("span", null, tx('{who} · {n} ימים', {
-    who: who ? nameIn(who) : tx('ללא אחראי'),
-    n
-  })), late && h("b", null, " · ", tx('באיחור {n} ימים', {
-    n: mtpDays(t.dueDate, today)
-  })))), h("span", {
-    className: "mtp-c mtp-c-act mtp-ask-p"
-  }, planned ? mtpPlannedTag(planned, back) : mtpPlanButtons(t, onPlan), MTP_TOUCH && h(MtpMenu, {
-    items: [{
-      id: 'still',
-      label: ours ? 'עדיין בעבודה' : 'עדיין שם',
-      act: () => onAnswer(t, 'still', cur.id, null)
-    }, ours ? {
-      id: 'moved',
-      label: 'העברתי ל…',
-      sub: moveList
-    } : {
-      id: 'back',
-      label: 'חזר אלינו',
-      act: () => onAnswer(t, 'back', cur.id, null)
-    }, {
-      id: 'done',
-      label: 'הסתיים',
-      act: () => onAnswer(t, 'done', cur.id, null)
-    }, !planned && mtpLaterMenu(t, onPlan)]
-  })), !MTP_TOUCH && h("span", {
-    className: "mtp-ask-b"
-  }, btn('still', ours ? 'עדיין בעבודה' : 'עדיין שם', "נבדק, ואין שינוי. ספירת הימים ממשיכה, והשאלה תחזור בעוד שבוע"), ours ? h(MtpPop, {
-    label: h("span", {
-      className: "mtp-ans"
-    }, "העברתי ל…"),
-    title: "למי המשימה עברה"
-  }, moveList) : btn('back', 'חזר אלינו', "המשימה אצלנו מהיום, בעבודה"), btn('done', 'הסתיים', "נרשם אישור, והמשימה מסומנת כבוצעה")));
-}
 function MtPlanner({
   tasks,
   priorities,
@@ -17520,18 +17433,7 @@ function MtPlanner({
     onDone,
     meBadge
   });
-  const attnRow = a => t => a.id === 'stuck' && onAnswer && canEdit && stuckBallOf(t) ? h(MtpAskRow, {
-    key: planKeyOf(t),
-    t,
-    today,
-    planned: mtpPlanOf(t, plan, today),
-    back: mtpBackOf(t, plan, today),
-    cols: mtpCols(false, whoAttn),
-    disciplines: disciplinesOf(t),
-    onOpen,
-    onPlan: setPlan,
-    onAnswer
-  }) : h(MtpRow, {
+  const attnRow = a => t => h(MtpRow, {
     key: planKeyOf(t),
     t,
     pri: levelOf(t),
@@ -17551,13 +17453,13 @@ function MtPlanner({
     onPlan: setPlan,
     onDone,
     meBadge,
-    note: a.id === 'stuck' ? h("span", {
-      className: "mtp-tag warn"
-    }, taskStatusEff(t) === 'S' ? 'תקוע' : t.__exec && t.mtDelay != null ? tx('ממתין {n} ימים', {
+    ask: a.id === 'stuck' && onAnswer && canEdit && stuckBallOf(t) ? { disciplines: disciplinesOf(t), onAnswer } : null,
+    note: a.id === 'stuck' && t.mtDelay != null ? h("span", {
+      className: "mtp-tag warn",
+      title: t.dueDate ? mtpDueTitle(t.dueDate) : null
+    }, t.__exec ? tx('ממתין {n} ימים', {
       n: t.mtDelay
-    }) : tx('עדכון פתוח {n} ימים', {
-      n: t.mtDelay
-    })) : null
+    }) : mtpNoUpdate(t.mtDelay)) : null
   });
   const counts = MTP_ATTN.map(a => ({
     ...a,
@@ -18832,7 +18734,7 @@ function MyTasksTable({
     onPlanChange: planRecorded,
     onRemind: remindOn,
     side: projectOnly ? '' : mtPrefs.mtSide || '',
-    teamDay: teamToday && !!mtPrefs.mtWhoPlan && React.createElement(MtTeamDay, {
+    teamDay: teamToday && mtPrefs.mtWhoPlan !== false && React.createElement(MtTeamDay, {
       day: teamToday,
       projects: projItems.filter(p => p.id !== '__me' && !hideProj[p.id]),
       open: !!mtPrefs.mtTeamOpen,
@@ -18843,8 +18745,8 @@ function MyTasksTable({
       share: mtPrefs.shareToday !== false,
       onShare: v => setMtPref('shareToday', v)
     }),
-    whoPlan: !!mtPrefs.mtWhoPlan,
-    whoAttn: !!mtPrefs.mtWhoAttn,
+    whoPlan: mtPrefs.mtWhoPlan !== false,
+    whoAttn: mtPrefs.mtWhoAttn !== false,
     onWho: (side, v) => setMtPref(side === 'plan' ? 'mtWhoPlan' : 'mtWhoAttn', v),
     stagePlan: !!mtPrefs.mtStagePlan,
     stageAttn: !!mtPrefs.mtStageAttn,
@@ -18935,6 +18837,7 @@ function MyTasksTable({
     teamOpts: planner.teamOf(t),
     onSetPri: planner.onSetPri,
     onSetOwners: planner.onSetOwners,
+    showWho: true,
     today,
     planned: mtpPlanOf(t, plan, today),
     back: mtpBackOf(t, plan, today),
