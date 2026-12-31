@@ -27,7 +27,7 @@ test('the row and the question row both show the licensing tag', () => {
 });
 
 test('no display checkbox is left on the planner itself', () => {
-  assert.ok(!cut('function MtPlanner({', '/* quick buttons for the projects shown in').includes('"checkbox"'));
+  assert.ok(!cut('function MtPlanner({', '/* the projects shown in').includes('"checkbox"'));
 });
 
 test('the new texts have English', () => {
@@ -36,15 +36,17 @@ test('the new texts have English', () => {
 });
 
 test('every kind of row on a side takes its columns from the one list', () => {
-  const planner = cut('function MtpRow({', '/* quick buttons for the projects shown in');
+  const planner = cut('function MtpRow({', '/* the projects shown in');
   assert.ok(!/gridTemplateColumns: (?!mtpCols\(|cols\b)/.test(planner));
   const cols = touch => new Function('MTP_TOUCH', cut('const mtpCols', 'function MtpRow({') + 'return mtpCols;')(touch);
   assert.strictEqual(cols(false)(false, false).split(' ').length, 5);
   assert.strictEqual(cols(false)(false, true).split(' ').length, 6);
 });
 
-test('only דחוף is on the screen: its own list, and the one priority written on a row', () => {
-  assert.ok(cut('function MtPlanner({', '/* quick buttons for the projects shown in').includes("filter(t => levelOf(t) === 'urgent')"));
+test('a task is on the planner once: what is planned leaves the attention side, and דחוף is only a tag', () => {
+  const planner = cut('function MtPlanner({', '/* the projects shown in');
+  assert.ok(planner.includes('const open = tasks.filter(t => !mtpPlanOf(t, plan, today));'));
+  assert.ok(!planner.includes('a-urgent'));
   assert.ok(!page.includes('כולל עדיפות גבוהה'));
 });
 

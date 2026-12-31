@@ -1000,7 +1000,7 @@ html[data-appearance="dark"] .rv-verify{background:rgba(245,158,11,.18);color:#F
 .ds-btab{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text-2);cursor:pointer;font-family:inherit;font-size:12.5px;}
 .ds-btab:hover{border-color:var(--accent);}
 .ds-btab.on{border-color:var(--accent);background:rgba(37,99,235,.08);color:var(--accent);font-weight:600;}
-.mt-proj-only .mt-table-head,.mt-proj-only .mtp-pbar{display:none}
+.mt-proj-only .mt-table-head{display:none}
 .mt-proj-only{padding-top:14px}
 .arc{padding:18px 20px;max-width:1100px}
 .arc-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:12px;flex-wrap:wrap}
@@ -1362,9 +1362,6 @@ html[dir="ltr"] .ex-cmp-arrow{transform:scaleX(-1);}
 .mtp-tag.pri-urgent{background:#DC2626;color:#fff;border-color:transparent;}
 .mtp-tag.pri-high{background:rgba(234,88,12,.12);color:#C2410C;border-color:transparent;}
 html[data-appearance="dark"] .mtp-tag.pri-high{color:#FDBA74;}
-.mtp-part-u{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.mtp-uchk{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:400;color:var(--text-2);cursor:pointer;}
-.mtp-team{margin-inline-start:auto;}
 .mtp-pane-h{flex-wrap:wrap;}
 .mtp .mtp-row{display:grid;gap:5px;}/* the columns are written in mtpCols: every row of a side has the same ones */
 .mtp .mtp-row.mtp-exrow{cursor:pointer;}.mtp-exrow>.mt-badge{grid-column:2;}.mtp-exrow>.mtp-c-due{grid-column:-3/-2;}
@@ -1399,7 +1396,6 @@ html[dir="ltr"] .mtp-exmain>.mtp-tag,html[dir="ltr"] .mtp-exmain>.mtp-back{width
 .mtp-chev.open{transform:rotate(90deg);}
 [dir="rtl"] .mtp-chev:not(.open){transform:scaleX(-1);}
 .mtp-stage{font-size:11px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.mtp-pane-h .mtp-uchk+.mtp-uchk{margin-inline-start:10px;}
 .sb-proj-drag{border-radius:6px;}
 .sb-proj-drag.is-src{opacity:.45;}
 .sb-proj-drag.is-over{box-shadow:0 -2px 0 0 var(--accent) inset, 0 2px 0 0 var(--accent);}
@@ -1444,29 +1440,22 @@ html[data-appearance="dark"] .adm-err{color:#F87171;}
 .mtp-mode-b{border:none;background:var(--surface);color:var(--text-2);font-family:inherit;font-size:12.5px;padding:5px 12px;cursor:pointer;}
 .mtp-mode-b+.mtp-mode-b{border-inline-start:1px solid var(--border-strong);}
 .mtp-mode-b.on{background:var(--accent);color:#fff;font-weight:600;}
-.mtp-pbar{display:flex;gap:6px;flex-wrap:wrap;padding:4px 24px 10px;}
-.mtp-pchip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-3);font-family:inherit;font-size:12px;cursor:pointer;}
-.mtp-pchip:hover{border-color:var(--border-strong);}
-.mtp-pchip.on{border-color:var(--accent);background:rgba(37,99,235,.08);color:var(--text);font-weight:600;}
-.mtp-pchip:not(.on) .mtp-pdot{opacity:.35;}
 .mtp-pdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
 .mtp-pn{font-size:11px;color:var(--text-3);font-weight:400;}
-.mtp-pmore{color:var(--accent);}
 .mtp-pmenu{min-width:260px;max-height:60vh;overflow:auto;padding:6px;}
 .mtp-pmenu-h{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px;font-size:12px;font-weight:600;color:var(--text-2);}
 .mtp-popt{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;font-size:12.5px;cursor:pointer;}
 .mtp-popt:hover{background:var(--bg);}
 .mtp-popt-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .mtp-plink{border:none;background:none;color:var(--accent);font-family:inherit;font-size:11.5px;cursor:pointer;padding:0 2px;}
-.mtp-popt .mtp-plink{opacity:0;}.mtp-popt:hover .mtp-plink{opacity:1;}
+.mtp-popt .mtp-plink{opacity:0;}@media (hover:none){.mtp-popt .mtp-plink{opacity:1;}}.mtp-popt:hover .mtp-plink{opacity:1;}
 .mtp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:4px 24px 40px;align-items:stretch;overflow:auto;}
 .mtp.one-side{grid-template-columns:minmax(0,920px);}
-.mtp-pline{display:flex;align-items:flex-start;gap:10px;padding-inline-end:24px;}.mtp-pline .mtp-pbar{flex:1;min-width:0;}
-.mtp-sides{display:inline-flex;gap:6px;padding-top:4px;margin-inline-start:auto;flex-shrink:0;}
+.mt-table-page>.mt-table-head{align-items:center;padding-bottom:10px;}.mt-table-head .undo-pair{margin-inline-start:auto;}.mt-table-head .mtp-mode{margin-inline-start:0;}
+.mtp-sides{display:inline-flex;gap:6px;flex-shrink:0;}
 .mtp-side-b{border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text-2);font:inherit;font-size:12px;padding:4px 10px;cursor:pointer;white-space:nowrap;}
 .mtp-side-b:hover{border-color:var(--accent);color:var(--accent);}
 .mtp-side-b.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
-@media (max-width:900px){.mtp-pline{flex-direction:column-reverse;align-items:stretch;gap:0;padding:0;}.mtp-sides{padding:4px 24px 6px;margin:0;}.mtp-sides{flex-wrap:wrap;flex-shrink:1;min-width:0;}.mtp-side-b{flex:1;min-height:34px;}}
 .mtp-hid{padding:0 24px 8px;margin-top:-2px;}
 .mtp-hid-b{border:none;background:none;padding:2px 0;font:inherit;font-size:12px;color:var(--text-2);cursor:pointer;}
 .mtp-hid-b .mtp-plink{margin-inline-start:8px;}
@@ -1488,7 +1477,6 @@ html[data-appearance="dark"] .adm-err{color:#F87171;}
 .mtp-a-late .mtp-sec-h{color:#DC2626;}
 .mtp-a-near .mtp-sec-h,.mtp-a-stuck .mtp-sec-h{color:#B45309;}
 .mtp-n{font-size:11px;font-weight:400;color:var(--text-3);}
-.mtp-part{font-size:11px;font-weight:600;color:var(--text-3);margin:12px 2px 0;padding-top:8px;border-top:1px solid var(--border);}
 .mtp-row{display:flex;align-items:center;gap:7px;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:4px;font-size:12.5px;min-width:0;}
 .mtp-row[draggable="true"]{cursor:grab;}
 .mtp-row.is-planned{background:transparent;border-style:dashed;}
@@ -1506,6 +1494,13 @@ html[data-appearance="dark"] .adm-err{color:#F87171;}
 .mtp-add:hover{color:var(--accent);border-color:var(--accent);}
 .mtp-act{width:22px;height:22px;border-radius:6px;border:1px solid transparent;background:none;color:var(--text-3);cursor:pointer;font-size:13px;line-height:1;flex-shrink:0;opacity:0;font-family:inherit;}
 .mtp-row:hover .mtp-act,.mtp-act:focus-visible{opacity:1;}
+.mtp-act.mtp-done{opacity:1;border-color:var(--border);}.mtp-act.mtp-done:hover{background:#059669;border-color:#059669;color:#fff;}
+.mtp-c .mtp-tag.mtp-assign{border-style:dashed;border-color:var(--border-strong);color:var(--accent);padding-inline:3px;}
+.mtp-exmain>.mtp-pop-wrap:has(.mtp-rolled),.mtp-exmain>.mtp-pop-wrap .mtp-tag.mtp-rolled{width:98px;}.mtp-exmain>.mtp-pop-wrap:has(.mtp-rolled){margin-inline-start:auto;}.mtp-exmain>.mtp-pop-wrap .mtp-rolled{background:rgba(217,119,6,.12);color:#B45309;border-color:transparent;}
+html[dir="ltr"] .mtp-exmain>.mtp-pop-wrap:has(.mtp-rolled),html[dir="ltr"] .mtp-exmain>.mtp-pop-wrap .mtp-tag.mtp-rolled{width:116px;}
+.mtp-pbar .mtp-side-b.on{background:rgba(37,99,235,.08);color:var(--accent);}.mtp-pop[role="dialog"]{max-height:min(440px,80vh);}
+.mtp-f-late{font-size:11px;font-weight:600;color:#DC2626;}
+.mtp-where{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;font-size:13px;font-weight:600;}
 .mtp-act:hover{border-color:var(--border-strong);color:var(--text);}
 .mtp-pop-wrap{display:flex;width:100%;min-width:0;}
 .mtp-pop-btn{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;padding:0;border:none;background:none;font-family:inherit;cursor:pointer;border-radius:6px;}
@@ -1539,7 +1534,7 @@ html[data-appearance="dark"] .adm-err{color:#F87171;}
 .mtp-sides .mtp-pop-btn .mtp-side-b{min-height:34px;gap:4px;display:inline-flex;align-items:center;justify-content:center;}}
 .mtp-team-day .mtp-rest-h{font-size:12.5px;}
 .mtp-td{padding:2px 2px 6px;}.mtp-td-h{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:2px;}
-.mtp-side-g{display:contents;}.mtp-sides .mtp-pop-wrap{width:auto;}
+.mtp-sides .mtp-pop-wrap{width:auto;}
 .mtp-opts+.mtp-opts{border-top:1px solid var(--border);margin-top:4px;padding-top:2px;}
 .mtp-opt input{width:15px;height:15px;flex-shrink:0;accent-color:var(--accent);}
 .mtp-pop-item small{display:block;font-size:11.5px;font-weight:400;color:var(--text-3);}
@@ -1552,16 +1547,11 @@ html[data-appearance="dark"] .adm-err{color:#F87171;}
 .mtp-exsep:first-child{margin-top:0;}
 .mtp-add{margin-inline-start:auto;font:inherit;font-size:12px;font-weight:600;color:var(--accent);background:none;border:1px solid var(--border);border-radius:6px;padding:2px 10px;cursor:pointer;}
 .mtp-add:hover{border-color:var(--accent);}
-.mtp-add-row{margin-bottom:6px;}
-.mtp-add-row input{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--accent);border-radius:8px;background:var(--surface);color:var(--text);outline:none;}
+.mtp-add-row{margin-bottom:6px;display:flex;gap:6px;}.mtp-add-row select{max-width:42%;font:inherit;font-size:12.5px;padding:0 8px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text);}
+.mtp-add-row input{flex:1;min-width:0;box-sizing:border-box;font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--accent);border-radius:8px;background:var(--surface);color:var(--text);outline:none;}
 .mtp-empty{font-size:12px;color:var(--text-3);padding:10px;border:1px dashed var(--border);border-radius:8px;text-align:center;}
 .mtp-more{border:none;background:none;color:var(--accent);font-family:inherit;font-size:12px;cursor:pointer;padding:2px 4px;}
-.mtp-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 4px;}
-.mtp-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 8px;}
-.mtp-card b{display:block;font-size:18px;}
-.mtp-card span{font-size:11px;color:var(--text-3);}
-.mtp-c-late b{color:#DC2626;}.mtp-c-near b,.mtp-c-stuck b{color:#B45309;}
-html[data-appearance="dark"] .mtp-tag.warn,html[data-appearance="dark"] .mtp-a-near .mtp-sec-h,html[data-appearance="dark"] .mtp-a-stuck .mtp-sec-h,html[data-appearance="dark"] .mtp-c-near b,html[data-appearance="dark"] .mtp-c-stuck b{color:#FBBF24;}
+html[data-appearance="dark"] .mtp-tag.warn,html[data-appearance="dark"] .mtp-a-near .mtp-sec-h,html[data-appearance="dark"] .mtp-a-stuck .mtp-sec-h,html[data-appearance="dark"] .mtp-exmain>.mtp-pop-wrap .mtp-rolled{color:#FBBF24;}
 .mt-attn-strip{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;}
 .mt-attn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px;padding:7px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;font-family:inherit;text-align:start;}
 .mt-attn b{font-size:20px;font-weight:600;line-height:1.1;color:var(--text);}
@@ -16713,8 +16703,9 @@ function MtProjectPicker({
 /* ══════════════════════════════════════
    מסך תכנון — המשימות שלי split in two. On one side התכנון שלי: only what I placed myself
    (היום / השבוע / בהמשך), each task with its deadline as a tag. On the other דורש תשומת לב:
-   what the dates push (באיחור, יעד קרוב, עדכון מתעכב) and what is marked urgent. A task I already
-   planned stays there, faded, marked בתכנית — so that side always shows everything that presses.
+   what is mine and not planned yet — stuck, late, near or urgent, then the rest. A task shows once on
+   the screen: planning it moves it across. דחוף is a tag on the row, never a group of its own.
+   For whoever manages a project, two folded groups under it: tasks nobody has, and the team's.
 ══════════════════════════════════════ */
 const MTP_PLAN = [{
   id: 'today',
@@ -16736,7 +16727,7 @@ const MTP_ATTN = [{
   of: ['באיחור']
 }, {
   id: 'near',
-  label: 'יעד קרוב',
+  label: 'יעד קרוב או דחוף',
   part: 'time',
   of: ['היום', 'מחר', 'השבוע']
 }, {
@@ -16802,6 +16793,12 @@ const mtpPlanOf = (t, plan, today) => {
   if (p.b === 'later') return 'later';
   if (p.b === 'today' || p.d <= today) return 'today';
   return 'week';
+};
+/* working days a task has been waiting in היום since the day it was planned for; from MTP_ROLL on, the row asks what to do */
+const MTP_ROLL = 3;
+const mtpRolledDays = (t, plan, today) => {
+  const p = plan && plan[planKeyOf(t)];
+  return p && p.b !== 'later' && p.d < today ? execWorkdays(p.d, today) : 0;
 };
 const mtpDays = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const mtpDate = d => +d.slice(8, 10) + ' ' + HE_MONTHS[+d.slice(5, 7) - 1];
@@ -17005,6 +17002,18 @@ const MtpBackTag = ({ d }) => React.createElement("span", {
   className: "mtp-back",
   title: tx('חוזרת ל"היום" ב־{d}', { d: mtpDate(d) })
 }, React.createElement(MtpClock), mtpDate(d));
+/* a task that keeps rolling over in היום: the tag says for how long, and a click on it asks what to do */
+const MtpRolled = ({ t, days, onPlan, onRemind }) => {
+  const h = React.createElement;
+  return h(MtpPop, {
+    label: h("span", { className: "mtp-tag mtp-rolled" }, tx('נדחתה {n} ימים', { n: days }), h("span", { "aria-hidden": "true" }, " ▾")),
+    title: tx('מתוכננת להיום כבר {n} ימי עבודה. לחיצה: מה עושים איתה', { n: days })
+  }, close => h(MtpMenuList, { close, items: [
+    { id: 'today', label: 'אעבוד עליה היום', act: () => onPlan(t, 'היום') },
+    { id: 'date', label: 'להזכיר לי ב…', sub: c => h(MtpRemindList, { t, onRemind, close: c }) },
+    { id: 'out', label: 'הוצא מהתכנון', act: () => onPlan(t, null) }
+  ] }));
+};
 /* one small line for what the hidden projects keep off the screen: the tasks due today, and on a click the late ones too */
 function MtHiddenLine({ list, render, onShowProjects }) {
   const h = React.createElement, today = todayISO();
@@ -17027,32 +17036,26 @@ function MtHiddenLine({ list, render, onShowProjects }) {
     onClick: onShowProjects
   }, "החזר את הפרויקטים לתצוגה"))));
 }
-/* one side of the screen, or both: a second click on the same button brings the other side back */
-function MtSideButtons({ side, onSide }) {
-  const h = React.createElement;
-  return h("div", { className: "mtp-side-g", role: "group", "aria-label": "מה להציג" }, [['plan', 'רק התכנון שלי'], ['attn', 'דורש תשומת לב']].map(([id, label]) => h("button", {
-    key: id,
-    type: "button",
-    className: 'mtp-side-b' + (side === id ? ' on' : ''),
-    "aria-pressed": side === id,
-    title: side === id ? 'לחיצה נוספת מחזירה את שני הצדדים' : 'מציג רק את הצד הזה',
-    onClick: () => onSide(side === id ? '' : id)
-  }, label)));
-}
 /* תצוגה: the display choices of the screen in one list; each side keeps its own */
-function MtViewButton({ side, whoPlan, whoAttn, onWho, stagePlan, stageAttn, onStage, teamToo, onTeamToo, teamLabel, teamCount, teamDay }) {
+function MtViewButton({ side, onSide, whoPlan, whoAttn, onWho, stagePlan, stageAttn, onStage, teamDay }) {
   const h = React.createElement;
   const opt = (label, on, set, sub) => h("label", { className: "mtp-pop-item mtp-opt" }, h("input", {
     type: "checkbox",
     checked: !!on,
     onChange: e => set(e.target.checked)
   }), h("span", null, h("span", null, label), sub && h("small", null, sub)));
+  const one = (id, label) => h("label", { key: id, className: "mtp-pop-item mtp-opt" }, h("input", {
+    type: "radio",
+    name: "mtp-side",
+    checked: side === id,
+    onChange: () => onSide(id)
+  }), h("span", null, label));
   const part = (label, ...opts) => h("div", { className: "mtp-opts", role: "group", "aria-label": label }, h("div", { className: "mtp-pop-h" }, label), ...opts);
   return h(MtpPop, {
-    label: h("span", { className: "mtp-side-b" }, h("span", null, "תצוגה"), h("span", { "aria-hidden": "true" }, " ▾")),
-    title: "מה להציג בכל צד",
+    label: h("span", { className: "mtp-side-b" + (side ? ' on' : '') }, h("span", null, "תצוגה"), h("span", { "aria-hidden": "true" }, " ▾")),
+    title: "מה להציג",
     role: "dialog"
-  }, () => h(React.Fragment, null, side !== 'attn' && part("התכנון שלי", opt("הצג שיוך", whoPlan, v => onWho('plan', v), teamDay ? "מציג גם את היום של הצוות" : null), opt("הצג שלב", stagePlan, v => onStage('plan', v))), side !== 'plan' && part("דורש תשומת לב", opt("הצג שיוך", whoAttn, v => onWho('attn', v)), opt("הצג שלב", stageAttn, v => onStage('attn', v)), teamCount > 0 && opt(tx(teamLabel || 'כולל משימות הצוות בניהולי ({n})', { n: teamCount }), teamToo, onTeamToo))));
+  }, () => h(React.Fragment, null, onSide && part("מה להציג", one('', 'שני הצדדים'), one('plan', 'רק התכנון שלי'), one('attn', 'רק דורש תשומת לב')), side !== 'attn' && part("התכנון שלי", opt("הצג שיוך", whoPlan, v => onWho('plan', v), teamDay ? "מציג גם את היום של הצוות" : null), opt("הצג שלב", stagePlan, v => onStage('plan', v))), side !== 'plan' && part("דורש תשומת לב", opt("הצג שיוך", whoAttn, v => onWho('attn', v)), opt("הצג שלב", stageAttn, v => onStage('attn', v)))));
 }
 /* who sees my day, written beside היום itself: a choice about privacy stays in sight */
 const MtShareTag = ({ share, onShare }) => {
@@ -17167,6 +17170,7 @@ function MtpRow({
   meBadge = null,
   back = null,
   onRemind = null,
+  rolled = 0,
   ask = null
 }) {
   const h = React.createElement;
@@ -17189,7 +17193,8 @@ function MtpRow({
       title: "שנה עדיפות"
     }, close => mtpPriItems(t, priOpts, onSetPri, close));
   })();
-  const finish = () => ball ? ask.onAnswer(t, 'done', ball.cur.id, null) : onDone(t);
+  /* the row goes away and the next one takes its place: the second click of a double click is not for that one */
+  const finish = e => e && e.detail > 1 ? null : ball ? ask.onAnswer(t, 'done', ball.cur.id, null) : onDone(t);
   return h("div", {
     className: 'mtp-row' + (planned && !inPlan ? ' is-planned' : '') + (showWho ? ' with-who' : '') + (inPlan ? ' in-plan' : ''),
     style: {
@@ -17225,7 +17230,12 @@ function MtpRow({
     "data-i18n-skip": "",
     title: t.title,
     onClick: () => onOpen(t)
-  }, t.title || '—'), pri !== 'urgent' && priTag, back && inPlan && h(MtpBackTag, {
+  }, t.title || '—'), pri !== 'urgent' && priTag, rolled >= MTP_ROLL && inPlan && canEdit && h(MtpRolled, {
+    t,
+    days: rolled,
+    onPlan,
+    onRemind
+  }), back && inPlan && h(MtpBackTag, {
     d: back
   }), !t.__exec && taskStatusEff(t) === 'S' && h("span", {
     className: "mtp-tag stuck"
@@ -17242,10 +17252,10 @@ function MtpRow({
     "data-i18n-skip": "",
     title: nameForLang(holder)
   }, nameForLang(holder)) : canEdit && onSetOwners && teamOpts ? h(MtpPop, {
-    label: h(MtpOwners, {
+    label: owners.length ? h(MtpOwners, {
       owners
-    }),
-    title: "שנה שיוך"
+    }) : h("span", { className: "mtp-tag mtp-assign" }, "+ שיוך"),
+    title: owners.length ? "שנה שיוך" : "למי לשייך את המשימה"
   }, close => {
     const ids = owners.map(o => o.id);
     return h("div", {
@@ -17292,7 +17302,7 @@ function MtpRow({
     }, !ball && {
       id: 'done',
       label: 'סמן כהושלמה',
-      act: finish
+      act: () => finish()
     }, onSetPri && priOpts && {
       id: 'pri',
       label: 'שנה עדיפות',
@@ -17307,7 +17317,7 @@ function MtpRow({
     onRemind
   }), !MTP_TOUCH && canEdit && h("button", {
     type: "button",
-    className: "mtp-act",
+    className: "mtp-act mtp-done",
     title: "סמן כהושלמה",
     "aria-label": "סמן כהושלמה",
     onClick: finish
@@ -17358,8 +17368,6 @@ const mtpLaterMenu = (t, onPlan) => ({
 function MtPlanner({
   tasks,
   priorities,
-  teamToo,
-  onTeamToo,
   whoPlan,
   whoAttn,
   stagePlan,
@@ -17369,12 +17377,13 @@ function MtPlanner({
   onDone,
   execItems = [],
   onOpenExec,
-  teamLabel = null,
   onPlanChange = null,
   onSetPri = null,
   onSetOwners = null,
   teamOf = null,
   onAddTask = null,
+  addTo = [],
+  teamPlanned = null,
   meBadge = null,
   onAnswer = null,
   disciplinesOf = null,
@@ -17387,12 +17396,13 @@ function MtPlanner({
   const planCtx = useContext(PlanCtx);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
+  const [addProj, setAddProj] = useState('');
   const today = todayISO();
   const plan = planCtx ? planCtx.plan : {};
   const canEdit = !!planCtx && myOfficeRole() !== 'viewer';
   const [over, setOver] = useState(null);
   const [showAll, setShowAll] = useState({});
-  const [restOpen, setRestOpen] = useState(false);
+  const [folds, setFolds] = useState({});
   const byKey = new Map(tasks.map(t => [planKeyOf(t), t]));
   const setPlan = (t, bucket) => onPlanChange ? onPlanChange(t, bucket) : planCtx && planCtx.setPlan(t, bucket);
   const dropZone = (id, onDrop) => ({
@@ -17420,12 +17430,15 @@ function MtPlanner({
     const b = mtpPlanOf(t, plan, today);
     if (b) planned[b].push(t);
   });
-  /* tasks I manage but am not on show here only when I ask; what I planned shows on my side anyway */
-  const teamCount = tasks.filter(t => t.mtScope === 'בניהולי').length;
-  const attnTasks = teamToo ? tasks : tasks.filter(t => t.mtScope !== 'בניהולי');
+  /* a task is on the screen once: here what is mine and not planned; what I only manage has its own groups below */
+  const open = tasks.filter(t => !mtpPlanOf(t, plan, today));
+  const attnTasks = open.filter(t => t.mtScope !== 'בניהולי');
+  const managed = open.filter(t => t.mtScope === 'בניהולי');
   const attn = {};
   MTP_ATTN.forEach(a => attn[a.id] = []);
-  attnTasks.forEach(t => {
+  const levelOf = t => mtpPriLevel(t, priorities);
+  const isUrgent = t => levelOf(t) === 'urgent';
+  const attnOf = t => {
     let b = attnBucketOf(t, null, priorities);
     /* with one-click answers, a task that also passed its deadline is asked about here; once answered it is back by its date */
     if (onAnswer && b && stuckBallOf(t)) {
@@ -17433,20 +17446,23 @@ function MtPlanner({
       else if (t.mtDelay != null) b = 'עדכון מתעכב';
     }
     const a = b && MTP_ATTN.find(x => x.of.includes(b));
-    if (a) attn[a.id].push(t);
-  });
+    return a ? a.id : isUrgent(t) ? 'near' : null;
+  };
+  const rest = [];
+  attnTasks.forEach(t => (attn[attnOf(t)] || rest).push(t));
   /* the earliest deadline first; the most delayed update first */
   const byDue = (a, b) => (a.dueDate || '9') < (b.dueDate || '9') ? -1 : (a.dueDate || '9') > (b.dueDate || '9') ? 1 : 0;
   Object.values(planned).forEach(l => l.sort(byDue));
-  ['late', 'near'].forEach(k => attn[k].sort(byDue));
+  /* the urgent ones open each group */
+  const byPress = (a, b) => isUrgent(b) - isUrgent(a) || byDue(a, b);
+  ['late', 'near'].forEach(k => attn[k].sort(byPress));
+  rest.sort(byDue);
+  managed.sort(byPress);
   /* the ones marked stuck first */
-  attn.stuck.sort((a, b) => (taskStatusEff(b) === 'S') - (taskStatusEff(a) === 'S') || (b.mtDelay || 0) - (a.mtDelay || 0));
-  /* דחוף: every task of that priority, whatever its date — so it can show here and under its date too */
-  const levelOf = t => mtpPriLevel(t, priorities);
-  const urgent = attnTasks.filter(t => levelOf(t) === 'urgent').sort(byDue);
-  /* open tasks no date presses, not urgent and not in my plan */
-  const pressing = new Set([...Object.values(attn).flat(), ...urgent].map(planKeyOf));
-  const rest = attnTasks.filter(t => !pressing.has(planKeyOf(t)) && !mtpPlanOf(t, plan, today)).sort(byDue);
+  attn.stuck.sort((a, b) => (taskStatusEff(b) === 'S') - (taskStatusEff(a) === 'S') || isUrgent(b) - isUrgent(a) || (b.mtDelay || 0) - (a.mtDelay || 0));
+  /* what I manage: the tasks nobody has, then the team's — less what a colleague already put in their own today, listed in היום של הצוות */
+  const unowned = managed.filter(t => !ownersOf(t).length);
+  const teams = managed.filter(t => ownersOf(t).length && !(teamPlanned && side !== 'attn' && teamPlanned.has(planKeyOf(t))));
   const LIMIT = 8;
   const rowsOf = (key, list, render) => {
     const all = showAll[key] || list.length <= LIMIT + 2;
@@ -17470,6 +17486,16 @@ function MtPlanner({
       n: list.length - LIMIT
     }))];
   };
+  /* an update that waits too long is written, and answered, on the row wherever the task stands */
+  const waitOf = t => attnOf(t) !== 'stuck' ? {} : {
+    ask: onAnswer && canEdit && stuckBallOf(t) ? { disciplines: disciplinesOf(t), onAnswer } : null,
+    note: t.mtDelay != null ? h("span", {
+      className: "mtp-tag warn",
+      title: t.dueDate ? mtpDueTitle(t.dueDate) : null
+    }, t.__exec ? tx('ממתין {n} ימים', {
+      n: t.mtDelay
+    }) : mtpNoUpdate(t.mtDelay)) : null
+  };
   const planRow = t => h(MtpRow, {
     key: planKeyOf(t),
     t,
@@ -17486,13 +17512,15 @@ function MtPlanner({
     inPlan: true,
     back: mtpBackOf(t, plan, today),
     onRemind: onRemind && mtpPlanOf(t, plan, today) === 'today' ? onRemind : null,
+    rolled: onRemind && mtpPlanOf(t, plan, today) === 'today' ? mtpRolledDays(t, plan, today) : 0,
     canEdit,
     onOpen,
     onPlan: setPlan,
     onDone,
-    meBadge
+    meBadge,
+    ...waitOf(t)
   });
-  const attnRow = a => t => h(MtpRow, {
+  const attnRow = t => h(MtpRow, {
     key: planKeyOf(t),
     t,
     pri: levelOf(t),
@@ -17512,26 +17540,27 @@ function MtPlanner({
     onPlan: setPlan,
     onDone,
     meBadge,
-    ask: a.id === 'stuck' && onAnswer && canEdit && stuckBallOf(t) ? { disciplines: disciplinesOf(t), onAnswer } : null,
-    note: a.id === 'stuck' && t.mtDelay != null ? h("span", {
-      className: "mtp-tag warn",
-      title: t.dueDate ? mtpDueTitle(t.dueDate) : null
-    }, t.__exec ? tx('ממתין {n} ימים', {
-      n: t.mtDelay
-    }) : mtpNoUpdate(t.mtDelay)) : null
+    ...waitOf(t)
   });
-  const counts = MTP_ATTN.map(a => ({
-    ...a,
-    n: attn[a.id].length,
-    open: attn[a.id].filter(t => !mtpPlanOf(t, plan, today)).length
-  }));
-  counts.push({
-    id: 'urgent',
-    label: 'דחוף',
-    part: 'urgent',
-    n: urgent.length,
-    open: urgent.filter(t => !mtpPlanOf(t, plan, today)).length
-  });
+  const lateOf = l => l.filter(t => t.dueDate && t.dueDate < today).length;
+  /* a group folded until it is asked for; its line says how many of it are late */
+  const fold = (id, label, list, sub) => list.length > 0 && h("div", {
+    className: 'mtp-sec mtp-a-rest mtp-f-' + id
+  }, h("button", {
+    type: "button",
+    className: "mtp-sec-h mtp-rest-h",
+    "aria-expanded": !!folds[id],
+    onClick: () => setFolds(f => ({ ...f, [id]: !f[id] }))
+  }, h("span", {
+    className: 'mtp-chev' + (folds[id] ? ' open' : ''),
+    "aria-hidden": "true"
+  }, "▸"), h("span", null, label), h("span", {
+    className: "mtp-n"
+  }, list.length), lateOf(list) > 0 && h("span", {
+    className: "mtp-f-late"
+  }, tx('{n} באיחור', { n: lateOf(list) })), h("span", {
+    className: "mtp-pane-s"
+  }, sub)), folds[id] && rowsOf('a-' + id, list, attnRow));
   const attnSec = a => attn[a.id].length > 0 && h("div", {
     key: a.id,
     className: 'mtp-sec mtp-a-' + a.id
@@ -17539,8 +17568,41 @@ function MtPlanner({
     className: "mtp-sec-h"
   }, h("span", null, a.label), h("span", {
     className: "mtp-n"
-  }, attn[a.id].length)), rowsOf('a-' + a.id, attn[a.id], attnRow(a)));
-  const anyAttn = counts.some(c => c.n);
+  }, attn[a.id].length)), rowsOf('a-' + a.id, attn[a.id], attnRow));
+  const anyAttn = MTP_ATTN.some(a => attn[a.id].length);
+  const addForm = adding && onAddTask && h("form", {
+    className: "mtp-add-row",
+    onSubmit: e => {
+      e.preventDefault();
+      const v = draft.trim();
+      if (v) onAddTask(v, addProj);
+      setDraft('');
+    },
+    onBlur: e => {
+      if (!draft.trim() && !e.currentTarget.contains(e.relatedTarget)) setAdding(false);
+    },
+    onKeyDown: e => {
+      if (e.key === 'Escape') {
+        setDraft('');
+        setAdding(false);
+      }
+    }
+  }, h("input", {
+    autoFocus: true,
+    value: draft,
+    placeholder: "מה עושים היום? Enter לשמירה",
+    "aria-label": "משימה חדשה להיום",
+    onChange: e => setDraft(e.target.value)
+  }), h("select", {
+    value: addProj,
+    "aria-label": "לאן המשימה נכנסת",
+    title: "לאן המשימה נכנסת",
+    onChange: e => setAddProj(e.target.value)
+  }, h("option", { value: "" }, "אישי"), addTo.map(p => h("option", {
+    key: p.id,
+    value: p.id,
+    "data-i18n-skip": ""
+  }, p.code + ' · ' + p.name))));
   return h("div", {
     className: 'mtp' + (side ? ' one-side' : '')
   }, side !== 'attn' && h("section", {
@@ -17565,30 +17627,7 @@ function MtPlanner({
     "aria-hidden": "true"
   }, "☀"), h("span", null, b.label), h("span", {
     className: "mtp-n"
-  }, planned[b.id].length), b.id === 'today' && shareTag), b.id === 'later' && adding && onAddTask && h("form", {
-    className: "mtp-add-row",
-    onSubmit: e => {
-      e.preventDefault();
-      const v = draft.trim();
-      if (v) onAddTask(v);
-      setDraft('');
-    }
-  }, h("input", {
-    autoFocus: true,
-    value: draft,
-    placeholder: "משימה אישית חדשה — Enter לשמירה",
-    "aria-label": "משימה אישית חדשה",
-    onChange: e => setDraft(e.target.value),
-    onKeyDown: e => {
-      if (e.key === 'Escape') {
-        setDraft('');
-        setAdding(false);
-      }
-    },
-    onBlur: () => {
-      if (!draft.trim()) setAdding(false);
-    }
-  })), planned[b.id].length ? rowsOf('p-' + b.id, planned[b.id], planRow) : !(b.id === 'later' && adding) && h("div", {
+  }, planned[b.id].length), b.id === 'today' && shareTag), b.id === 'today' && addForm, planned[b.id].length ? rowsOf('p-' + b.id, planned[b.id], planRow) : !(b.id === 'today' && adding) && h("div", {
     className: "mtp-empty"
   }, b.id === 'today' ? 'גרור לכאן משימות, או "+ היום" מהצד של תשומת הלב' : 'גרור לכאן משימות'))), teamDay), side !== 'plan' && h("section", Object.assign({
     className: 'mtp-pane mtp-attn' + (over === 'attn' ? ' is-over' : ''),
@@ -17599,14 +17638,7 @@ function MtPlanner({
     className: "mtp-pane-t"
   }, "דורש תשומת לב"), h("span", {
     className: "mtp-pane-s"
-  }, "מה דוחק"), teamCount > 0 && !teamToo && h("button", {
-    type: "button",
-    className: "mtp-plink mtp-team",
-    title: "לחיצה מחזירה אותן",
-    onClick: () => onTeamToo(true)
-  }, tx(teamLabel ? '{n} משימות של אחרים לא מוצגות' : '{n} משימות צוות לא מוצגות', {
-    n: teamCount
-  }))), execItems.length > 0 && h("div", {
+  }, "מה דוחק")), execItems.length > 0 && h("div", {
     className: "mtp-sec mtp-a-exec"
   }, h("div", {
     className: "mtp-sec-h"
@@ -17645,47 +17677,11 @@ function MtPlanner({
     className: 'mtp-tag' + (it.waiting > 7 ? ' bad' : it.waiting >= 5 ? ' warn' : '')
   }, tx('ממתין {n} ימים', {
     n: it.waiting || 0
-  })))))), h("div", {
-    className: "mtp-cards"
-  }, counts.map(c => h("div", {
-    key: c.id,
-    className: 'mtp-card mtp-c-' + c.id,
-    title: tx('{n} עוד לא בתכנית', {
-      n: c.open
-    })
-  }, h("b", null, c.n), h("span", null, c.label)))), !anyAttn && h("div", {
+  })))))), MTP_ATTN.slice().sort((a, b) => onAnswer ? (b.id === 'stuck') - (a.id === 'stuck') : 0).map(attnSec), !anyAttn && h("div", {
     className: "mtp-empty"
-  }, "אין כרגע משימות שדורשות תשומת לב"), counts.some(c => c.part === 'time' && c.n) && h("div", {
-    className: "mtp-part"
-  }, "זמנים"), MTP_ATTN.filter(a => a.part === 'time').sort((a, b) => onAnswer ? (b.id === 'stuck') - (a.id === 'stuck') : 0).map(attnSec), h("div", {
-    className: "mtp-part mtp-part-u"
-  }, h("span", null, "דחוף", " ", h("span", {
-    className: "mtp-n"
-  }, urgent.length || ''))), urgent.length ? h("div", {
-    className: "mtp-sec mtp-a-urgent"
-  }, rowsOf('a-urgent', urgent, attnRow({
-    id: 'urgent'
-  }))) : h("div", {
-    className: "mtp-empty"
-  }, "אין משימות דחופות"), rest.length > 0 && h("div", {
-    className: "mtp-sec mtp-a-rest"
-  }, h("button", {
-    type: "button",
-    className: "mtp-sec-h mtp-rest-h",
-    "aria-expanded": restOpen,
-    onClick: () => setRestOpen(o => !o)
-  }, h("span", {
-    className: 'mtp-chev' + (restOpen ? ' open' : ''),
-    "aria-hidden": "true"
-  }, "▸"), h("span", null, "שאר המשימות"), h("span", {
-    className: "mtp-n"
-  }, rest.length), h("span", {
-    className: "mtp-pane-s"
-  }, "בלי לחץ של תאריך")), restOpen && rowsOf('a-rest', rest, attnRow({
-    id: 'rest'
-  })))));
+  }, "אין כרגע משימות שדורשות תשומת לב"), fold('rest', 'שאר המשימות שלי', rest, 'בלי לחץ של תאריך'), fold('unowned', 'בלי אחראי', unowned, 'בפרויקטים בניהולך'), fold('team', 'של הצוות', teams, 'בפרויקטים בניהולך')));
 }
-/* quick buttons for the projects shown in המשימות שלי; more than a few → a list to pick from */
+/* the projects shown in המשימות שלי: one button that says how many, and a list to pick from */
 function MtProjectBar({
   items,
   hidden,
@@ -17711,10 +17707,10 @@ function MtProjectBar({
     };
   }, [pos]);
   if (items.length < 2) return null;
-  const MAX = 6;
-  const many = items.length > MAX + 1;
-  const chips = many ? items.slice(0, MAX) : items;
-  const shown = items.filter(p => !hidden[p.id]).length;
+  /* the personal list is in the menu too, but it is not a project */
+  const all = items.every(p => !hidden[p.id]);
+  const real = items.filter(p => p.id !== '__me');
+  const shown = real.filter(p => !hidden[p.id]).length;
   const toggle = id => {
     const n = {
       ...hidden
@@ -17722,41 +17718,13 @@ function MtProjectBar({
     if (n[id]) delete n[id];else n[id] = true;
     onChange(n);
   };
-  const hideAll = () => onChange(Object.fromEntries(items.map(p => [p.id, true])));
   const only = id => onChange(Object.fromEntries(items.filter(p => p.id !== id).map(p => [p.id, true])));
-  const chip = p => h("button", {
-    key: p.id,
-    type: "button",
-    className: 'mtp-pchip' + (hidden[p.id] ? '' : ' on'),
-    "aria-pressed": !hidden[p.id],
-    title: p.id === '__me' ? 'משימות אישיות · לחיצה כפולה: רק הן' : p.name + ' · ' + tx('לחיצה כפולה: רק הפרויקט הזה'),
-    onClick: () => toggle(p.id),
-    onDoubleClick: () => only(p.id)
-  }, h("span", {
-    className: "mtp-pdot",
-    style: {
-      background: p.color
-    }
-  }), h("span", p.id === '__me' ? null : {
-    "data-i18n-skip": ""
-  }, p.code), h("span", {
-    className: "mtp-pn"
-  }, p.n));
   return h("div", {
-    className: "mtp-pbar",
-    role: "group",
-    "aria-label": "פרויקטים בתצוגה"
+    className: "mtp-pbar"
   }, h("button", {
     type: "button",
-    className: 'mtp-pchip' + (shown === items.length ? ' on' : ''),
-    "aria-pressed": shown === items.length,
-    title: shown === items.length ? 'לחיצה מסתירה את כל הפרויקטים' : 'הצג את כל הפרויקטים',
-    /* all shown → a second click clears, so one project can be picked from nothing */
-    onClick: () => shown === items.length ? hideAll() : onChange({})
-  }, "הכל"), chips.map(chip), many && h("button", {
-    type: "button",
     ref: btnRef,
-    className: "mtp-pchip mtp-pmore",
+    className: 'mtp-side-b' + (all ? '' : ' on'),
     "aria-haspopup": "dialog",
     "aria-expanded": !!pos,
     onClick: () => {
@@ -17764,22 +17732,20 @@ function MtProjectBar({
       const r = btnRef.current.getBoundingClientRect();
       setPos({
         top: r.bottom + 4,
-        right: window.innerWidth - r.right
+        ...(IS_LTR() ? { left: Math.max(8, Math.min(r.left, window.innerWidth - 276)), right: 'auto' } : { right: Math.max(8, Math.min(window.innerWidth - r.right, window.innerWidth - 276)), left: 'auto' })
       });
     }
-  }, tx('כל הפרויקטים ({s}/{n})', {
+  }, shown === real.length ? tx('כל הפרויקטים') : tx('{s} מתוך {n} פרויקטים', {
     s: shown,
-    n: items.length
-  }), " ▾"), pos && ReactDOM.createPortal(h("div", {
+    n: real.length
+  }), h("span", { "aria-hidden": "true" }, " ▾")), pos && ReactDOM.createPortal(h("div", {
     ref: menuRef,
     className: "dp mtp-pmenu",
     role: "dialog",
     "aria-label": "בחירת פרויקטים",
     style: {
       position: 'fixed',
-      top: pos.top,
-      right: pos.right,
-      left: 'auto'
+      ...pos
     }
   }, h("div", {
     className: "mtp-pmenu-h"
@@ -17930,6 +17896,16 @@ function MyTasksTable({
   };
   /* the line shown after an answer, with ביטול */
   const [answered, setAnswered] = useState(null);
+  /* the task open in the side panel (mtKey) */
+  const [openKey, setOpenKey] = useState(null);
+  useEffect(() => {
+    if (!openKey) return;
+    const onKey = e => {
+      if (e.key === 'Escape' && !isTyping() && !document.querySelector('.mtp-pop,.dp,.df-pop,[role="menu"],[role="listbox"],[role="alertdialog"]')) setOpenKey(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [openKey]);
   useEffect(() => {
     if (!answered) return;
     const id = setTimeout(() => setAnswered(null), 8000);
@@ -18191,7 +18167,8 @@ function MyTasksTable({
   /* my choices on this page: משימות אישיות or מסך תכנון, and the projects I hide (new ones show) */
   const mtPrefs = personal && personal.prefs || {};
   const hideProj = mtPrefs.mtHideProj || {};
-  const mtMode = projectOnly || mtPrefs.mtMode === 'planner' ? 'planner' : 'personal';
+  /* מסך תכנון is where everyone starts; the personal list only for whoever picks it */
+  const mtMode = !projectOnly && mtPrefs.mtView === 'personal' ? 'personal' : 'planner';
   const teamToday = useTeamToday(!projectOnly && mtMode === 'planner');
   const setMtPref = (k, v) => {
     setPersonal(d => ({
@@ -18210,7 +18187,6 @@ function MyTasksTable({
     })).catch(() => {});
   };
   const projOfTask = t => t.__src === 'me' ? '__me' : t.__projId;
-  const visTasks = projectOnly ? tasks : tasks.filter(t => !hideProj[projOfTask(t)]);
   const visExec = !canSeeExec() ? [] : execMine.filter(it => !hideProj[it.__projId]).sort((a, b) => (b.waiting || 0) - (a.waiting || 0));
   /* an execution item opens in its project's execution track (יומן ביצוע) */
   const openExecRow = it => openExecItem(it.__projId, it.id);
@@ -18779,26 +18755,136 @@ function MyTasksTable({
     meetingId: it.kind === 'mtg' ? it.id : null
   });
   const waiting = projects.length > loaded.length;
+  const toToday = (d, key) => ({
+    ...(d && d.prefs || {}),
+    plan: {
+      ...(d && d.prefs && d.prefs.plan || {}),
+      [key]: planEntryFor('היום', todayISO())
+    }
+  });
+  const addPersonal = title => {
+    const t = newPersonalTask({
+      title
+    });
+    /* the task and its place in my plan live in one document: one write, or the second overwrites the first */
+    const apply = d => ({
+      ...(d || {}),
+      tasks: [...(d && d.tasks || []), t],
+      prefs: toToday(d, 'me:' + t.id)
+    });
+    setPersonal(apply);
+    updatePersonal(apply).catch(() => setErr('המשימה לא נשמרה — בדוק שהשרת פועל'));
+  };
+  const addToProject = async (title, p) => {
+    if (!p) return;
+    setErr('');
+    const id = uid();
+    const place = doc => {
+      const st = designStageOf(doc);
+      if (!st) throw new Error('stage');
+      const disc = isAdminProject(doc) ? { id: '' } : newTaskDisc(title, projList(doc, 'disciplines'), null);
+      const { createdAt, ...task } = newPersonalTask({ title });
+      return {
+        ...doc,
+        sheets: doc.sheets.map(s => s.id !== st.id ? s : {
+          ...s,
+          tasks: [...(s.tasks || []), {
+            ...task,
+            id,
+            discipline: disc.id || null,
+            assigneeIds: [CURRENT_USER.id],
+            assigneeId: CURRENT_USER.id,
+            groupId: (st.groups || [])[0]?.id || null
+          }]
+        })
+      };
+    };
+    try {
+      if (p.id === ACTIVE_PROJECT_ID) mtLiveRef.current.save(place(mtLiveRef.current.data));else await writeProject(p.id, place);
+    } catch (e) {
+      setErr(e.message === 'stage' ? tx('בפרויקט "{name}" אין משימות שוטפות', { name: asTyped(p.name) }) : 'המשימה לא נשמרה — בדוק שהשרת פועל');
+      return;
+    }
+    const apply = d => ({
+      ...(d || {}),
+      prefs: toToday(d, p.id + ':' + id)
+    });
+    setPersonal(apply);
+    updatePersonal(apply).catch(() => setErr('המשימה נשמרה בפרויקט, אבל לא נכנסה לתכנון של היום'));
+  };
+  /* a task opens in a panel over this page; the one place that leads away is its "פתח בפרויקט" */
+  const openHere = t => tasks.some(x => mtKey(x) === mtKey(t)) ? setOpenKey(mtKey(t)) : openInProject(t);
+  const openTask = openKey && tasks.find(t => mtKey(t) === openKey);
+  const panel = openTask && (() => {
+    const t = openTask, mine = t.__src === 'me';
+    const doc = mine ? null : docOf({ id: t.__projId });
+    const sh = doc && (doc.sheets || []).find(s => s.id === t.__sheetId);
+    const lists = mine ? { priorities: PERSONAL_PRIORITIES, disciplines, statuses: STATUSES, team: [] } : {
+      priorities: projList(doc, 'priorities'),
+      disciplines: projList(doc, 'disciplines'),
+      statuses: projList(doc, 'statuses'),
+      team: doc.team || []
+    };
+    /* the panel gets the task as its own project writes it, and what it changes goes back through this page's lists */
+    const { groupId, ...own } = mtClean(t);
+    const task = { ...own, ...(mine ? {} : { groupId }), priority: priMove(t.priority, priorities, lists.priorities) };
+    const write = next => {
+      const named = mine ? next : wordDiscOnNaming(task, next, lists.disciplines);
+      const log = mine ? [] : buildActivityLogEntries(task, named, lists);
+      const done = taskStatusEff(named) === 'C';
+      route([t], [{
+        ...t,
+        ...named,
+        groupId: t.groupId,
+        priority: priMove(named.priority, lists.priorities, priorities),
+        ...(log.length ? { activityLog: [...(named.activityLog || []), ...log] } : {})
+      }]);
+      if (done) {
+        setOpenKey(null);
+        doneToast(t);
+      }
+    };
+    const where = () => React.createElement("div", { className: "mtp-where" }, React.createElement("span", { "data-i18n-skip": "" }, t.mtProject), React.createElement("button", {
+      type: "button",
+      className: "mtp-plink",
+      onClick: () => {
+        setOpenKey(null);
+        openInProject(t);
+      }
+    }, "פתח בפרויקט ←"));
+    return React.createElement(ListsCtx.Provider, { value: { ...lists, onEditList: () => {} } }, React.createElement(TaskSidebarExtraCtx.Provider, { value: mine ? null : where }, React.createElement(TaskDetailSidebar, {
+      key: openKey,
+      task,
+      data: mine ? { groups: [] } : { ...(sh || {}), builtinConfig: doc.builtinConfig },
+      onUpdate: write,
+      onClose: () => setOpenKey(null),
+      meetings: doc && doc.meetings,
+      onOpenMeeting: id => searchGo({ p: projects.find(p => p.id === t.__projId), type: 'meeting', meetingId: id })
+    })));
+  })();
+  const doneToast = t => setAnswered({
+    text: tx('הסתיים: {t}', { t: asTyped(t.title || tx('ללא שם')) }),
+    undo: 'ביטול'
+  });
   const planner = {
     onAnswer: canAnswerStuck() ? answerStuck : null,
     disciplinesOf: t => projList(docOf({
       id: t.__projId
     }), 'disciplines'),
-    tasks: [...visTasks, ...execPlanned.filter(t => !hideProj[t.__projId])],
-
+    /* what I planned shows even when its project is hidden */
+    tasks: [...tasks, ...execPlanned].filter(t => projectOnly || !hideProj[projOfTask(t)] || plan[planKeyOf(t)]),
     priorities,
-    teamToo: projectOnly ? mtPrefs.mtProjOthers === undefined ? true : !!mtPrefs.mtProjOthers : mtPrefs.mtTeamToo === undefined ? true : !!mtPrefs.mtTeamToo,
-    onTeamToo: v => setMtPref(projectOnly ? 'mtProjOthers' : 'mtTeamToo', v),
-    teamLabel: projectOnly ? 'כולל משימות של אחרים בפרויקט ({n})' : null,
     onPlanChange: planRecorded,
     onRemind: remindOn,
     side: projectOnly ? '' : mtPrefs.mtSide || '',
+    onSide: projectOnly ? null : v => setMtPref('mtSide', v),
+    teamPlanned: teamToday && mtPrefs.mtWhoPlan !== false ? new Set(teamToday.people.flatMap(p => p.tasks.map(t => t.projectId + ':' + t.id))) : null,
     teamDay: teamToday && mtPrefs.mtWhoPlan !== false && React.createElement(MtTeamDay, {
       day: teamToday,
       projects: projItems.filter(p => p.id !== '__me' && !hideProj[p.id]),
       open: !!mtPrefs.mtTeamOpen,
       onOpen: v => setMtPref('mtTeamOpen', v),
-      onTask: t => t.exec ? openExecItem(t.projectId, t.id) : openInProject({ __src: 'proj', __projId: t.projectId, __sheetId: t.sheetId, id: t.id })
+      onTask: t => t.exec ? openExecItem(t.projectId, t.id) : openHere({ __src: 'proj', __projId: t.projectId, __sheetId: t.sheetId, id: t.id })
     }),
     shareTag: teamToday && React.createElement(MtShareTag, {
       share: mtPrefs.shareToday !== false,
@@ -18815,27 +18901,10 @@ function MyTasksTable({
       name: (team.find(m => m.staffId === id) || {}).name || (id === CURRENT_USER.id ? CURRENT_USER.name : ''),
       color: t.__projId ? ((docOf({ id: t.__projId }).team || []).find(m => m.staffId === id) || {}).color : undefined
     })),
-    onOpen: t => t.__src === 'me' ? setMtPref('mtMode', 'personal') : t.__exec ? openExecItem(t.__projId, t.id) : openInProject(t),
-    /* a new task of my own starts in בהמשך; its אישי tag moves it to a project */
-    onAddTask: title => {
-      const t = newPersonalTask({
-        title
-      });
-      /* the task and its place in my plan live in one document: one write, or the second overwrites the first */
-      const apply = d => ({
-        ...(d || {}),
-        tasks: [...(d && d.tasks || []), t],
-        prefs: {
-          ...(d && d.prefs || {}),
-          plan: {
-            ...(d && d.prefs && d.prefs.plan || {}),
-            ['me:' + t.id]: planEntryFor('בהמשך', todayISO())
-          }
-        }
-      });
-      setPersonal(apply);
-      updatePersonal(apply).catch(() => setErr('המשימה לא נשמרה — בדוק שהשרת פועל'));
-    },
+    onOpen: t => t.__exec ? openExecItem(t.__projId, t.id) : openHere(t),
+    /* a new task starts in היום: my own list, or a project — there it is mine, in the default stage */
+    addTo: movable,
+    onAddTask: (title, projId) => projId ? addToProject(title, projects.find(p => p.id === projId)) : addPersonal(title),
     meBadge: t => React.createElement(MtProjectPicker, {
       projects: movable,
       onPick: p => moveToProject(t, p)
@@ -18879,12 +18948,12 @@ function MyTasksTable({
           statusOverride: true
         } : {})
       }]);
+      doneToast(t);
     }
   };
   const viewButton = React.createElement(MtViewButton, {
     ...planner,
-    teamDay: !!teamToday,
-    teamCount: planner.tasks.filter(t => t.mtScope === 'בניהולי').length
+    teamDay: !!teamToday
   });
   /* a row of the hidden line: the same row, with the same buttons, as on the attention side */
   const hiddenRow = t => React.createElement(MtpRow, {
@@ -18913,11 +18982,13 @@ function MyTasksTable({
     className: "mt-table-head"
   }, /*#__PURE__*/React.createElement("h1", {
     className: "pj-h1"
-  }, "\u05D4\u05DE\u05E9\u05D9\u05DE\u05D5\u05EA \u05E9\u05DC\u05D9"), /*#__PURE__*/React.createElement("span", {
-    className: "mt-table-sub"
-  }, "\u05DE\u05E9\u05D9\u05DE\u05D5\u05EA \u05DE\u05DB\u05DC \u05D4\u05E4\u05E8\u05D5\u05D9\u05E7\u05D8\u05D9\u05DD \u05E9\u05DC\u05DA \u05D5\u05DE\u05E9\u05D9\u05DE\u05D5\u05EA \u05D0\u05D9\u05E9\u05D9\u05D5\u05EA \xB7 \"+ \u05D4\u05D5\u05E1\u05E3 \u05DE\u05E9\u05D9\u05DE\u05D4\" \u05D9\u05D5\u05E6\u05E8 \u05DE\u05E9\u05D9\u05DE\u05D4 \u05D0\u05D9\u05E9\u05D9\u05EA"), waiting && /*#__PURE__*/React.createElement("span", {
+  }, "\u05D4\u05DE\u05E9\u05D9\u05DE\u05D5\u05EA \u05E9\u05DC\u05D9"), waiting && /*#__PURE__*/React.createElement("span", {
     className: "mt-loading"
-  }, "\u05D8\u05D5\u05E2\u05DF \u05E4\u05E8\u05D5\u05D9\u05E7\u05D8\u05D9\u05DD\u2026"), React.createElement("div", {
+  }, "\u05D8\u05D5\u05E2\u05DF \u05E4\u05E8\u05D5\u05D9\u05E7\u05D8\u05D9\u05DD\u2026"), mtMode === 'planner' && !projectOnly && React.createElement(MtProjectBar, {
+    items: projItems,
+    hidden: hideProj,
+    onChange: v => setMtPref('mtHideProj', v)
+  }), React.createElement("div", {
     className: "undo-pair mt-undo"
   }, React.createElement(UndoRedoBtn, {
     icon: "↩",
@@ -18936,30 +19007,21 @@ function MyTasksTable({
     disabled: !mtFuture.length,
     onApply: () => mtRedo(1),
     onGoTo: mtRedo
-  })), React.createElement("div", {
+  })), mtMode === 'planner' && !projectOnly && React.createElement("div", { className: "mtp-sides" }, viewButton), React.createElement("div", {
     className: "mtp-mode",
     role: "tablist",
     "aria-label": "תצוגה"
-  }, [['personal', 'משימות אישיות'], ['planner', 'מסך תכנון']].map(([id, label]) => React.createElement("button", {
+  }, [['planner', 'מסך תכנון'], ['personal', 'משימות אישיות']].map(([id, label]) => React.createElement("button", {
     key: id,
     type: "button",
     role: "tab",
     "aria-selected": mtMode === id,
     className: 'mtp-mode-b' + (mtMode === id ? ' on' : ''),
-    onClick: () => setMtPref('mtMode', id)
+    onClick: () => setMtPref('mtView', id)
   }, label)))), projectOnly && React.createElement("div", {
     className: "mtp-pline"
-  }, React.createElement("div", { className: "mtp-sides" }, viewButton)), mtMode === 'planner' && !projectOnly && React.createElement("div", {
-    className: "mtp-pline"
-  }, React.createElement(MtProjectBar, {
-    items: projItems,
-    hidden: hideProj,
-    onChange: v => setMtPref('mtHideProj', v)
-  }), React.createElement("div", { className: "mtp-sides" }, React.createElement(MtSideButtons, {
-    side: mtPrefs.mtSide || '',
-    onSide: v => setMtPref('mtSide', v)
-  }), viewButton)), mtMode === 'planner' && !projectOnly && React.createElement(MtHiddenLine, {
-    list: [...tasks, ...execPlanned].filter(t => hideProj[projOfTask(t)] && (planner.teamToo || t.mtScope !== 'בניהולי')),
+  }, React.createElement("div", { className: "mtp-sides" }, viewButton)), mtMode === 'planner' && !projectOnly && React.createElement(MtHiddenLine, {
+    list: [...tasks, ...execPlanned].filter(t => hideProj[projOfTask(t)] && !plan[planKeyOf(t)] && t.mtScope !== 'בניהולי'),
     render: hiddenRow,
     onShowProjects: () => setMtPref('mtHideProj', {})
   }), React.createElement(MtEventStrip, {
@@ -18985,7 +19047,7 @@ function MyTasksTable({
   }, answered.text || answered), React.createElement("button", {
     type: "button",
     onClick: () => mtUndoRef.current.undo(1)
-  }, answered.undo || "בטל עדכון")), document.body), mtMode === 'planner' ? React.createElement(MtPlanner, planner) : personal ? /*#__PURE__*/React.createElement(ExtraCellsCtx.Provider, {
+  }, answered.undo || "בטל עדכון")), document.body), panel, mtMode === 'planner' ? React.createElement(MtPlanner, planner) : personal ? /*#__PURE__*/React.createElement(ExtraCellsCtx.Provider, {
     value: cells
   }, /*#__PURE__*/React.createElement(ListsCtx.Provider, {
     value: {
@@ -29764,7 +29826,7 @@ React.useEffect(()=>{UNSAVED.project=()=>dirty.current||saving.current;UNSAVED.s
 const onLive=d=>live.current&&live.current!==data?{...mergeDocs(data,d,live.current),_ts:d._ts,...(d._by?{_by:d._by}:{})}:d;
 const openFileFallback=useCallback(async()=>{if(!window.showOpenFilePicker)return;try{const[handle]=await window.showOpenFilePicker({types:[{description:'JSON',accept:{'application/json':['.json']}}]});const file=await handle.getFile();const text=await file.text();const parsed=text?JSON.parse(text):{};const d=repairPrecondsSheet(migrateData(Object.keys(parsed).length?parsed:makeDefaultData()));fileHandleRef.current=handle;setLoadError(false);timeAutoRan.current=false;put(d);}catch{}},[]);
 const save=useCallback(nd=>{if(myOfficeRole()==='viewer'){setReadOnlyNotice(Date.now());return;}const ad=syncLinkedStatuses(runAutomations(data,nd));const before=live.current||data;const d=onLive({...ad,_ts:Date.now(),_by:CURRENT_USER_LABEL});const label=detectActionLabel(data,nd);setPastStack(p=>[...p.slice(-(MAX_HIST-1)),{snapshot:{...before},label,at:Date.now()}]);setFutureStack([]);put(d);persist(d);try{if(window.Celebrate)Celebrate.onSave(data,nd);}catch(e){}},[data,persist]);PROJECT_OPS.data=data;PROJECT_OPS.save=save;/* Every 30 seconds and on focus: if someone else saved, merge their version into the screen. Not while a save is in flight or a field has focus — the next check does it. Undo is cleared: it restores whole snapshots and would quietly remove a colleague's change. */React.useEffect(()=>{const check=async()=>{if(!baseDoc.current||fileHandleRef.current)return;if(dirty.current){flush();return;}if(saving.current)return;const ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT'||ae.isContentEditable))return;try{const r=await fetch(API_ENDPOINT,{headers:serverVersion?{'If-None-Match':serverVersion}:{}});if(dirty.current||saving.current)return;/* signed out: say so before anything is written */setSaveError(r.status===401?'signin':false);if(r.status!==200)return;const theirs=execMigrateFetched(await r.json());if(!theirs||!theirs.sheets||dirty.current||saving.current)return;serverVersion=r.headers.get('etag')||serverVersion;put(mergeDocs(baseDoc.current,live.current,theirs));baseDoc.current=theirs;setPastStack([]);setFutureStack([]);setExternalNotice(theirs._by||'משתמש אחר');setTimeout(()=>setExternalNotice(''),6000);}catch{}};window.addEventListener('focus',check);const iv=setInterval(check,30000);return()=>{window.removeEventListener('focus',check);clearInterval(iv);};},[]);
-const timeAutoRan=useRef(false);useLibViews();const seededViews=useRef(false);useEffect(()=>{if(seededViews.current||!LIB_VIEWS_READY)return;seededViews.current=true;seedOfficeViews().catch(()=>{});});/* "המשימות שלי בפרויקט" in ניהול תכנון: מסך תכנון with only this project shown */useEffect(()=>{const on=()=>{const others=MY_PROJECTS.filter(p=>p.real&&isMyProject(p)&&p.id!==ACTIVE_PROJECT_ID).map(p=>p.id);const hide=Object.fromEntries([...others,'__me'].map(id=>[id,true]));updatePersonal(d=>({...d,prefs:{...(d.prefs||{}),mtMode:'planner',mtHideProj:hide}})).catch(()=>{}).finally(()=>setTrack('mytasks'));};window.addEventListener('ph:open-my-planner',on);return()=>window.removeEventListener('ph:open-my-planner',on);},[]);/* a rule scoped to a library view waits for the library, or it would find no view and skip every task */const timeAutoWaitsLib=!LIB_VIEWS_READY&&!!data&&(data.automations||[]).some(r=>{const sc=autoNormScope(r.scope);return sc!=='all'&&sc.views.some(isLibViewId);});React.useEffect(()=>{if(!data||timeAutoRan.current||timeAutoWaitsLib)return;timeAutoRan.current=true;const res=runTimeBasedAutomations(data);if(res.changed){const d=onLive({...res.data,_ts:Date.now()});put(d);persist(d);}},[data,persist,timeAutoWaitsLib]);const undoTo=useCallback(steps=>{const n=Math.min(steps,pastStack.length);if(!n)return;const newPast=pastStack.slice(0,pastStack.length-n);const displaced=pastStack.slice(pastStack.length-n);// oldest→newest
+const timeAutoRan=useRef(false);useLibViews();const seededViews=useRef(false);useEffect(()=>{if(seededViews.current||!LIB_VIEWS_READY)return;seededViews.current=true;seedOfficeViews().catch(()=>{});});/* "המשימות שלי בפרויקט" in ניהול תכנון: מסך תכנון with only this project shown */useEffect(()=>{const on=()=>{const others=MY_PROJECTS.filter(p=>p.real&&isMyProject(p)&&p.id!==ACTIVE_PROJECT_ID).map(p=>p.id);const hide=Object.fromEntries([...others,'__me'].map(id=>[id,true]));updatePersonal(d=>({...d,prefs:{...(d.prefs||{}),mtView:'planner',mtHideProj:hide}})).catch(()=>{}).finally(()=>setTrack('mytasks'));};window.addEventListener('ph:open-my-planner',on);return()=>window.removeEventListener('ph:open-my-planner',on);},[]);/* a rule scoped to a library view waits for the library, or it would find no view and skip every task */const timeAutoWaitsLib=!LIB_VIEWS_READY&&!!data&&(data.automations||[]).some(r=>{const sc=autoNormScope(r.scope);return sc!=='all'&&sc.views.some(isLibViewId);});React.useEffect(()=>{if(!data||timeAutoRan.current||timeAutoWaitsLib)return;timeAutoRan.current=true;const res=runTimeBasedAutomations(data);if(res.changed){const d=onLive({...res.data,_ts:Date.now()});put(d);persist(d);}},[data,persist,timeAutoWaitsLib]);const undoTo=useCallback(steps=>{const n=Math.min(steps,pastStack.length);if(!n)return;const newPast=pastStack.slice(0,pastStack.length-n);const displaced=pastStack.slice(pastStack.length-n);// oldest→newest
 /* redo order: the next action first; each entry holds the state right after its action */const futureEntries=displaced.map((p,j)=>({label:p.label,at:p.at,snapshot:j<displaced.length-1?displaced[j+1].snapshot:{...data}}));const restored=onLive({...displaced[0].snapshot,_ts:Date.now()});setPastStack(newPast);setFutureStack(fut=>[...futureEntries,...fut].slice(0,MAX_HIST));put(restored);persist(restored);},[data,pastStack,persist]);const redoTo=useCallback(steps=>{const n=Math.min(steps,futureStack.length);if(!n)return;const displaced=futureStack.slice(0,n);const newFuture=futureStack.slice(n);const pastEntries=[{snapshot:{...data},label:displaced[0].label},...displaced.slice(1).map((f,i)=>({snapshot:displaced[i].snapshot,label:f.label}))];const restored=onLive({...displaced[n-1].snapshot,_ts:Date.now()});setPastStack(p=>[...p.slice(-(MAX_HIST-n)),...pastEntries]);setFutureStack(newFuture);put(restored);persist(restored);},[data,futureStack,persist]);React.useEffect(()=>{/* Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z by physical key, so a Hebrew layout works; inside a text field they stay the field's own undo */const handler=e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;if(document.querySelector('.mt-table-page:not(.mt-proj-only)'))return;if(e.code==='KeyZ'&&!e.shiftKey){e.preventDefault();undoTo(1);}else if(e.code==='KeyY'||e.code==='KeyZ'&&e.shiftKey){e.preventDefault();redoTo(1);}};document.addEventListener('keydown',handler);return()=>document.removeEventListener('keydown',handler);},[undoTo,redoTo]);const commitName=()=>{if(nameDraft.trim()){save({...data,projectName:nameDraft.trim()});syncProjectRegistry({name:nameDraft.trim()}).catch(()=>{});}setEditName(false);};/* top-level track: 'overview' | 'tasks' | 'projsettings' | one of data.tracks' ids */const[track,setTrack]=useState(()=>{try{const t=sessionStorage.getItem(PENDING_TRACK_KEY);sessionStorage.removeItem(PENDING_TRACK_KEY);const r=t||(new URLSearchParams(location.search).get('view')==='mail'?'mytasks':null)||screenGet('track')||'home';return r==='template'?'projsettings':r;}catch{return'home';}});useEffect(()=>{screenSet('track',track);},[track]);const[autoNavReq,setAutoNavReq]=useState(null);const editAutomation=useCallback(ruleId=>{setAutoNavReq(ruleId?{ruleId}:{isNew:true});setTrack('projsettings');},[]);const[taskNavReq,setTaskNavReq]=useState(null);const openTaskAt=useCallback((trackId,taskId,sheetId)=>{setTrack(trackId);setTaskNavReq({taskId,sheetId,n:Date.now()});},[]);const dataReady=!!data;useEffect(()=>{if(!dataReady)return;let req=null;try{req=JSON.parse(sessionStorage.getItem(PENDING_TASK_KEY)||'null');sessionStorage.removeItem(PENDING_TASK_KEY);}catch{}if(!req||req.projId!==ACTIVE_PROJECT_ID)return;const trackId=trackIdForSheet(data,req.sheetId);if(trackId)openTaskAt(trackId,req.taskId,req.sheetId);},[dataReady]);useEffect(()=>{if(!dataReady||!PH_OPEN_LANDING)return;PH_OPEN_LANDING=false;if(canSeeExec()&&execLogTasks(data).some(t=>!execTaskClosed(t))&&(data.tracks||[]).some(t=>t.id==='execution'))setTrack('execution');},[dataReady]);const[searchQ,setSearchQ]=useState('');useEffect(()=>{const s=e=>{setSearchQ(e.detail&&e.detail.q||'');setTrack('search');};const hub=()=>setTrack('tasks');const gx=()=>setTrack('execution');/* Ctrl+K opens the search page from anywhere (and selects its box when already there) */const k=e=>{if(!(e.ctrlKey||e.metaKey)||e.code!=='KeyK')return;e.preventDefault();setTrack('search');setTimeout(()=>{const q=document.querySelector('.sr-q');if(q){q.focus();q.select();}},0);};document.addEventListener('keydown',k);window.addEventListener('ph:search',s);window.addEventListener('ph:go-hub',hub);window.addEventListener('ph:go-exec',gx);const gs=()=>setTrack('settings');window.addEventListener('ph:go-settings',gs);return()=>{window.removeEventListener('ph:go-settings',gs);document.removeEventListener('keydown',k);window.removeEventListener('ph:search',s);window.removeEventListener('ph:go-hub',hub);window.removeEventListener('ph:go-exec',gx);};},[]);useEffect(()=>{if(!data)return;const o=e=>{const{sheetId,taskId}=e.detail||{};const tr=trackIdForSheet(data,sheetId);if(tr)openTaskAt(tr,taskId,sheetId);};window.addEventListener('ph:open-task',o);return()=>window.removeEventListener('ph:open-task',o);},[data]);const[projListKey,setProjListKey]=useState(null);useEffect(()=>{const o=e=>setProjListKey(e.detail&&e.detail.key||null);window.addEventListener('ph:proj-list',o);return()=>window.removeEventListener('ph:proj-list',o);},[]);const[holdUi,setHoldUi]=useState(null);useEffect(()=>{const h=e=>setHoldUi(e.detail||{});window.addEventListener('ph:hold',h);return()=>window.removeEventListener('ph:hold',h);},[]);/* a hold opened from המשימות שלי in another project arrives after the switch */useEffect(()=>{if(!dataReady)return;let req=null;try{req=JSON.parse(sessionStorage.getItem('pm_pending_hold')||'null');sessionStorage.removeItem('pm_pending_hold');}catch{}if(req&&req.projId===ACTIVE_PROJECT_ID)setHoldUi(req.action==='release'?{release:req.holdId}:{edit:req.holdId});},[dataReady]);if(!data){return/*#__PURE__*/React.createElement("div",{style:{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:12,padding:40}},loadError?/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("div",{style:{fontSize:14,color:'var(--text-2)'}},loadError==='unreadable'?"קובץ הפרויקט בשרת לא נקרא. שום דבר לא נכתב מעליו, ועותק שלו נשמר בצד. פנו למנהל המערכת.":"לא ניתן להתחבר לשרת השמירה המקומי"),loadError!=='unreadable'&&window.showOpenFilePicker&&/*#__PURE__*/React.createElement("button",{onClick:openFileFallback,style:{background:'var(--accent)',color:'#fff',border:'none',borderRadius:6,padding:'8px 16px',fontSize:13,cursor:'pointer',fontFamily:'inherit'}},"פתח קובץ נתונים...")):/*#__PURE__*/React.createElement("div",{style:{fontSize:14,color:'var(--text-2)'}},"טוען..."));}/* quick access: only the compact window, no sidebar or pages */HOLD_INDEX=buildHoldIndex(data);const admPage=adminPageOf(data,track);const saveBar=React.createElement(SaveBar,{error:saveError,busy:saveBusy,/* the check below: saves what is waiting, or sees that the sign-in is back */onRetry:()=>window.dispatchEvent(new Event('focus'))});if(QUICK_MODE)return React.createElement(React.Fragment,null,saveBar,/*#__PURE__*/React.createElement(QuickShell,{data:data,save:save}));return/*#__PURE__*/React.createElement("div",{className:"shell"},/*#__PURE__*/React.createElement(ConfirmHost,null),React.createElement(FinishOfferHost,null),projListKey&&React.createElement(ProjectListModal,{key:projListKey,data,save,listKey:projListKey,onClose:()=>setProjListKey(null)}),/*#__PURE__*/React.createElement(RegisterLinkUI.AutoLink,{data:data,save:save,canEdit:myOfficeRole()!=='viewer',hubCode:data.projectMeta?.code||(MY_PROJECTS.find(p=>p.id===ACTIVE_PROJECT_ID)||{}).code||''}),holdUi&&(holdUi.release||holdUi.delayApply)?React.createElement(HoldReleaseModal,{data,save,holdId:holdUi.release||holdUi.delayApply,mode:holdUi.delayApply?'delay':'release',onClose:()=>setHoldUi(null)}):holdUi?React.createElement(HoldModal,{data,save,holdId:holdUi.edit||null,onClose:()=>setHoldUi(null),onCreated:hd=>setHoldUi({delayApply:hd.id})}):null,readOnlyNotice?/*#__PURE__*/React.createElement("div",{role:"status",className:"ro-toast"},"צפייה בלבד — ברמת Viewer אין הרשאת עריכה"):null,saveBar,externalNotice&&React.createElement("div",{style:{position:'fixed',top:saveError||REGISTRY_DOWN?34:0,left:0,right:0,zIndex:9999,background:'#2563EB',color:'#fff',fontSize:12,fontWeight:600,textAlign:'center',padding:'4px 0'}},"עודכן על ידי "+externalNotice),/*#__PURE__*/React.createElement(Sidebar,{track:track,setTrack:setTrack,tracks:data.tracks||[],data:data,save:save}),/*#__PURE__*/React.createElement("div",{className:"app"},/*#__PURE__*/React.createElement("div",{/* office-wide pages carry no project header */className:"proj-header"+(['home','mytasks','projects','portfolio','settings','search'].includes(track)?' hdr-home':'')},/*#__PURE__*/React.createElement("div",{className:"proj-top"},(()=>{/* the same code badge the sidebar shows for this project */const hp=MY_PROJECTS.find(p=>p.id===ACTIVE_PROJECT_ID)||{};const code=data.projectMeta?.code||hp.code||'';const color=data.projectMeta?.color||hp.color||'#2563EB';return /*#__PURE__*/React.createElement("span",{className:"sb-proj-badge proj-code-badge",style:{background:hexBg(color),color:color,border:`1px solid ${color}40`}},code);})(),editName?/*#__PURE__*/React.createElement("input",{className:"proj-name-input",autoFocus:true,value:nameDraft,onChange:e=>setNameDraft(e.target.value),onBlur:commitName,onKeyDown:e=>{if(e.key==='Enter')commitName();if(e.key==='Escape')setEditName(false);}}):/*#__PURE__*/React.createElement("span",{className:"proj-name",onClick:()=>{setNameDraft(data.projectName);setEditName(true);}},data.projectName),/*#__PURE__*/React.createElement("button",{className:"icon-btn",title:"מועדפים"},/*#__PURE__*/React.createElement(Ic,{n:"star"})),/*#__PURE__*/React.createElement(ProjectStatusSelect,{data:data,save:save}),/*#__PURE__*/React.createElement(ProjectStageButton,{data:data,save:save,onOpen:()=>setTrack('overview')}),/*#__PURE__*/React.createElement("div",{className:"hdr-right"},/*#__PURE__*/React.createElement("div",{className:"undo-pair"},/*#__PURE__*/React.createElement(UndoRedoBtn,{icon:"↩",tooltip:"ביטול (Ctrl+Z)",listTitle:"פעולות אחרונות — לחיצה חוזרת עד לשם",newestLast:true,items:pastStack,disabled:!pastStack.length,onApply:()=>undoTo(1),onGoTo:undoTo}),/*#__PURE__*/React.createElement(UndoRedoBtn,{icon:"↪",tooltip:"שחזור (Ctrl+Y)",listTitle:"שחזור — לחיצה משחזרת עד לשם",items:futureStack,disabled:!futureStack.length,onApply:()=>redoTo(1),onGoTo:redoTo})),/*#__PURE__*/React.createElement(ProjectShareControls,{data:data,save:save}))),admPage&&/*#__PURE__*/React.createElement("div",{className:"sheet-tabs",style:{borderTop:'1px solid var(--border)'}},/*#__PURE__*/React.createElement(ProjectHeaderNav,{track:admPage,setTrack:t=>setTrack(t==='list'?'overview':t),items:ADMIN_HEADER_NAV})),/* the project strip belongs to מבט על and the pages it links to — not to tracks, ניהול תכנון or the template */!admPage&&['overview','contacts','data','notes','projsettings'].includes(track)&&/*#__PURE__*/React.createElement("div",{className:"sheet-tabs",style:{borderTop:'1px solid var(--border)'}},React.createElement(ProjectHeaderNav,{track:track,setTrack:setTrack}))),!['home','mytasks','projects','portfolio','settings','search'].includes(track)&&React.createElement(HoldBanner,{data}),/*#__PURE__*/React.createElement("div",{style:{display:'flex',flexDirection:'column',flex:1,overflow:'hidden'}},admPage==='list'&&/*#__PURE__*/React.createElement(TrackView,{key:'adm-list',data:data,save:save,trackId:'ongoing',onEditAutomation:editAutomation,taskNavReq:taskNavReq,onTaskNavConsumed:()=>setTaskNavReq(null)}),admPage==='archive'&&/*#__PURE__*/React.createElement("div",{style:{flex:1,overflow:'auto'}},/*#__PURE__*/React.createElement(ArchiveView,{data:data,save:save})),!admPage&&track==='overview'&&/*#__PURE__*/React.createElement(OverviewPage,{data:data,save:save,onNavigateToTasks:()=>setTrack('ongoing'),onNavigateToData:()=>setTrack('data')}),!admPage&&track==='contacts'&&/*#__PURE__*/React.createElement(ContactsView,{data:data,save:save}),!admPage&&track==='data'&&/*#__PURE__*/React.createElement(ProjectDataView,{data:data,save:save}),track==='notes'&&/*#__PURE__*/React.createElement(NotepadTab,{data:data,save:save}),!admPage&&track==='calcs'&&window.CalculatorsUI&&React.createElement(window.CalculatorsUI.CalculatorsPage,{data:data,save:save,me:CURRENT_USER_LABEL}),track==='projsettings'&&React.createElement(TemplateView,{data:data,save:save,autoNavReq:autoNavReq,onAutoNavConsumed:()=>setAutoNavReq(null),details:React.createElement(ProjectSettingsPage,{data:data,save:save})}),!admPage&&track==='tasks'&&/*#__PURE__*/React.createElement(NihulHubView,{data:data,save:save,onNavigateToOngoing:()=>setTrack('ongoing'),onEditAutomation:editAutomation,onOpenTask:openTaskAt}),!admPage&&(data.tracks||[]).some(t=>t.id===track)&&/*#__PURE__*/React.createElement(TrackView,{data:data,save:save,trackId:track,onEditAutomation:editAutomation,taskNavReq:taskNavReq,onTaskNavConsumed:()=>setTaskNavReq(null)}),React.createElement(MailToast,{data:data,save:save,quiet:track==='mytasks'}),track==='mytasks'&&React.createElement(React.Fragment,null,React.createElement(MailSuggestionsPanel,{data:data,save:save}),/*#__PURE__*/React.createElement(MyTasksTable,{data:data,save:save,onOpenTask:openTaskAt})),track==='search'&&React.createElement(SearchPage,{data,initialQ:searchQ}),track==='home'&&/*#__PURE__*/React.createElement(HomeView,{data:data,save:save,onNavigate:setTrack,onOpenTask:openTaskAt}),track==='projects'&&/*#__PURE__*/React.createElement(ProjectsDirectoryView,{data:data,save:save}),track==='portfolio'&&/*#__PURE__*/React.createElement(HomeView,{data:data,save:save,onNavigate:setTrack,onOpenTask:openTaskAt,scope:'all'}),track==='settings'&&/*#__PURE__*/React.createElement(OfficeSettingsView,{data:data,save:save}))));}if(isSignedOut())location.replace('login.html');else ME_READY.then(()=>loadProjectRegistry()).finally(()=>ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(PlanProvider,null,/*#__PURE__*/React.createElement(App,null))));
 </script>
 <script src="i18n-dict.js"></script>

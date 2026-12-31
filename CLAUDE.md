@@ -98,6 +98,8 @@ A task whose subtasks are all ticked is not done by itself: `useFinishOffer` ask
 **My plan.** A person's plan (`prefs.plan` in their personal document) maps a task to `{b, d}`.
 `{b:'back', d}` is "remind me on": the task sits under בהמשך until `d`, then returns to היום by
 itself. The page and `tools/local-server/my-plan.js` both read it; keep them in step.
+On the planning screen a task shows once: planning it takes it off דורש תשומת לב, דחוף is a tag and not a
+group, and what a manager only oversees sits in the folded groups בלי אחראי and של הצוות.
 `/api/team-today` shows what colleagues planned for today, filtered on the server to projects the
 asker manages, without anyone who turned `shareToday` off. It is open;
 the app setting `TEAM_TODAY=off` closes it (`TEAM_TODAY_OPEN` in `server.js`).
