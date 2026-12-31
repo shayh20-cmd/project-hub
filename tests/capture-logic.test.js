@@ -104,7 +104,7 @@ eq(guessDiscipline('', DISCS), 'ARCH', 'guess: empty → ARCH');
 // a guess is only returned if that discipline actually exists in the project
 eq(guessDiscipline('קונסטרוקציה', [{id:'ARCH'}]), 'ARCH', 'guess: unknown discipline falls back');
 // hints match whole words — these all matched the wrong discipline as raw substrings
-eq(guessDiscipline('סוכם שהעירייה מאשרת את החניה', DISCS2), 'ARCH', 'guess: אש inside מאשרת is not SAFE');
+eq(guessDiscipline('סוכם שהעירייה מאשרת את המרפסת', DISCS2), 'ARCH', 'guess: אש inside מאשרת is not SAFE');
 eq(guessDiscipline('ראש הצוות ביקש עדכון', DISCS2), 'ARCH', 'guess: אש inside ראש is not SAFE');
 eq(guessDiscipline('חתמנו על ההסכמים מול היועצים', DISCS2), 'ARCH', 'guess: מים inside ההסכמים is not PLUM');
 // and the real hits still land

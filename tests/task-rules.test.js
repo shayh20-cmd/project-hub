@@ -8,13 +8,13 @@ test('a word of one discipline decides', () => {
   const want = {
     'תיאום קונסטרוקציה בקומת קרקע': 'STRC', 'סימון פתחים לקונסטרוקטור': 'STRC', 'בדיקת לוח החשמל': 'ELEC', 'מיקום הPV בגג': 'ELEC', 'תוכנית מערכת פוטו וולטאית': 'ELEC',
     'אישור תאגיד המים': 'PLUM', 'מיקום ספרינקלרים בלובי': 'PLUM', 'מעבר תעלות מיזוג': 'HVAC', 'חדר מ"א בקומה 2': 'HVAC', 'חדר מז״א': 'HVAC', 'יחידת צ׳ילר': 'HVAC',
-    'סקר תנועה לרחוב': 'TRAF', 'החלטת יזם על החניון': 'TRAF', 'הערות בטיחות': 'SAFE', 'נספח ניקוז': 'HYDR', 'דוח בנייה ירוקה': 'SUS', 'פתיחת קירות מסך': 'ALUM',
+    'סקר תנועה לרחוב': 'TRAF', 'החלטת יזם על החניון': 'TRAF', 'הערות בטיחות': 'SAFE', 'נספח ניקוז': 'HYDR', 'דוח בנייה ירוקה': 'SUS',
     'תכנית נוף לכיכר': 'LAND', 'הערות נגישות לכניסה': 'ACSS', 'פיר מעליות': 'LIFT', 'חוות דעת אקוסטית': 'ACOU', 'תשובת מכון בקרה': 'PM', 'סקר אגרונום': 'AGRO', 'הכנת מסמכי מכרז': 'TNDR'
   };
   for (const [t, c] of Object.entries(want)) assert.strictEqual(code(t), c, t);
 });
 test('no word, or words of two disciplines: ARCH', () => {
-  for (const t of ['', 'סקיצות ללובי', 'תיאום חשמל ומיזוג', 'תשתית תקשורת', 'פיתוח שטח', 'ניקוז הגג', 'פרט אלומיניום']) assert.deepStrictEqual(R.readTitle(t), { code: 'ARCH', why: 'none' }, t);
+  for (const t of ['', 'סקיצות ללובי', 'תיאום חשמל ומיזוג', 'תשתית תקשורת', 'פיתוח שטח', 'פרט אלומיניום', 'פתיחת קירות מסך', 'תריסים בחזית']) assert.deepStrictEqual(R.readTitle(t), { code: 'ARCH', why: 'none' }, t);
 });
 test('our action first, then an architecture word, beat a discipline word', () => {
   assert.deepStrictEqual(R.readTitle('לשלוח תוכניות לחשמל'), { code: 'ARCH', why: 'action' });
@@ -32,6 +32,25 @@ test('a word inside another, and an abbreviation, are not taken for it', () => {
   assert.strictEqual(code('ממ"מים בקומה'), 'ARCH');
   assert.strictEqual(code('ימים אחרונים'), 'ARCH');
   assert.strictEqual(code('אמא של הפרויקט'), 'ARCH');
+});
+test('a phrase counts over a word inside it', () => {
+  const want = { 'ניקוז הגג': 'PLUM', 'שוחת ביוב': 'PLUM', 'שוחת ניקוז': 'HYDR', 'שוחות סינון': 'HYDR', 'נספח ניקוז': 'HYDR', 'ניקוז מזגנים': 'PLUM', 'סקר עצים': 'AGRO', 'עצים בכיכר': 'LAND' };
+  for (const [t, c] of Object.entries(want)) assert.strictEqual(code(t), c, t);
+});
+test('another form of a word, or a slip in it, counts as the word', () => {
+  const want = {
+    'קורה בקומה 2': 'STRC', 'לוחות דרוכות': 'STRC', 'לוח״ד': 'STRC', 'שקע בלובי': 'ELEC', 'חניית נכים': 'TRAF', 'רדיוסי סיבוב': 'TRAF', 'כניסה נגישה': 'ACSS', 'לוחות פיקוד': 'LIFT', 'מעלית שבת': 'LIFT',
+    'אויר צח': 'HVAC', 'תעלה מ"א': 'HVAC', 'א"צ': 'HVAC', 'פקג׳ בגג': 'HVAC', 'עמדות כיבוי': 'SAFE', 'טרמי': 'SUS',
+    'תיאום קונסטורקציה': 'STRC', 'הערות נגשיות': 'ACSS', 'גנראטור': 'ELEC', 'בטיחת אש': 'SAFE', 'אינסטלאטור': 'PLUM'
+  };
+  for (const [t, c] of Object.entries(want)) assert.strictEqual(code(t), c, t);
+});
+test('a word that only looks like one of ours decides nothing', () => {
+  for (const t of ['מתחת לרמפה', 'מיקום מעל הדלת', 'בית ספר יסודי', 'הגשה ביוני', 'חברת מקורות', 'הנחיות העירייה', 'מורשי חתימה', 'השקעה נוספת', 'שטיחים', 'רחוב בר כוכבא', 'עגורן ומנוף', 'חנויות ברחוב', 'חניכה טרם נסגרה', 'כיס בקיר', 'פיתוח שטח'])
+    assert.deepStrictEqual(R.readTitle(t), { code: 'ARCH', why: 'none' }, t);
+});
+test('a written word beats one that is only close', () => {
+  assert.strictEqual(code('תאורה ליד השקיע'), 'ELEC');
 });
 test('the discipline is found in the project by its name, whatever its id', () => {
   const list = [{ id: 'ARCH', label: 'ARCH' }, { id: 'd-77', label: 'SUS' }, { id: 'ELEC', label: 'ELEC' }];
