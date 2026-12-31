@@ -34,7 +34,7 @@ test('the sections and the entries a move writes match the page', () => {
 
 test('what needs attention matches the page', () => {
   const pg = page(TODAY);
-  const side = { 'באיחור': 'late', 'היום': 'near', 'מחר': 'near', 'השבוע': 'near', 'תקוע': 'stuck' };
+  const side = { 'באיחור': 'late', 'היום': 'near', 'מחר': 'near', 'השבוע': 'near', 'תקוע': 'stuck', 'עדכון מתעכב': 'stuck' };
   const histories = [
     [], [{ id: 'a', date: '2030-05-01', status: 'sent' }], [{ id: 'a', date: '2030-05-13', status: 'sent' }], [{ id: 'a', date: '2030-05-01', status: 'approved' }],
     [{ id: 'a', date: '2030-04-01', status: 'sent' }, { id: 'b', date: '2030-05-13', status: 'update', countDays: false }],

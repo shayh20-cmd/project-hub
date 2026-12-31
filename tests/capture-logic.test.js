@@ -2,20 +2,7 @@
 // MIRROR of the pure capture helpers in capture.html — keep in sync.
 
 // ---- mirrored logic (copy of the capture.html block) ----
-/* Hints are matched against whole words, never raw substrings: "אש" sits inside
-   "מאשרת" and "מים" inside "ההסכמים", so substring matching guessed nonsense.
-   A hint of 4+ chars may match a word prefix (קונסטרוקצ → קונסטרוקציה);
-   shorter ones must equal the word outright. */
-const DISC_HINTS = [
-  ['STRC', ['קונסטרוקצ','בטון','יסודות','שלד']],
-  ['ELEC', ['חשמל','תאורה','מתח']],
-  ['PLUM', ['אינסטלצ','סניטר','ביוב','ניקוז','מים']],
-  ['SAFE', ['בטיחות','כיבוי','מתזים','ספרינקלר']],
-  ['HVAC', ['מיזוג','אוורור','vrf']],
-  ['TRAF', ['תנועה','חניה','חנייה','חניון']],
-  ['LAND', ['נוף','גינון']],
-  ['ACSS', ['נגישות']],
-];
+const TaskRules = require('../task-rules.js');
 function stemWord(w){
   // Hebrew clitic prefixes (ה ו ב ל כ מ ש) glue onto nouns: "לקונסטרוקציה" vs "קונסטרוקציה".
   return (w.length >= 4 && 'הובלכמש'.indexOf(w[0]) !== -1) ? w.slice(1) : w;
@@ -47,16 +34,9 @@ function matchTasks(text, tasks){
     .slice(0, 3)
     .map(x => x.t);
 }
+/* the discipline by the words of the text — task-rules.js, the same rules as in the hub */
 function guessDiscipline(text, disciplines){
-  const has = id => (disciplines||[]).some(d => d.id === id);
-  const words = [];
-  variantsOf(text).forEach(v => v.forEach(w => words.push(w.toLowerCase())));
-  for (const [id, hints] of DISC_HINTS) {
-    if (!has(id)) continue;
-    const hit = hints.some(h => words.some(w => w === h || (h.length >= 4 && w.indexOf(h) === 0)));
-    if (hit) return id;
-  }
-  return has('ARCH') ? 'ARCH' : ((disciplines||[])[0]||{}).id || '';
+  return TaskRules.disciplineFor(text, disciplines).id || ((disciplines||[])[0]||{}).id || '';
 }
 function routeCapture({status, taskId, kind}){
   if (kind === 'principle') return 'principle';
@@ -124,12 +104,12 @@ eq(guessDiscipline('', DISCS), 'ARCH', 'guess: empty → ARCH');
 // a guess is only returned if that discipline actually exists in the project
 eq(guessDiscipline('קונסטרוקציה', [{id:'ARCH'}]), 'ARCH', 'guess: unknown discipline falls back');
 // hints match whole words — these all matched the wrong discipline as raw substrings
-eq(guessDiscipline('סוכם שהעירייה מאשרת את החניה', DISCS2), 'TRAF', 'guess: אש inside מאשרת is not SAFE');
+eq(guessDiscipline('סוכם שהעירייה מאשרת את החניה', DISCS2), 'ARCH', 'guess: אש inside מאשרת is not SAFE');
 eq(guessDiscipline('ראש הצוות ביקש עדכון', DISCS2), 'ARCH', 'guess: אש inside ראש is not SAFE');
 eq(guessDiscipline('חתמנו על ההסכמים מול היועצים', DISCS2), 'ARCH', 'guess: מים inside ההסכמים is not PLUM');
 // and the real hits still land
 eq(guessDiscipline('בעיה במערכת כיבוי אש', DISCS2), 'SAFE', 'guess: כיבוי is SAFE');
-eq(guessDiscipline('ניקוז מים בחניון', DISCS2), 'PLUM', 'guess: ניקוז is PLUM');
+eq(guessDiscipline('ניקוז מים בחניון', DISCS2), 'ARCH', 'guess: words of two disciplines → ARCH');
 eq(guessDiscipline('נגישות לכיסא גלגלים', DISCS2), 'ACSS', 'guess: נגישות is ACSS');
 eq(guessDiscipline('תיאום לקונסטרוקציה', DISCS2), 'STRC', 'guess: prefix hint matches an inflected word');
 

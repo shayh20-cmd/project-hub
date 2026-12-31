@@ -19,6 +19,7 @@ register-link-ui.js
 register-directory-ui.js
 list-export.js
 celebrate.js
+task-rules.js
 calc-rules.js
 calc-export.js
 calculators-ui.js

@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const myPlan = require('./my-plan');
+const TaskRules = require('../../task-rules');
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const ACCESS_TTL = 12 * 3600 * 1000;
@@ -488,7 +489,8 @@ module.exports = function createMcp(ctx) {
     const task = {
       id: uid(), groupId: group ? group.id : null, title, statusId: 'N',
       priority: pickOption(pris, x.priority, 'priority') || '',
-      discipline: pickOption(discs, x.discipline, 'discipline'),
+      // none given: by the words of the title, like a task added in the page (the page's automations don't run here)
+      discipline: pickOption(discs, x.discipline, 'discipline') || (inSections(doc) ? null : TaskRules.disciplineFor(title, discs).id || null),
       startDate: start, dueDate: due, comment: String(x.note || '').trim(),
       ...(x.description ? { description: esc(x.description).replace(/\n/g, '<br>') } : {}),
       ...(x.mail_url ? { mails: [{ url: String(x.mail_url), added: todayISO() }] } : {}),
@@ -975,7 +977,7 @@ module.exports = function createMcp(ctx) {
     {
       name: 'create_tasks',
       title: 'Add tasks',
-      description: 'Add one or more tasks to one project. Call get_project first, show the user the list you are about to add (title, stage, discipline, owner, due) and add only after they confirm. Defaults: the project\'s default stage, start today, due in 14 days, status "לא התחיל".',
+      description: 'Add one or more tasks to one project. Call get_project first, show the user the list you are about to add (title, stage, discipline, owner, due) and add only after they confirm. Defaults: the project\'s default stage, start today, due in 14 days, status "לא התחיל", and the discipline by the words of the title (ARCH when no word decides), so omit discipline unless the user names one.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -1162,7 +1164,7 @@ module.exports = function createMcp(ctx) {
         properties: {
           section: { type: 'string', enum: Object.keys(myPlan.SECTIONS), description: 'Only one heading: today (היום), week (השבוע), later (בהמשך)' },
           project: { type: 'string', description: 'Only one project (code, name or id), or "אישי" for the personal tasks' },
-          include_attention: { type: 'boolean', description: 'Also list דורש תשומת לב: late (באיחור), near (יעד קרוב), stuck (עדכון מתעכב), urgent (דחוף). A task already in the plan carries planned' },
+          include_attention: { type: 'boolean', description: 'Also list דורש תשומת לב: late (באיחור), near (יעד קרוב), stuck (תקוע או עדכון מתעכב), urgent (דחוף). A task already in the plan carries planned' },
           include_rest: { type: 'boolean', description: 'Also list the open tasks that are neither planned nor pressing (שאר המשימות)' }
         },
         additionalProperties: false
